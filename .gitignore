@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# JetBrains IDE settings (per-machine)
+.idea/
+
+# Local secrets — commit only the .example templates
+.env
+.env.*
+!.env.example

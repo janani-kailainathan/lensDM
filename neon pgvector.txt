@@ -1,0 +1,42 @@
+Here are the exact, step-by-step instructions to set up your Neon PostgreSQL database, enable the pgvector extension, and copy your pooled connection string for your Go backend.
+
+Step 1: Create Your Free Neon Project
+
+1. Go to neon.tech and sign up / log in (GitHub or Google login takes 10 seconds).
+2. Click Create a project.
+3. Configure your project settings:
+	• Project Name: mydm-prod
+	• Postgres Version: 16 or 17 (latest default)
+	• Cloud Provider & Region: Select AWS and pick the region physically closest to your VPS server (for example, if your VPS is in Singapore/Mumbai, pick ap-southeast-1 Singapore or ap-south-1 Mumbai—this keeps database query latency under 5ms).
+4. Click Create project.
+
+Step 2: Enable the pgvector Extension
+
+Neon comes with pgvector pre-installed, so you just need to activate it on your database:
+1. In the left sidebar of your Neon Console, click SQL Editor.
+2. Make sure the dropdown at the top of the editor is set to your main branch (main / production) and database (neondb).
+3. Paste and run this single SQL command:
+sql
+CREATE EXTENSION IF NOT EXISTS vector;
+Use code with caution.
+4. You should see Success in the results pane. (Optional) Verify it is active by running SELECT * FROM pg_extension WHERE extname = 'vector';—it should return 1 row.
+
+Step 3: Get Your Pooled Connection String (Crucial for Go Concurrency)
+
+When thousands of users hit your Go backend simultaneously, you want Neon's built-in PgBouncer connection pooler handling the traffic so you never hit database connection limits.
+1. In the left sidebar, click Dashboard (or Project Overview).
+2. Look for the Connection Details widget in the center of the screen.
+3. Toggle the Pooled connection switch ON (you will notice -pooler appears inside the hostname).
+4. Copy the generated connection string. It will look like this:
+text
+postgresql://neondb_owner:npg_YourSecretPassword@ep-cool-shape-a1b2c3d4-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+Use code with caution.
+5. Paste this exact string into your Go backend's .env file as DATABASE_URL (or DB_DSN).
+
+Step 4: Configure Scale-to-Zero Behavior (Free Tier Optimization)
+
+On Neon's free tier, inactive databases automatically suspend after 5 minutes of zero traffic to save your free compute hours, and wake up in ~500ms on the next request:
+1. Go to Branches -> select your main branch -> click Compute settings (or Edit).
+2. Leave Auto-suspend enabled (5 minutes) for early testing—it ensures you never burn through your free monthly compute allowance overnight while nobody is using the app.
+3. Keep compute sizing between 0.25 CU and 1 CU (included in the Free Tier).
+Would you like the production VPS setup script and Caddyfile next so you can deploy your Go backend to a live $5 server in minutes?

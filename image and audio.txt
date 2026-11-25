@@ -1,0 +1,78 @@
+Here are the exact, step-by-step instructions to configure your Cloudflare R2 bucket, CORS policy, Custom CDN Domain, and API keys so your iOS/Android apps can upload images and audio directly without touching your Go server.
+
+Step 1: Create the R2 Bucket
+
+1. Log in to your Cloudflare Dashboard and navigate to R2 Object Storage in the left sidebar.
+2. Click Create bucket.
+3. Name it mydm-media (or your preferred unique bucket name).
+4. Location: Leave as Automatic (Cloudflare places it near primary upload regions automatically).
+5. Click Create bucket.
+
+Step 2: Connect a Custom Domain (Free Global CDN)
+
+Connecting a custom domain enables Cloudflare's global edge caching and removes any rate limits imposed on the default r2.dev testing URL.
+1. Inside your mydm-media bucket, go to the Settings tab.
+2. Scroll down to Public access -> Custom Domains and click Connect Domain.
+3. Enter a subdomain on a domain you manage in Cloudflare (e.g., cdn.mydm.app).
+4. Click Continue -> Connect Domain. Cloudflare will automatically add the DNS record and provision a free SSL certificate within ~60 seconds.
+5. (Optional but recommended) Ensure the default r2.dev subdomain remains Disabled so all public traffic is forced through your cached CDN domain.
+
+Step 3: Configure the CORS Policy (Critical for Direct Uploads)
+
+Without this CORS rule, mobile clients attempting to PUT photos or audio files directly to your presigned URLs will be blocked.
+1. Inside your bucket's Settings tab, scroll down to CORS Policy and click Edit CORS policy (or Add CORS policy).
+2. Paste this exact JSON configuration and click Save:
+json
+[
+  {
+    "AllowedOrigins": [
+      "*"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "PUT",
+      "HEAD"
+    ],
+    "AllowedHeaders": [
+      "Content-Type",
+      "Content-Length",
+      "x-amz-date",
+      "x-amz-content-sha256",
+      "Authorization"
+    ],
+    "ExposeHeaders": [
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3600
+  }
+]
+Use code with caution.
+(Note: Allowing "*" for AllowedOrigins is safe here because PUT requests still require a cryptographically signed, 5-minute presigned URL generated exclusively by your Go backend.)
+
+Step 4: Generate S3 API Credentials for Your Go Backend
+
+Your Go backend needs an Access Key ID and Secret Access Key to generate those 5-minute presigned upload URLs.
+1. Go back to the main R2 Object Storage overview page.
+2. In the top-right corner, click Manage R2 API Tokens.
+3. Click Create API token.
+4. Configure the token settings:
+	• Token name: mydm-go-backend
+	• Permissions: Select Object Read & Write
+	• Specify bucket(s): Select Apply to specific buckets only -> choose mydm-media (follows least-privilege security).
+	• TTL: Leave as Forever.
+5. Click Create API Token and copy these three values into your Go backend's .env file:
+	• Access Key ID -> R2_ACCESS_KEY
+	• Secret Access Key -> R2_SECRET_KEY
+	• Jurisdiction-specific endpoint (e.g., https://<YOUR_ACCOUNT_ID>.r2.cloudflarestorage.com) -> R2_ENDPOINT
+
+Step 5: Add Edge Cache Rules (Optional Performance Boost)
+
+To guarantee that repeated views of trending photos and looping audio clips never even hit your R2 bucket:
+1. In your Cloudflare Dashboard, select your main domain (e.g., mydm.app).
+2. Go to Caching -> Cache Rules -> Create rule.
+3. Set Field: Hostname | Operator: equals | Value: cdn.mydm.app.
+4. Under Edge TTL, select Override origin and set it to 1 month (since every uploaded post uses a unique UUID filename and never changes once uploaded).
+5. Click Deploy.
+Would you like me to provide:
+• The production VPS setup script and Caddyfile to deploy your Go backend?
+• Or the Neon PostgreSQL dashboard setup steps (enabling pgvector and getting your pooled connection string)?
