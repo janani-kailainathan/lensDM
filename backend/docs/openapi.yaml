@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: mydm API
+  version: 0.1.0
+  summary: Short-form photo + audio feed and real-time 1:1 chat.
+  description: |
+    Local development reference for the mydm backend. This file must describe
+    the backend **exactly as implemented** — `cmd/api/docs_sync_test.go` fails
+    if a route or a JSON field here drifts from the Go code.
+
+    **Media never passes through this API.** Ask `POST /api/v1/upload-url` for
+    a presigned URL, `PUT` the bytes straight to object storage (R2 in
+    production, MinIO locally), then reference the returned `object_key`.
+
+    **Authentication is not implemented yet.** `user_id` is supplied by the
+    client in the query string or body and is trusted as-is.
+
+    The real-time chat protocol (`/api/v1/chat/ws`) is described in
+    [`/asyncapi.yaml`](/asyncapi.yaml) and can be exercised live in the
+    [WebSocket playground](/ws-docs).
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Users
+    description: Accounts and taste profiles that drive the personalised feed.
+  - name: Media
+    description: Direct-to-storage uploads.
+  - name: Feed
+    description: Posts and the For-You feed.
+  - name: Chat
+    description: Chat history and the WebSocket entry point.
+  - name: System
+    description: Health and diagnostics.
+
+paths:
+  /healthz:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Health check
+      description: Pings Postgres and reports chat pipeline counters.
+      responses:
+        "200":
+          description: Healthy.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example:
+                status: ok
+                chat_online: 2
+                chat_storage: { queued: 0, persisted: 1250, skipped: 0, dropped: 0, rejected: 0 }
+        "503":
+          description: Database unreachable.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example:
+                status: database unavailable
+                chat_online: 0
+                chat_storage: { queued: 0, persisted: 0, skipped: 0, dropped: 0, rejected: 0 }
+
+  /api/v1/users:
+    post:
+      tags: [Users]
+      operationId: createUser
+      summary: Create a user
+      description: Usernames are trimmed and lower-cased before validation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateUserRequest" }
+            example: { username: alice, display_name: Alice }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+              example:
+                id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+                username: alice
+                display_name: Alice
+                created_at: "2026-11-25T06:20:01.512Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: Username already taken.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: username already taken }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/users/{userID}/preferences:
+    put:
+      tags: [Users]
+      operationId: setPreferences
+      summary: Set a user's taste embedding
+      description: |
+        Upserts the 3-dimensional preference vector compared (cosine distance)
+        against each post's `content_embedding` to build the personalised feed.
+        The zero vector is rejected because cosine distance is undefined for it.
+      parameters:
+        - name: userID
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+          example: 8010d505-f88a-4fb0-b047-da663f7ddd55
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreferencesRequest" }
+            example: { preference_embedding: [0.9, 0.1, 0.0] }
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404": { $ref: "#/components/responses/UserNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/upload-url:
+    post:
+      tags: [Media]
+      operationId: createUploadURL
+      summary: Get a presigned upload URL
+      description: |
+        Returns a 5-minute presigned `PUT` URL. Send the file with exactly the
+        returned `Content-Type` header — it is part of the signature, so a
+        mismatch is rejected by object storage with `403`.
+
+        Use `purpose: post` for `POST /api/v1/posts` and `purpose: chat` for
+        image messages over the WebSocket.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadURLRequest" }
+            examples:
+              postImage:
+                summary: Image for a post
+                value: { file_type: image/webp, purpose: post }
+              postAudio:
+                summary: Audio for a post
+                value: { file_type: audio/aac, purpose: post }
+              chatImage:
+                summary: Image for a chat message
+                value: { file_type: image/webp, purpose: chat }
+      responses:
+        "200":
+          description: Presigned URL issued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadURL" }
+              example:
+                upload_url: "http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=mydmdev%2F20261125%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261125T004959Z&X-Amz-Expires=300&X-Amz-SignedHeaders=content-type%3Bhost&X-Amz-Signature=…"
+                method: PUT
+                headers: { Content-Type: image/webp }
+                object_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                public_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                expires_at: "2026-11-25T00:54:59Z"
+        "400":
+          description: Unsupported `file_type` / `purpose`, or malformed body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: 'file_type must be "image/webp" or "audio/aac"' }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/posts:
+    post:
+      tags: [Feed]
+      operationId: createPost
+      summary: Create a post
+      description: |
+        Call after the client finished uploading to object storage. Each key
+        must have been issued by `POST /api/v1/upload-url` with
+        `purpose: post` (`image_r2_key` → `.webp`, `audio_r2_key` → `.aac`),
+        and the server verifies the object exists before saving.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePostRequest" }
+            example:
+              user_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+              caption: sunset over the bay
+              image_r2_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+              audio_r2_key: post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
+              content_embedding: [1, 0.2, 0]
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Post" }
+              example:
+                id: a3db54c2-b9b2-4ce4-8c9d-2f8f0efc27e9
+                user_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+                caption: sunset over the bay
+                image_r2_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                audio_r2_key: post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
+                image_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                audio_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
+                like_count: 0
+                view_count: 0
+                created_at: "2026-11-25T06:21:44.019Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404": { $ref: "#/components/responses/UserNotFound" }
+        "422":
+          description: A referenced object has not been uploaded yet.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: object post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp has not been uploaded }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "502":
+          description: Object storage could not be reached to verify the upload.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: could not verify upload with object storage }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/feed:
+    get:
+      tags: [Feed]
+      operationId: getFeed
+      summary: Get the For-You feed
+      description: |
+        If the user has a preference embedding, posts are ordered by cosine
+        distance to it (`source: personalized`, each post carries `distance`).
+        Otherwise — or when no post matches — the trending list is returned
+        (`source: trending`), which the server caches in RAM for 30 seconds.
+
+        Paginate with `offset`; `offset + limit` may not exceed 100.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          example: 8010d505-f88a-4fb0-b047-da663f7ddd55
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 99, default: 0 }
+      responses:
+        "200":
+          description: One page of posts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedPage" }
+              example:
+                source: personalized
+                posts:
+                  - id: a3db54c2-b9b2-4ce4-8c9d-2f8f0efc27e9
+                    user_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+                    caption: sunset over the bay
+                    image_r2_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                    image_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                    like_count: 12
+                    view_count: 340
+                    created_at: "2026-11-25T06:21:44.019Z"
+                    distance: 0.0194
+        "400":
+          description: Invalid `user_id`, `limit` or `offset`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: "invalid argument: limit must be 1-50 and offset+limit <= 100" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/chat/history:
+    get:
+      tags: [Chat]
+      operationId: getChatHistory
+      summary: Get a room's message history
+      description: |
+        Returns up to **20** messages, newest first. Pass the previous
+        response's `next_cursor` as `cursor` to load older messages;
+        `next_cursor: null` means the beginning of the conversation.
+
+        Messages are written to the database in batches (every 50 messages or
+        2 seconds), so the most recent ones may only be visible on the live
+        socket for up to ~2 s. Merge both sources by `id`.
+
+        `room_id` is returned on every chat frame. It is deterministic:
+        UUIDv5 (namespace `6f1f5c1e-8f0a-4c5b-9a57-3c1d2e4b7a90`) of
+        `"<smaller user uuid>:<larger user uuid>"`.
+      parameters:
+        - name: room_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          example: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11
+        - name: cursor
+          in: query
+          description: Opaque token from a previous response's `next_cursor`.
+          schema: { type: string }
+      responses:
+        "200":
+          description: One page of messages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HistoryResponse" }
+              example:
+                messages:
+                  - id: 01a2102f-1c3e-7d55-8a0b-3c4d5e6f7a81
+                    room_id: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11
+                    sender_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+                    type: image
+                    body: look at this
+                    media_key: chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
+                    media_url: http://localhost:9000/mydm-media/chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
+                    created_at: "2026-11-25T06:30:12.004311Z"
+                  - id: 01a2102f-0a11-7c22-8b33-4d5e6f7a8b92
+                    room_id: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11
+                    sender_id: 4f4212f2-ef5b-47a6-8757-de20182a79bf
+                    type: text
+                    body: hey!
+                    created_at: "2026-11-25T06:30:05.117420Z"
+                next_cursor: null
+        "400":
+          description: Invalid `room_id` or malformed `cursor`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: malformed cursor }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/chat/ws:
+    get:
+      tags: [Chat]
+      operationId: openChatSocket
+      summary: Open the chat WebSocket
+      description: |
+        Upgrades to a WebSocket. The frame protocol is specified in
+        [`/asyncapi.yaml`](/asyncapi.yaml); try it in the
+        [WebSocket playground](/ws-docs). One live socket per user — a new
+        connection closes the previous one with code `1001`.
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+          example: 8010d505-f88a-4fb0-b047-da663f7ddd55
+      responses:
+        "101":
+          description: Switching protocols — the WebSocket is open.
+        "400":
+          description: Invalid `user_id`, or the request is not a WebSocket upgrade.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: user_id must be a UUID }
+        "403":
+          description: Browser `Origin` not allowed (see `ALLOWED_ORIGINS`). Plain-text body.
+        "404": { $ref: "#/components/responses/UserNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  responses:
+    BadRequest:
+      description: Malformed JSON, unknown fields, or a value failed validation.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "invalid argument: embedding must have exactly 3 dimensions" }
+    UserNotFound:
+      description: No user with that id.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: user not found }
+    InternalError:
+      description: Unexpected server error (details are logged, not returned).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: internal error }
+    Timeout:
+      description: The request exceeded the server's 10 s deadline.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: request timed out }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, description: "Human-readable message safe to show to developers." }
+
+    UUID:
+      type: string
+      format: uuid
+
+    Embedding:
+      type: array
+      description: 3-dimensional vector (`vector(3)` in Postgres). Values must be finite and not all zero.
+      items: { type: number, format: float }
+      minItems: 3
+      maxItems: 3
+
+    PostObjectKey:
+      type: string
+      description: "Key issued by `POST /api/v1/upload-url` with `purpose: post`."
+      pattern: '^post/\d{4}/\d{2}/\d{2}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|aac)$'
+
+    Health:
+      type: object
+      required: [status, chat_online, chat_storage]
+      properties:
+        status: { type: string, enum: [ok, database unavailable] }
+        chat_online: { type: integer, description: "Users with a live chat socket." }
+        chat_storage: { $ref: "#/components/schemas/ChatStorageStats" }
+
+    ChatStorageStats:
+      type: object
+      description: Counters for the asynchronous chat persistence pipeline.
+      required: [queued, persisted, skipped, dropped, rejected]
+      properties:
+        queued: { type: integer, description: "Messages waiting in the channel (not counting a worker's in-progress batch)." }
+        persisted: { type: integer, description: "Rows written to Postgres." }
+        skipped: { type: integer, description: "Rows the database refused (unknown user or duplicate id)." }
+        dropped: { type: integer, description: "Messages lost after exhausting insert retries." }
+        rejected: { type: integer, description: "Messages refused at enqueue (queue full or shutting down)." }
+
+    User:
+      type: object
+      required: [id, username, display_name, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/UUID" }
+        username: { type: string, pattern: '^[a-z0-9_.]{3,30}$' }
+        display_name: { type: string, maxLength: 64 }
+        created_at: { type: string, format: date-time }
+
+    CreateUserRequest:
+      type: object
+      required: [username]
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          description: 3–30 characters of `a-z`, `0-9`, `_` or `.` (trimmed and lower-cased first).
+          example: alice
+        display_name: { type: string, maxLength: 64, example: Alice }
+
+    PreferencesRequest:
+      type: object
+      required: [preference_embedding]
+      additionalProperties: false
+      properties:
+        preference_embedding: { $ref: "#/components/schemas/Embedding" }
+
+    UploadURLRequest:
+      type: object
+      required: [file_type, purpose]
+      additionalProperties: false
+      properties:
+        file_type: { type: string, enum: [image/webp, audio/aac] }
+        purpose: { type: string, enum: [post, chat] }
+
+    UploadURL:
+      type: object
+      required: [upload_url, method, headers, object_key, public_url, expires_at]
+      properties:
+        upload_url: { type: string, format: uri, description: "Presigned URL; valid until `expires_at`." }
+        method: { type: string, enum: [PUT] }
+        headers:
+          type: object
+          description: Headers the upload request must send exactly.
+          required: [Content-Type]
+          properties:
+            Content-Type: { type: string, enum: [image/webp, audio/aac] }
+        object_key:
+          type: string
+          description: Reference this key in `POST /api/v1/posts` or a chat image message.
+          example: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+        public_url: { type: string, format: uri, description: "Where the object is readable once uploaded." }
+        expires_at: { type: string, format: date-time }
+
+    CreatePostRequest:
+      type: object
+      required: [user_id]
+      additionalProperties: false
+      description: At least one of `image_r2_key` / `audio_r2_key` is required.
+      properties:
+        user_id: { $ref: "#/components/schemas/UUID" }
+        caption: { type: string, maxLength: 2200, default: "" }
+        image_r2_key:
+          oneOf:
+            - $ref: "#/components/schemas/PostObjectKey"
+            - type: "null"
+          description: "A `.webp` key with `purpose: post`."
+        audio_r2_key:
+          oneOf:
+            - $ref: "#/components/schemas/PostObjectKey"
+            - type: "null"
+          description: "An `.aac` key with `purpose: post`."
+        content_embedding:
+          oneOf:
+            - $ref: "#/components/schemas/Embedding"
+            - type: "null"
+          description: Optional. Posts without one never appear in personalised results.
+
+    Post:
+      type: object
+      required: [id, user_id, caption, like_count, view_count, created_at]
+      properties:
+        id: { $ref: "#/components/schemas/UUID" }
+        user_id: { $ref: "#/components/schemas/UUID" }
+        caption: { type: string }
+        image_r2_key: { type: string, description: "Omitted when the post has no image." }
+        audio_r2_key: { type: string, description: "Omitted when the post has no audio." }
+        image_url: { type: string, format: uri, description: "Omitted when the post has no image." }
+        audio_url: { type: string, format: uri, description: "Omitted when the post has no audio." }
+        like_count: { type: integer, minimum: 0 }
+        view_count: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+        distance:
+          type: number
+          description: Cosine distance to the viewer's preference (0 = identical, 2 = opposite). Only on personalised results.
+
+    FeedPage:
+      type: object
+      required: [source, posts]
+      properties:
+        source: { type: string, enum: [personalized, trending] }
+        posts:
+          type: array
+          items: { $ref: "#/components/schemas/Post" }
+
+    ChatMessage:
+      type: object
+      description: A chat message as returned by history and on WebSocket frames.
+      required: [id, room_id, sender_id, type, created_at]
+      properties:
+        id: { type: string, format: uuid, description: "Time-ordered UUIDv7 assigned by the server." }
+        room_id: { $ref: "#/components/schemas/UUID" }
+        sender_id: { $ref: "#/components/schemas/UUID" }
+        recipient_id:
+          type: string
+          format: uuid
+          description: Present on live WebSocket frames; omitted in history.
+        type: { type: string, enum: [text, image] }
+        body: { type: string, maxLength: 4000, description: "Text, or optional caption for images. Omitted when empty." }
+        media_key: { type: string, description: "Chat image object key (image messages only)." }
+        media_url: { type: string, format: uri, description: "Public URL of `media_key` (image messages only)." }
+        created_at: { type: string, format: date-time, description: "Server receive time (microsecond precision)." }
+
+    HistoryResponse:
+      type: object
+      required: [messages, next_cursor]
+      properties:
+        messages:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ChatMessage" }
+        next_cursor:
+          type: [string, "null"]
+          description: Pass as `cursor` to load older messages; `null` when there are no more.

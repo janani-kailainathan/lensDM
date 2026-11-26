@@ -1,0 +1,45 @@
+/* Shared chrome for the local docs pages (/docs and /ws-docs). */
+:root {
+  --bg: #15141b;
+  --panel: #1d1c25;
+  --panel-2: #24232e;
+  --border: #302e3d;
+  --text: #e8e6f0;
+  --muted: #9b97ad;
+  --accent: #8f7ff7;
+  --accent-ink: #120f24;
+  --ok: #4fd18b;
+  --warn: #f0b552;
+  --err: #f27474;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --header-h: 44px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 1000;
+  height: var(--header-h);
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .brand { font-weight: 650; margin-right: 12px; letter-spacing: .2px; }
+.topbar .brand small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.topbar a {
+  color: var(--muted); text-decoration: none;
+  padding: 6px 10px; border-radius: 6px; white-space: nowrap;
+}
+.topbar a:hover { color: var(--text); background: var(--panel-2); }
+.topbar a.active { color: var(--text); background: var(--panel-2); box-shadow: inset 0 -2px 0 var(--accent); }
+.topbar .spacer { flex: 1; }
+.topbar .raw a { font-family: var(--mono); font-size: 12px; }
+
+@media (max-width: 640px) {
+  .topbar .brand small, .topbar .raw { display: none; }
+}

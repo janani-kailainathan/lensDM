@@ -30,7 +30,9 @@ backend/
 │   │   ├── worker.go             # batching persistence worker pool
 │   │   ├── store.go              # Postgres bulk insert + cursor-paginated history
 │   │   └── handler.go            # /chat/ws upgrade + /chat/history
+│   ├── docs/                     # dev-only /docs + /ws-docs (build tag: devdocs)
 │   └── httpx/httpx.go            # shared JSON helpers
+├── docs/                         # openapi.yaml + asyncapi.yaml (the API contract)
 ├── docker-compose.local.yml      # Postgres 16 + pgvector, MinIO (R2 stand-in)
 ├── .env.example
 └── go.mod
@@ -77,6 +79,31 @@ For real Cloudflare R2, unset `R2_ENDPOINT`, `R2_REGION` and `R2_USE_PATH_STYLE`
 Then set `R2_ACCOUNT_ID`, the R2 API token keys, `R2_BUCKET`, and
 `R2_PUBLIC_BASE_URL` (your bucket's public `r2.dev` URL or custom CDN domain).
 
+## Local API docs (development only)
+
+Interactive docs are built into the server, but **only in dev builds**:
+
+```bash
+set -a; source .env.example; set +a
+go run -tags devdocs ./cmd/api
+```
+
+| URL | What |
+| --- | --- |
+| http://localhost:8080/docs | Scalar reference for every REST endpoint, with "try it" requests and Swift (`NSURLSession`) snippets by default. |
+| http://localhost:8080/ws-docs | WebSocket playground. **Create two test users** fills in clients A and B; connect both, send frames, watch `message` / `ack` / `error` events with latency, load history, or send raw/invalid frames. |
+| `/openapi.yaml`, `/asyncapi.yaml` | The raw specs (`docs/`). `/asyncapi.json` is the same AsyncAPI document as JSON. |
+
+- **Never in production.** Without `-tags devdocs` none of these routes exist and nothing is
+  embedded. The release binary contains no Scalar bundle or specs; this was checked by building both.
+- **No CDN, no external calls.** Scalar is vendored (`internal/docs/assets/scalar/`, see
+  `VENDOR.md`). Its telemetry, web fonts, AI agent, MCP and request proxy are switched off, and a
+  Content-Security-Policy blocks every non-local host.
+- **The docs always match the code.** `cmd/api/docs_sync_test.go` (part of `go test ./...`)
+  fails if a route is served but undocumented, or documented but not served. It also fails if a
+  spec schema's fields differ from the Go struct's JSON fields, or if a `$ref` is broken. When you
+  change an endpoint, update `docs/openapi.yaml` or `docs/asyncapi.yaml` in the same change.
+
 ---
 
 ## Tests
@@ -98,6 +125,7 @@ go test -race -count=1 -v ./...
 | Hub delivery (`chat/hub_test.go`) | Delivery to an online user in under 5 ms, offline users still persisted, backpressure, media URLs, last-login-wins replacement, slow-consumer eviction, shutdown. **End-to-end:** two real WebSocket clients, ack/error frames, 404 for unknown users, close code 1001 on shutdown. |
 | Batch worker (`chat/worker_test.go`) | Flush at 50 messages, flush on interval, drain on close, retry with back-off, drop after max attempts, `Enqueue` never blocks. **Integration:** real bulk insert, unknown-user and duplicate rows skipped without failing the batch, 3-page cursor pagination. |
 | Feed (`feed/service_test.go`) | Vector formatting and validation. **Integration:** cosine ordering, trending fallback, error mapping. |
+| Docs sync (`cmd/api/docs_sync_test.go`) | Every served route is in `openapi.yaml` and vice versa; spec schema fields equal Go JSON fields for all request/response/WebSocket types; all `$ref`s resolve. |
 
 Integration tests skip when their environment variable is unset.
 

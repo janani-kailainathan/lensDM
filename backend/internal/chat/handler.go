@@ -115,7 +115,8 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-type historyResponse struct {
+// HistoryResponse is the body of GET /api/v1/chat/history.
+type HistoryResponse struct {
 	Messages   []MessageView `json:"messages"`
 	NextCursor *string       `json:"next_cursor"`
 }
@@ -147,7 +148,7 @@ func (h *Handler) History(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := historyResponse{Messages: make([]MessageView, 0, len(msgs))}
+	resp := HistoryResponse{Messages: make([]MessageView, 0, len(msgs))}
 	for _, m := range msgs {
 		resp.Messages = append(resp.Messages, *h.hub.view(m))
 	}

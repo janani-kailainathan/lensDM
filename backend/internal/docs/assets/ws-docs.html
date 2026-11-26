@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mydm WebSocket playground</title>
+  <link rel="stylesheet" href="/docs/assets/docs.css">
+  <style>
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 0; }
+    h3 { font-size: 14px; margin: 0; }
+    p { margin: 0; }
+    a { color: var(--accent); }
+    code, pre, input, textarea, select { font-family: var(--mono); font-size: 12.5px; }
+    code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+    .muted { color: var(--muted); }
+
+    .intro { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+    .intro p { max-width: 760px; color: var(--muted); }
+    .intro .seed { display: flex; align-items: center; gap: 10px; }
+
+    button {
+      font: 13px var(--font); color: var(--text); cursor: pointer;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+    input, textarea, select {
+      width: 100%; color: var(--text); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+    }
+    input:focus, textarea:focus, select:focus { outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 0; }
+    textarea { resize: vertical; }
+    label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+
+    .clients { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 960px) { .clients { grid-template-columns: 1fr 1fr; } }
+
+    .client { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; min-width: 0; }
+    .client header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+    .row > label { flex: 1 1 180px; }
+    .row > label.narrow { flex: 0 0 110px; }
+    .composer { display: grid; gap: 10px; margin: 0; }
+
+    .pill { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .pill[data-state="open"] { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+    .pill[data-state="connecting"] { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+
+    .log { list-style: none; margin: 0; padding: 0; height: 380px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .log li { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .log .meta { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .log .dir { font-family: var(--mono); font-weight: 700; }
+    .log .out .dir { color: var(--warn); }
+    .log .in .dir { color: var(--ok); }
+    .log .sys .dir { color: var(--accent); }
+    .log .bad .dir, .log .bad .tag { color: var(--err); }
+    .log .tag { font-family: var(--mono); color: var(--text); }
+    .log pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-word; color: var(--text); }
+    .log .empty { color: var(--muted); border: 0; }
+
+    .reference { margin-top: 28px; display: grid; gap: 12px; }
+    .reference > header p { color: var(--muted); }
+    .packets { display: grid; gap: 12px; grid-template-columns: 1fr; }
+    @media (min-width: 960px) { .packets { grid-template-columns: 1fr 1fr; } }
+    .packet { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+    .packet .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-family: var(--mono); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .badge.c2s { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+    .badge.s2c { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+    .packet p { color: var(--muted); white-space: pre-line; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; }
+    td:first-child { font-family: var(--mono); white-space: nowrap; }
+    td.req { color: var(--accent); }
+    .table-scroll { overflow-x: auto; }
+    .example { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; }
+    .example pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+    .example .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <span class="brand">mydm <small>local API docs</small></span>
+    <a href="/docs">REST reference</a>
+    <a href="/ws-docs" class="active">WebSocket playground</a>
+    <span class="spacer"></span>
+    <span class="raw"><a href="/openapi.yaml">openapi.yaml</a><a href="/asyncapi.yaml">asyncapi.yaml</a></span>
+  </nav>
+
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <h1>WebSocket playground</h1>
+        <p>Connect two users to <code id="endpoint">/api/v1/chat/ws?user_id=…</code> and watch frames flow both ways.
+          Frames follow <a href="/asyncapi.yaml">asyncapi.yaml</a>; the packet reference below is loaded from it.</p>
+      </div>
+      <div class="seed">
+        <span id="seed-status" class="muted" role="status"></span>
+        <button id="seed" type="button">Create two test users</button>
+      </div>
+    </section>
+
+    <section class="clients" id="clients"></section>
+
+    <section class="reference">
+      <header>
+        <h2>Packet reference</h2>
+        <p>Every frame defined in <code>asyncapi.yaml</code>. Load an example into a client's raw editor to send it as-is.</p>
+      </header>
+      <div class="packets" id="packets"><p class="muted">Loading /asyncapi.json…</p></div>
+    </section>
+  </main>
+
+  <template id="client-tpl">
+    <article class="client">
+      <header>
+        <h2 class="label"></h2>
+        <span class="pill" data-state="closed">disconnected</span>
+      </header>
+      <div class="row">
+        <label>user_id <input class="user" placeholder="uuid of an existing user" spellcheck="false" autocomplete="off"></label>
+        <button type="button" class="connect">Connect</button>
+      </div>
+      <form class="composer">
+        <div class="row">
+          <label class="narrow">type
+            <select class="type"><option value="text">text</option><option value="image">image</option></select>
+          </label>
+          <label>to <input class="to" placeholder="recipient uuid" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <label>body <textarea class="body" rows="2" placeholder="message text (optional caption for images)"></textarea></label>
+        <label class="media-row" hidden>media_key
+          <input class="media" placeholder="chat/2026/11/25/<uuid>.webp — from POST /api/v1/upload-url (purpose: chat)" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="row">
+          <button type="submit" class="primary send" disabled>Send</button>
+          <button type="button" class="raw-toggle">Raw JSON</button>
+          <button type="button" class="history" disabled>Load history</button>
+          <button type="button" class="clear">Clear log</button>
+        </div>
+        <div class="raw" hidden>
+          <label>raw frame (sent exactly as typed — try invalid JSON or fields)
+            <textarea class="raw-json" rows="7" spellcheck="false"></textarea>
+          </label>
+          <div class="row"><button type="button" class="raw-send" disabled>Send raw frame</button></div>
+        </div>
+      </form>
+      <ol class="log" aria-live="polite"></ol>
+    </article>
+  </template>
+
+  <script src="/docs/assets/ws-docs.js"></script>
+</body>
+</html>

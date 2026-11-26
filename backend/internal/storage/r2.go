@@ -188,14 +188,15 @@ func ValidKey(key string, purpose Purpose) bool {
 	return keyPattern.MatchString(key) && strings.HasPrefix(key, string(purpose)+"/")
 }
 
-type uploadURLRequest struct {
+// UploadURLRequest is the body of POST /api/v1/upload-url.
+type UploadURLRequest struct {
 	FileType string  `json:"file_type"`
 	Purpose  Purpose `json:"purpose"`
 }
 
 // HandleUploadURL serves POST /api/v1/upload-url.
 func (r *R2) HandleUploadURL(w http.ResponseWriter, req *http.Request) {
-	var body uploadURLRequest
+	var body UploadURLRequest
 	if err := httpx.DecodeJSON(w, req, &body); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return

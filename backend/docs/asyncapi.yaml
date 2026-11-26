@@ -1,0 +1,281 @@
+asyncapi: 3.0.0
+info:
+  title: mydm Chat WebSocket
+  version: 0.1.0
+  description: |
+    Real-time 1:1 chat. Connect with `user_id`, send JSON text frames, and
+    receive `message`, `ack` and `error` events.
+
+    This file describes the backend **exactly as implemented** — the Go
+    structs `chat.InboundMessage`, `chat.OutboundFrame` and `chat.MessageView`
+    are checked against it by `cmd/api/docs_sync_test.go`.
+
+    Behaviour worth knowing:
+    - **One socket per user.** A new connection closes the previous one with
+      close code `1001` (going away).
+    - **Delivery is in-memory**; persistence is asynchronous (batched every 50
+      messages or 2 s). A message is queued for storage *before* it is
+      delivered, so the sender gets an `error` (and the recipient nothing) if
+      the server cannot accept it.
+    - **Limits:** 10 messages/s per socket (burst 20), body ≤ 4000
+      characters, frame ≤ 16 KB, `client_id` ≤ 64 bytes. Violations produce an
+      `error` event; the socket stays open.
+    - **Keep-alive:** the server pings every 54 s and closes sockets that do
+      not answer within 60 s (WebSocket libraries reply to pings automatically).
+    - **Authentication is not implemented yet**; `user_id` is trusted as-is.
+      Connecting with an unknown `user_id` is refused with HTTP `404`.
+
+servers:
+  local:
+    host: localhost:8080
+    protocol: ws
+    description: Local development server
+
+channels:
+  chat:
+    address: /api/v1/chat/ws
+    title: Chat socket
+    description: One bidirectional socket per user.
+    servers:
+      - $ref: "#/servers/local"
+    messages:
+      sendText:
+        $ref: "#/components/messages/SendText"
+      sendImage:
+        $ref: "#/components/messages/SendImage"
+      messageEvent:
+        $ref: "#/components/messages/MessageEvent"
+      ackEvent:
+        $ref: "#/components/messages/AckEvent"
+      errorEvent:
+        $ref: "#/components/messages/ErrorEvent"
+    bindings:
+      ws:
+        method: GET
+        query:
+          type: object
+          required: [user_id]
+          properties:
+            user_id:
+              type: string
+              format: uuid
+              description: The connecting user's id.
+
+# Operations are described from the server's point of view.
+operations:
+  receiveChatMessage:
+    action: receive
+    title: Client sends a message
+    summary: The client sends a text or image message to another user.
+    channel:
+      $ref: "#/channels/chat"
+    messages:
+      - $ref: "#/channels/chat/messages/sendText"
+      - $ref: "#/channels/chat/messages/sendImage"
+  sendChatEvent:
+    action: send
+    title: Server pushes an event
+    summary: |
+      `message` to the recipient (if online), plus `ack` or `error` back to
+      the sender.
+    channel:
+      $ref: "#/channels/chat"
+    messages:
+      - $ref: "#/channels/chat/messages/messageEvent"
+      - $ref: "#/channels/chat/messages/ackEvent"
+      - $ref: "#/channels/chat/messages/errorEvent"
+
+components:
+  messages:
+    SendText:
+      name: sendText
+      title: Send a text message
+      summary: Client → server.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/InboundMessage"
+      examples:
+        - name: text
+          summary: Plain text
+          payload:
+            type: text
+            to: 4f4212f2-ef5b-47a6-8757-de20182a79bf
+            body: hey! are you coming tonight?
+            client_id: local-1
+    SendImage:
+      name: sendImage
+      title: Send an image message
+      summary: |
+        Client → server. Upload first via `POST /api/v1/upload-url` with
+        `{"file_type":"image/webp","purpose":"chat"}`, then send the returned
+        `object_key` as `media_key`. The server checks the key's format only,
+        not that the upload happened.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/InboundMessage"
+      examples:
+        - name: image
+          summary: Image with optional caption
+          payload:
+            type: image
+            to: 4f4212f2-ef5b-47a6-8757-de20182a79bf
+            media_key: chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
+            body: look at this
+            client_id: local-2
+    MessageEvent:
+      name: messageEvent
+      title: Incoming message
+      summary: Server → recipient, the moment the sender's message is accepted.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/OutboundFrame"
+      examples:
+        - name: message
+          payload:
+            event: message
+            message:
+              id: 01a2102f-0a11-7c22-8b33-4d5e6f7a8b92
+              room_id: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11
+              sender_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+              recipient_id: 4f4212f2-ef5b-47a6-8757-de20182a79bf
+              type: text
+              body: hey! are you coming tonight?
+              created_at: "2026-11-25T06:30:05.11742Z"
+    AckEvent:
+      name: ackEvent
+      title: Send acknowledged
+      summary: |
+        Server → sender. The message was accepted and queued for storage.
+        `delivered` tells whether the recipient was online and received it.
+        Match it to the sent frame with `client_id`.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/OutboundFrame"
+      examples:
+        - name: ack
+          payload:
+            event: ack
+            client_id: local-1
+            delivered: true
+            message:
+              id: 01a2102f-0a11-7c22-8b33-4d5e6f7a8b92
+              room_id: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11
+              sender_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
+              recipient_id: 4f4212f2-ef5b-47a6-8757-de20182a79bf
+              type: text
+              body: hey! are you coming tonight?
+              created_at: "2026-11-25T06:30:05.11742Z"
+    ErrorEvent:
+      name: errorEvent
+      title: Message rejected
+      summary: Server → sender. Validation failure, rate limit, or server busy. The socket stays open.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/OutboundFrame"
+      examples:
+        - name: validation
+          payload:
+            event: error
+            client_id: local-3
+            error: 'type must be "text" or "image"'
+        - name: rateLimited
+          payload:
+            event: error
+            client_id: local-4
+            error: rate limit exceeded
+        - name: busy
+          payload:
+            event: error
+            client_id: local-5
+            error: server busy, message not accepted; retry shortly
+
+  schemas:
+    InboundMessage:
+      type: object
+      description: |
+        Every client → server frame. `text` needs a non-blank `body` and no
+        `media_key`; `image` needs a `media_key` in the format issued by
+        `POST /api/v1/upload-url` for `purpose: chat` with
+        `file_type: image/webp` (`body` is an optional caption). Only the key
+        format is checked — unlike `POST /api/v1/posts`, the server does not
+        confirm the object was uploaded. Unknown fields are ignored.
+      required: [type, to]
+      properties:
+        type:
+          type: string
+          enum: [text, image]
+        to:
+          type: string
+          format: uuid
+          description: Recipient user id. Cannot be yourself.
+        body:
+          type: string
+          maxLength: 4000
+        media_key:
+          type: string
+          pattern: '^chat/\d{4}/\d{2}/\d{2}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$'
+        client_id:
+          type: string
+          maxLength: 64
+          description: Optional; echoed back on the matching `ack` / `error`.
+
+    OutboundFrame:
+      type: object
+      description: Every server → client frame. Which fields are present depends on `event`.
+      required: [event]
+      properties:
+        event:
+          type: string
+          enum: [message, ack, error]
+        client_id:
+          type: string
+          description: "`ack` / `error` only: the `client_id` from the frame being answered (omitted if none was sent)."
+        delivered:
+          type: boolean
+          description: "`ack` only: whether the recipient was online and received the message."
+        message:
+          $ref: "#/components/schemas/MessageView"
+          description: "`message` and `ack` only."
+        error:
+          type: string
+          description: "`error` only."
+
+    MessageView:
+      type: object
+      required: [id, room_id, sender_id, type, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Time-ordered UUIDv7 assigned by the server.
+        room_id:
+          type: string
+          format: uuid
+          description: |
+            Deterministic per user pair: UUIDv5 (namespace
+            `6f1f5c1e-8f0a-4c5b-9a57-3c1d2e4b7a90`) of
+            `"<smaller uuid>:<larger uuid>"`. Use it with
+            `GET /api/v1/chat/history`.
+        sender_id:
+          type: string
+          format: uuid
+        recipient_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [text, image]
+        body:
+          type: string
+          description: Omitted when empty.
+        media_key:
+          type: string
+          description: Image messages only.
+        media_url:
+          type: string
+          format: uri
+          description: Public URL of `media_key`; image messages only.
+        created_at:
+          type: string
+          format: date-time
+          description: Server receive time (microsecond precision).

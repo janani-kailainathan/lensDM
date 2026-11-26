@@ -14,7 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -22,7 +21,6 @@ import (
 	"mydm/internal/config"
 	"mydm/internal/database"
 	"mydm/internal/feed"
-	"mydm/internal/httpx"
 	"mydm/internal/storage"
 )
 
@@ -98,33 +96,14 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := chi.NewRouter()
-	router.Use(middleware.RequestID, middleware.Recoverer)
-
-	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
-		pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
-		status, code := "ok", http.StatusOK
-		if err := pool.Ping(pingCtx); err != nil {
-			status, code = "database unavailable", http.StatusServiceUnavailable
-		}
-		httpx.WriteJSON(w, code, map[string]any{
-			"status":       status,
-			"chat_online":  hub.Online(),
-			"chat_storage": chatWorker.Stats(),
-		})
-	})
-
-	router.Route("/api/v1", func(api chi.Router) {
-		// Plain request/response endpoints get a deadline and access logs.
-		api.Group(func(g chi.Router) {
-			g.Use(accessLog(logger), middleware.Timeout(requestTimeout))
-			feedHandler.Routes(g)
-			g.Post("/upload-url", r2.HandleUploadURL)
-			g.Get("/chat/history", chatHandler.History)
-		})
-		// Long-lived WebSocket: no request timeout.
-		api.Get("/chat/ws", chatHandler.ServeWS)
+	router := newRouter(routerDeps{
+		logger:  logger,
+		ping:    pool.Ping,
+		hub:     hub,
+		worker:  chatWorker,
+		feed:    feedHandler,
+		uploads: r2.HandleUploadURL,
+		chat:    chatHandler,
 	})
 
 	srv := &http.Server{

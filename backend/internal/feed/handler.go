@@ -66,7 +66,8 @@ func (h *Handler) getFeed(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, page)
 }
 
-type createPostRequest struct {
+// CreatePostRequest is the body of POST /api/v1/posts.
+type CreatePostRequest struct {
 	UserID           string    `json:"user_id"`
 	Caption          string    `json:"caption"`
 	ImageR2Key       *string   `json:"image_r2_key"`
@@ -76,7 +77,7 @@ type createPostRequest struct {
 
 // POST /api/v1/posts — called after the client finished its R2 upload(s).
 func (h *Handler) createPost(w http.ResponseWriter, r *http.Request) {
-	var req createPostRequest
+	var req CreatePostRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -133,14 +134,15 @@ func (h *Handler) createPost(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, post)
 }
 
-type createUserRequest struct {
+// CreateUserRequest is the body of POST /api/v1/users.
+type CreateUserRequest struct {
 	Username    string `json:"username"`
 	DisplayName string `json:"display_name"`
 }
 
 // POST /api/v1/users
 func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {
-	var req createUserRequest
+	var req CreateUserRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -153,7 +155,8 @@ func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, u)
 }
 
-type preferencesRequest struct {
+// PreferencesRequest is the body of PUT /api/v1/users/{userID}/preferences.
+type PreferencesRequest struct {
 	PreferenceEmbedding []float32 `json:"preference_embedding"`
 }
 
@@ -164,7 +167,7 @@ func (h *Handler) setPreferences(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "user id must be a UUID")
 		return
 	}
-	var req preferencesRequest
+	var req PreferencesRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return

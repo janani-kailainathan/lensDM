@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mydm API reference</title>
+  <link rel="stylesheet" href="/docs/assets/docs.css">
+  <style>
+    /* Let Scalar's sticky sidebar sit below our top bar. */
+    :root { --scalar-custom-header-height: var(--header-h); }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <span class="brand">mydm <small>local API docs</small></span>
+    <a href="/docs" class="active">REST reference</a>
+    <a href="/ws-docs">WebSocket playground</a>
+    <span class="spacer"></span>
+    <span class="raw"><a href="/openapi.yaml">openapi.yaml</a><a href="/asyncapi.yaml">asyncapi.yaml</a></span>
+  </nav>
+  <div id="app"></div>
+  <script src="/docs/assets/scalar/standalone.js"></script>
+  <script src="/docs/assets/docs.js"></script>
+</body>
+</html>
