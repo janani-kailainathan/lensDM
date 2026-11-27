@@ -246,6 +246,8 @@ skipped.
 
 ### Matching
 
+Design, rules and test coverage are described in [ASTROLOGY.md](ASTROLOGY.md).
+
 ```bash
 # 1. Save birth details: computes and stores all charts
 curl -X PUT localhost:8080/api/v1/users/$U/birth-details -H 'Content-Type: application/json' \
