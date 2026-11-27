@@ -35,9 +35,11 @@ func TestLahiriAyanamsa(t *testing.T) {
 }
 
 // The Ascendant must sit on the eastern horizon: altitude 0, hour angle < 0.
+// Includes polar latitudes, where the closed formula alone can return the
+// western point.
 func TestAscendantIsOnEasternHorizon(t *testing.T) {
-	for _, lat := range []float64{-45, -10, 0, 6.93, 13.08, 28.6, 51.5, 60} {
-		for ramc := 0.0; ramc < 360; ramc += 7.5 {
+	for _, lat := range []float64{-80, -69.6, -45, -10, 0, 6.93, 13.08, 28.6, 51.5, 60, 66, 67, 69.65, 75, 80} {
+		for ramc := 0.0; ramc < 360; ramc += 2.5 {
 			eps := 23.44
 			asc := Ascendant(ramc, eps, lat)
 			ra, dec := EclipticToEquatorial(asc, eps)

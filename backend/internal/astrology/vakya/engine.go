@@ -14,7 +14,7 @@ import (
 // algorithmVersion changes whenever the computation changes. The full
 // version also hashes the bija and override CSVs, so editing either
 // invalidates stored charts.
-const algorithmVersion = "ss2"
+const algorithmVersion = "ss3"
 
 // Engine computes Vakya charts. It is immutable and safe for concurrent use.
 type Engine struct {

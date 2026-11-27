@@ -95,8 +95,17 @@ func GAST(jd float64) float64 {
 
 // Ascendant is the ecliptic longitude rising in the east for local sidereal
 // time ramc (degrees), obliquity eps and geographic latitude lat.
+//
+// The closed formula picks one of the two points where the ecliptic meets
+// the horizon. Beyond the polar circles it can return the western (setting)
+// point, so the result is checked against the hour angle and flipped to the
+// eastern one when needed (found by comparison with Swiss Ephemeris).
 func Ascendant(ramc, eps, lat float64) float64 {
-	return Norm(Atan2(Cos(ramc), -(Sin(ramc)*Cos(eps) + Tan(lat)*Sin(eps))))
+	asc := Norm(Atan2(Cos(ramc), -(Sin(ramc)*Cos(eps) + Tan(lat)*Sin(eps))))
+	if ra, _ := EclipticToEquatorial(asc, eps); Sin(Norm(ramc-ra)) > 0 { // positive hour angle = west
+		asc = Norm(asc + 180)
+	}
+	return asc
 }
 
 // Midheaven is the ecliptic longitude culminating on the meridian.

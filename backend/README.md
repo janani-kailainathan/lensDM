@@ -356,6 +356,25 @@ Returns DB status, online users, and persistence counters (`queued`, `persisted`
 - **Migrations** are idempotent and run in one transaction under an advisory
   lock on every boot.
 
+### Cross-check against Swiss Ephemeris
+
+Swiss Ephemeris is not a dependency because of its AGPL licence. It was used
+once, locally, as a reference: pyswisseph 2.10.03 in Moshier mode, against
+600 births from 1900 to 2050 at 12 locations from 1.4°S to 69.6°N. Results:
+
+| Quantity | Mean / max difference |
+| --- | --- |
+| Lahiri ayanamsa | 0.12″ / 0.29″ |
+| Sidereal grahas (Thirukanitham), tropical Sun–Pluto | 0.5–9″ / up to 19″ |
+| Mean node (Rahu/Ketu) | 0.13″ / 0.19″ |
+| Lagna, Ascendant, MC, Placidus cusps | under 0.2″ / 2.2″ |
+| Rasi / nakshatra / sign / house changes | none |
+| Pada / navamsa changes | 1 of 6000 (a point 1″ past a pada boundary) |
+
+The check found a bug, now fixed: above the polar circles the Ascendant
+formula could return the western (setting) point.
+`sky.TestAscendantIsOnEasternHorizon` now covers latitudes up to ±80°.
+
 ## Before production
 
 - **Vedic rules** follow the Tamil / Sri Lankan convention above. The other

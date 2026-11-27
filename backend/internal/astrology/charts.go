@@ -16,8 +16,8 @@ import (
 // Chart algorithm versions. Bump one when its output can change; stored
 // charts with an older version are recomputed from the raw birth details.
 const (
-	thiruVersion      = "lahiri-ae2.1.19-2"
-	westernVersion    = "placidus-ae2.1.19-1"
+	thiruVersion      = "lahiri-ae2.1.19-3"
+	westernVersion    = "placidus-ae2.1.19-2"
 	numerologyVersion = "1"
 )
 
