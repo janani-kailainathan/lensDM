@@ -14,7 +14,7 @@ import (
 
 // Rule versions: bump when an engine's comparison logic changes.
 const (
-	poruthamRules = "porutham-2"
+	poruthamRules = "porutham-3"
 	synastryRules = "synastry-1"
 	numerologyRul = "numerology-1"
 )
@@ -24,6 +24,9 @@ const (
 	VerdictRecommended    = "RECOMMENDED"
 	VerdictAcceptable     = "ACCEPTABLE"
 	VerdictNotRecommended = "NOT_RECOMMENDED"
+	// VerdictConsultAstrologer: Vedic only — same star and same pada on an
+	// otherwise exempt eka nakshatra; needs a human decision.
+	VerdictConsultAstrologer = "CONSULT_ASTROLOGER"
 )
 
 // --- Vedic (shared by Vakya and Thirukanitham) -------------------------------
@@ -78,9 +81,12 @@ func evaluateVedic(id EngineID, version string, pick func(astrology.Charts) vedi
 	res.Status = StatusOK
 	res.Score = report.Points
 
+	sevvaiMismatch := opts.RequireSevvaiCompatible && !report.SevvaiCompatible
 	switch {
-	case !report.RajjuMatch || !report.VedhaiMatch:
+	case report.RajjuStatus == vedic.RajjuFail || !report.VedhaiMatch || sevvaiMismatch:
 		res.Verdict = VerdictNotRecommended
+	case report.RajjuStatus == vedic.RajjuConsult:
+		res.Verdict = VerdictConsultAstrologer
 	case report.Points >= 7:
 		res.Verdict = VerdictRecommended
 	case report.Points >= 5:
@@ -98,6 +104,9 @@ func evaluateVedic(id EngineID, version string, pick func(astrology.Charts) vedi
 	}
 	if d.RequirePapaSamyam && !report.PapaSamyam {
 		res.DealbreakersFailed = append(res.DealbreakersFailed, "PAPA_SAMYAM")
+	}
+	if sevvaiMismatch {
+		res.DealbreakersFailed = append(res.DealbreakersFailed, "SEVVAI_DOSHA")
 	}
 	if d.MinPoruthams > 0 && report.Points < d.MinPoruthams {
 		res.DealbreakersFailed = append(res.DealbreakersFailed, fmt.Sprintf("MIN_PORUTHAMS (%.1f < %.1f)", report.Points, d.MinPoruthams))

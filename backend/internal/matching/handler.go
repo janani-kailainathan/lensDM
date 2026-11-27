@@ -152,7 +152,7 @@ func (h *Handler) putPreferences(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, err)
 		return
 	}
-	p, err := h.store.SavePreferences(r.Context(), Preferences{UserID: id, PreferredEngines: engines, Dealbreakers: req.Dealbreakers, NumerologySystem: system})
+	p, err := h.store.SavePreferences(r.Context(), Preferences{UserID: id, PreferredEngines: engines, Dealbreakers: req.Dealbreakers.WithDefaults(), NumerologySystem: system})
 	if err != nil {
 		h.fail(w, err)
 		return

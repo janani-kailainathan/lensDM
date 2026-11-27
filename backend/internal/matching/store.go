@@ -164,7 +164,7 @@ func (s *PGStore) Profiles(ctx context.Context, userIDs ...string) (map[string]U
 
 // Preferences implements Store.
 func (s *PGStore) Preferences(ctx context.Context, userID string) (Preferences, error) {
-	p := Preferences{UserID: userID, PreferredEngines: []EngineID{}, NumerologySystem: numerology.Pythagorean}
+	p := Preferences{UserID: userID, PreferredEngines: []EngineID{}, Dealbreakers: Dealbreakers{}.WithDefaults(), NumerologySystem: numerology.Pythagorean}
 	var engines []string
 	var system string
 	var updated time.Time
@@ -181,6 +181,7 @@ func (s *PGStore) Preferences(ctx context.Context, userID string) (Preferences, 
 		p.PreferredEngines = append(p.PreferredEngines, EngineID(e))
 	}
 	p.NumerologySystem = numerology.System(system)
+	p.Dealbreakers = p.Dealbreakers.WithDefaults()
 	updated = updated.UTC()
 	p.UpdatedAt = &updated
 	return p, nil

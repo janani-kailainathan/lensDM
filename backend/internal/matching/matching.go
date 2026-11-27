@@ -68,6 +68,21 @@ type Dealbreakers struct {
 	RequireVedhaiMatch bool    `json:"require_vedhai_match"`
 	RequirePapaSamyam  bool    `json:"require_papa_samyam"`
 	MinPoruthams       float64 `json:"min_poruthams"` // 0–10; 0 = no minimum
+	// RequireSevvaiCompatible defaults to true (nil = true): an active
+	// Sevvai dosha on one side only fails the match.
+	RequireSevvaiCompatible *bool `json:"require_sevvai_compatible"`
+}
+
+// SevvaiRequired resolves the default-true Sevvai setting.
+func (d Dealbreakers) SevvaiRequired() bool {
+	return d.RequireSevvaiCompatible == nil || *d.RequireSevvaiCompatible
+}
+
+// WithDefaults fills unset fields with their defaults.
+func (d Dealbreakers) WithDefaults() Dealbreakers {
+	v := d.SevvaiRequired()
+	d.RequireSevvaiCompatible = &v
+	return d
 }
 
 // Validate checks ranges.
@@ -85,6 +100,15 @@ type MatchOptions struct {
 	// VedicRules is the porutham/dosha convention (zero value = default).
 	// It is part of the report cache key.
 	VedicRules vedic.RuleConfig
+	// RequireSevvaiCompatible makes a one-sided active Sevvai dosha a
+	// dealbreaker and forces NOT_RECOMMENDED. Default true (see
+	// DefaultMatchOptions and Dealbreakers.SevvaiRequired).
+	RequireSevvaiCompatible bool
+}
+
+// DefaultMatchOptions are the options used when a requester set nothing.
+func DefaultMatchOptions() MatchOptions {
+	return MatchOptions{NumerologySystem: numerology.Pythagorean, VedicRules: vedic.DefaultRules(), RequireSevvaiCompatible: true}
 }
 
 // Result statuses.

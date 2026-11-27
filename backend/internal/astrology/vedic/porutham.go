@@ -41,7 +41,8 @@ type PoruthamReport struct {
 	Poruthams     []Porutham `json:"poruthams"`
 	Points        float64    `json:"points"` // out of 10
 	EkaNakshatra  bool       `json:"eka_nakshatra"`
-	RajjuMatch    bool       `json:"rajju_match"`
+	RajjuMatch    bool       `json:"rajju_match"` // PASS or PASS_EKA_NAKSHATRA_EXCEPTION
+	RajjuStatus   string     `json:"rajju_status"`
 	VedhaiMatch   bool       `json:"vedhai_match"`
 	BridePapa     float64    `json:"bride_papa_points"`
 	GroomPapa     float64    `json:"groom_papa_points"`
@@ -65,16 +66,17 @@ func Match(bride, groom Chart, rules RuleConfig) PoruthamReport {
 	rcount := (gr-br+12)%12 + 1 // rasi count, bride → groom, 1..12
 
 	lord := rasiAdhipathi(br, gr)
+	rj, rajjuStatus := rajjuWithException(bride, groom, rules.EkaNakshatra)
 	ps := []Porutham{
 		dina(bn, gn, count, rules.EkaNakshatra),
 		ganaPorutham(bn, gn),
 		mahendra(count),
 		streeDeergha(count),
 		yoni(bn, gn),
-		rasiPorutham(br, gr, rcount, lord.Grade, rules.Rasi),
+		rasiPorutham(br, gr, rcount, bn, gn, lord.Grade, rules),
 		lord,
 		vasyaPorutham(br, gr),
-		rajju(bn, gn),
+		rj,
 		vedhai(bn, gn),
 	}
 	r := PoruthamReport{Rules: rules.Name, Poruthams: ps, EkaNakshatra: bn == gn}
@@ -82,7 +84,8 @@ func Match(bride, groom Chart, rules RuleConfig) PoruthamReport {
 		ps[i].Points = ps[i].Grade.points()
 		r.Points += ps[i].Points
 	}
-	r.RajjuMatch = ps[8].Grade != Adhamam
+	r.RajjuStatus = rajjuStatus
+	r.RajjuMatch = rajjuStatus == RajjuPass || rajjuStatus == RajjuEkaException
 	r.VedhaiMatch = ps[9].Grade != Adhamam
 	r.BrideDosha, r.GroomDosha = ComputeDosha(bride, rules), ComputeDosha(groom, rules)
 	r.BridePapa, r.GroomPapa = r.BrideDosha.PapaPoints, r.GroomDosha.PapaPoints
@@ -99,14 +102,7 @@ func dina(bn, gn, count int, eka EkaNakshatraRules) Porutham {
 	switch {
 	case bn == gn:
 		p.Detail = "eka nakshatra (same star: " + NakshatraNames[bn] + ")"
-		switch {
-		case slices.Contains(eka.Pass, bn):
-			p.Grade = Uttamam
-		case slices.Contains(eka.Fail, bn):
-			p.Grade = Adhamam
-		default:
-			p.Grade = eka.Default
-		}
+		p.Grade = ekaGrade(bn, eka)
 	case count%9 == 0 || count%9 == 2 || count%9 == 4 || count%9 == 6 || count%9 == 8:
 		p.Grade = Uttamam
 	default:
@@ -166,9 +162,30 @@ func yoni(bn, gn int) Porutham {
 	return p
 }
 
-func rasiPorutham(br, gr, rcount int, lordGrade Grade, rules RasiRules) Porutham {
+// ekaGrade grades a nakshatra shared by bride and groom.
+func ekaGrade(n int, eka EkaNakshatraRules) Grade {
+	switch {
+	case slices.Contains(eka.Pass, n):
+		return Uttamam
+	case slices.Contains(eka.Fail, n):
+		return Adhamam
+	}
+	return eka.Default
+}
+
+func rasiPorutham(br, gr, rcount, bn, gn int, lordGrade Grade, all RuleConfig) Porutham {
+	rules := all.Rasi
 	p := Porutham{Name: "RASI", Detail: fmt.Sprintf("bride %s, groom %s, count %d", RasiNames[br], RasiNames[gr], rcount), Grade: Adhamam}
 	switch {
+	case rcount == 1 && bn == gn:
+		p.Grade = ekaGrade(bn, all.EkaNakshatra)
+		p.Detail += " (same rasi and star: eka nakshatra grade)"
+	case rcount == 1 && gn > bn: // no rasi spans Revati→Ashwini, so star order is plain
+		p.Grade = rules.SameRasiGroomAhead
+		p.Detail += " (same rasi, groom's star ahead)"
+	case rcount == 1:
+		p.Grade = rules.SameRasiGroomBehind
+		p.Detail += " (same rasi, groom's star behind)"
 	case slices.Contains(rules.Pass, rcount):
 		p.Grade = Uttamam
 	case slices.Contains(rules.Conditional, rcount):
@@ -212,6 +229,39 @@ func vasyaPorutham(br, gr int) Porutham {
 		p.Grade = Madhyamam
 	}
 	return p
+}
+
+// Rajju statuses.
+const (
+	RajjuPass         = "PASS"
+	RajjuFail         = "FAIL"
+	RajjuEkaException = "PASS_EKA_NAKSHATRA_EXCEPTION"
+	RajjuConsult      = "CONSULT_ASTROLOGER"
+)
+
+// rajjuWithException applies the Eka Nakshatra exception: a shared star on
+// the pass list is exempt from the Rajju failure when the padas differ, and
+// flagged for an astrologer when they are identical.
+func rajjuWithException(bride, groom Chart, eka EkaNakshatraRules) (Porutham, string) {
+	p := rajju(bride.Nakshatra, groom.Nakshatra)
+	if p.Grade != Adhamam {
+		return p, RajjuPass
+	}
+	if bride.Nakshatra != groom.Nakshatra || !eka.RajjuException || !slices.Contains(eka.Pass, bride.Nakshatra) {
+		return p, RajjuFail
+	}
+	switch {
+	case groom.Pada > bride.Pada:
+		p.Grade = Uttamam
+		p.Detail += fmt.Sprintf("; exempt: eka nakshatra %s, groom's pada %d ahead of bride's %d", NakshatraNames[bride.Nakshatra], groom.Pada, bride.Pada)
+		return p, RajjuEkaException
+	case groom.Pada < bride.Pada:
+		p.Grade = Uttamam
+		p.Detail += fmt.Sprintf("; exempt: eka nakshatra %s, groom's pada %d behind bride's %d (less preferred)", NakshatraNames[bride.Nakshatra], groom.Pada, bride.Pada)
+		return p, RajjuEkaException
+	}
+	p.Detail += fmt.Sprintf("; eka nakshatra %s with the same pada %d: consult an astrologer", NakshatraNames[bride.Nakshatra], bride.Pada)
+	return p, RajjuConsult
 }
 
 func rajju(bn, gn int) Porutham {

@@ -461,7 +461,7 @@ paths:
             schema: { $ref: "#/components/schemas/MatchPreferencesRequest" }
             example:
               preferred_engines: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, NUMEROLOGY]
-              dealbreakers: { require_rajju_match: true, require_vedhai_match: true, require_papa_samyam: false, min_poruthams: 5 }
+              dealbreakers: { require_rajju_match: true, require_vedhai_match: true, require_papa_samyam: false, min_poruthams: 5, require_sevvai_compatible: true }
               numerology_system: PYTHAGOREAN
       responses:
         "200":
@@ -887,7 +887,7 @@ components:
       type: object
       description: |
         Dosha under a ruleset (`rules`). Charts store it under the default
-        Tamil / Sri Lankan rules (TAMIL_SRI_LANKA_1); matching recomputes it
+        Tamil / Sri Lankan rules (TAMIL_SRI_LANKA_2); matching recomputes it
         with the ruleset the match uses.
 
         - Papa points: Mars 1, Rahu ¾, Ketu ¾, Saturn ¾, Sun ½ in houses 1, 2,
@@ -901,7 +901,7 @@ components:
           every flagging reference is excepted.
         - Rahu-Ketu: Rahu or Ketu in 1, 2, 7 or 8 from Lagna.
       properties:
-        rules: { type: string, example: TAMIL_SRI_LANKA_1 }
+        rules: { type: string, example: TAMIL_SRI_LANKA_2 }
         sevvai_dosha: { type: boolean, description: "Mars is in a dosha house from at least one reference." }
         sevvai_from:
           type: array
@@ -981,10 +981,17 @@ components:
       type: object
       description: Hard requirements, checked by the Vedic engines.
       properties:
-        require_rajju_match: { type: boolean }
+        require_rajju_match: { type: boolean, description: "Rajju must pass; the eka nakshatra exception counts as a pass, CONSULT_ASTROLOGER does not." }
         require_vedhai_match: { type: boolean }
         require_papa_samyam: { type: boolean, description: "Papa points must be balanced (see PoruthamReport.papa_samyam)." }
         min_poruthams: { type: number, minimum: 0, maximum: 10, description: "Minimum porutham points; 0 = no minimum." }
+        require_sevvai_compatible:
+          type: boolean
+          default: true
+          description: |
+            Defaults to true (omitted or null = true). An active Sevvai dosha
+            on one side only fails as `SEVVAI_DOSHA` and makes the Vedic
+            verdict NOT_RECOMMENDED. Responses always show the effective value.
 
     MatchPreferencesRequest:
       type: object
@@ -1063,10 +1070,13 @@ components:
         max_score: { type: number, description: "10 for the Vedic engines (porutham points), 100 otherwise." }
         verdict:
           type: string
-          enum: [RECOMMENDED, ACCEPTABLE, NOT_RECOMMENDED]
+          enum: [RECOMMENDED, ACCEPTABLE, NOT_RECOMMENDED, CONSULT_ASTROLOGER]
           description: |
-            Vedic: NOT_RECOMMENDED if Rajju or Vedhai fails, else ≥ 7 RECOMMENDED,
-            ≥ 5 ACCEPTABLE. Western: ≥ 65 / ≥ 45. Numerology: ≥ 75 / ≥ 55.
+            Vedic: NOT_RECOMMENDED if Rajju fails, Vedhai fails, or (when
+            `require_sevvai_compatible`) the Sevvai doshas mismatch. Otherwise
+            CONSULT_ASTROLOGER when Rajju is CONSULT_ASTROLOGER. Otherwise
+            ≥ 7 points RECOMMENDED and ≥ 5 ACCEPTABLE.
+            Western: ≥ 65 / ≥ 45. Numerology: ≥ 75 / ≥ 55.
         passes_dealbreakers: { type: boolean }
         dealbreakers_failed:
           type: array
@@ -1103,24 +1113,30 @@ components:
       type: object
       description: |
         Counts run from the bride's nakshatra/rasi to the groom's. Default
-        rules (TAMIL_SRI_LANKA_1):
+        rules (TAMIL_SRI_LANKA_2):
 
-        - RASI passes for counts 1, 7, 9, 10, 11 and 12. Counts 2–6 earn ½
-          only if Rasi Adhipathi is not an enemy pairing. Count 8 (ashtama)
-          fails.
+        - RASI passes for counts 7, 9, 10, 11 and 12. Counts 2–6 earn ½ only
+          if Rasi Adhipathi is not an enemy pairing. Count 8 (ashtama) fails.
+        - Same rasi (count 1): 1 if the groom's star is ahead of the bride's,
+          ½ if behind. With the same star too, it takes the eka nakshatra
+          grade.
         - Same star (eka nakshatra) grades DINA. Rohini, Thiruvathirai,
           Magam, Hastham, Visakam, Thiruvonam, Uthirattathi and Revathi pass.
           Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam and Sathayam
           fail. Other stars earn ½.
+        - Rajju exception: on a passing eka nakshatra, different padas exempt
+          the Rajju failure (PASS_EKA_NAKSHATRA_EXCEPTION, 1 point).
+          Identical padas give CONSULT_ASTROLOGER.
       properties:
-        rules: { type: string, example: TAMIL_SRI_LANKA_1 }
+        rules: { type: string, example: TAMIL_SRI_LANKA_2 }
         poruthams:
           type: array
           description: DINA, GANA, MAHENDRA, STREE_DEERGHA, YONI, RASI, RASI_ADHIPATHI, VASYA, RAJJU, VEDHAI.
           items: { $ref: "#/components/schemas/Porutham" }
         points: { type: number, description: "Out of 10 (UTTAMAM 1, MADHYAMAM ½)." }
         eka_nakshatra: { type: boolean, description: "Bride and groom share a nakshatra." }
-        rajju_match: { type: boolean }
+        rajju_match: { type: boolean, description: "rajju_status is PASS or PASS_EKA_NAKSHATRA_EXCEPTION." }
+        rajju_status: { type: string, enum: [PASS, FAIL, PASS_EKA_NAKSHATRA_EXCEPTION, CONSULT_ASTROLOGER] }
         vedhai_match: { type: boolean }
         bride_papa_points: { type: number }
         groom_papa_points: { type: number }

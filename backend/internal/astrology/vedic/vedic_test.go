@@ -148,7 +148,17 @@ func TestRasiAndEkaNakshatraRules(t *testing.T) {
 		{"count 8 ashtama", 5, 215, "RASI", Adhamam},
 		{"count 7", 5, 185, "RASI", Uttamam},
 		{"count 12", 35, 5, "RASI", Uttamam},
-		{"same rasi", 5, 20, "RASI", Uttamam},
+		// Count 6, Rishabha → Thula: same lord (Venus) rescues it.
+		{"count 6, same lord", 35, 185, "RASI", Madhyamam},
+		// Count 5, Simha → Dhanus: Sun and Jupiter are mutual friends.
+		{"count 5, friendly lords", 125, 245, "RASI", Madhyamam},
+		// Same rasi, different star: groom ahead 1.0, behind 0.5.
+		{"same rasi, groom ahead", 5, 20, "RASI", Uttamam},
+		{"same rasi, groom behind", 20, 5, "RASI", Madhyamam},
+		// Same rasi and star: the eka nakshatra grade.
+		{"same rasi+star Rohini", 45, 46, "RASI", Uttamam},
+		{"same rasi+star Bharani", 20, 21, "RASI", Adhamam},
+		{"same rasi+star Ashwini", 5, 6, "RASI", Madhyamam},
 		// Eka nakshatra.
 		{"same star Rohini passes", 45, 46, "DINA", Uttamam},
 		{"same star Bharani fails", 20, 21, "DINA", Adhamam},
@@ -159,6 +169,37 @@ func TestRasiAndEkaNakshatraRules(t *testing.T) {
 		if got := grades(r)[tc.porutham]; got != tc.want {
 			t.Errorf("%s: %s = %s, want %s", tc.name, tc.porutham, got, tc.want)
 		}
+	}
+}
+
+func TestRajjuEkaNakshatraException(t *testing.T) {
+	// Rohini spans 40°–53°20′; pada 1 starts at 40°, pada 3 at 46°40′.
+	// Bharani spans 13°20′–26°40′.
+	cases := []struct {
+		name         string
+		bride, groom float64
+		status       string
+		match        bool
+		grade        Grade
+	}{
+		{"Rohini, groom pada ahead", 41, 47, RajjuEkaException, true, Uttamam},
+		{"Rohini, groom pada behind", 47, 41, RajjuEkaException, true, Uttamam},
+		{"Rohini, same pada", 41, 42, RajjuConsult, false, Adhamam},
+		{"Bharani (fail list), different padas", 14, 24, RajjuFail, false, Adhamam},
+		{"Ashwini (half list), different padas", 1, 11, RajjuFail, false, Adhamam},
+		{"different rajju", 5, 20, RajjuPass, true, Uttamam},
+	}
+	for _, tc := range cases {
+		r := Match(chart(t, 0, tc.bride, nil), chart(t, 0, tc.groom, nil), DefaultRules())
+		if r.RajjuStatus != tc.status || r.RajjuMatch != tc.match || grades(r)["RAJJU"] != tc.grade {
+			t.Errorf("%s: status %s match %v grade %s; want %s %v %s", tc.name, r.RajjuStatus, r.RajjuMatch, grades(r)["RAJJU"], tc.status, tc.match, tc.grade)
+		}
+	}
+	// The exception can be switched off.
+	rules := DefaultRules()
+	rules.EkaNakshatra.RajjuException = false
+	if r := Match(chart(t, 0, 41, nil), chart(t, 0, 47, nil), rules); r.RajjuStatus != RajjuFail {
+		t.Errorf("exception disabled: status %s", r.RajjuStatus)
 	}
 }
 
@@ -266,6 +307,8 @@ func TestRulesValidate(t *testing.T) {
 		"bad reference":  func(r *RuleConfig) { r.Sevvai.References = []string{"SUN"} },
 		"negative":       func(r *RuleConfig) { r.Papa.FromMoon = -1 },
 		"bad grade":      func(r *RuleConfig) { r.EkaNakshatra.Default = "MEH" },
+		"count 1 listed": func(r *RuleConfig) { r.Rasi.Pass = append(r.Rasi.Pass, 1) },
+		"bad same rasi":  func(r *RuleConfig) { r.Rasi.SameRasiGroomBehind = "" },
 	} {
 		r := DefaultRules()
 		mutate(&r)

@@ -21,9 +21,16 @@ type RuleConfig struct {
 	RahuKetuHouses []int `json:"rahu_ketu_houses"`
 }
 
-// RasiRules grade the count of signs from the bride's rasi to the groom's
-// (1 = same rasi). Counts not listed anywhere fail.
+// RasiRules grade the count of signs from the bride's rasi to the groom's.
+// Count 1 (same rasi) is graded by the SameRasi fields; other counts not
+// listed anywhere fail.
 type RasiRules struct {
+	// Same rasi, different nakshatra: grade when the groom's star is ahead
+	// of (later than) the bride's, or behind it. Same rasi and same star
+	// takes the Eka Nakshatra grade.
+	SameRasiGroomAhead  Grade `json:"same_rasi_groom_ahead"`
+	SameRasiGroomBehind Grade `json:"same_rasi_groom_behind"`
+
 	Pass        []int `json:"pass"`        // UTTAMAM
 	Conditional []int `json:"conditional"` // MADHYAMAM when Rasi Adhipathi is at least ConditionalLordGrade, else fail
 	// ConditionalLordGrade is the weakest Rasi Adhipathi grade that rescues a
@@ -32,11 +39,16 @@ type RasiRules struct {
 	Fail                 []int `json:"fail"` // documented explicitly; equivalent to unlisted
 }
 
-// EkaNakshatraRules grade Dina porutham when both share a nakshatra.
+// EkaNakshatraRules grade a shared nakshatra (used for Dina, and for Rasi
+// when the rasi is shared too).
 type EkaNakshatraRules struct {
 	Pass    []int `json:"pass"`    // UTTAMAM
 	Fail    []int `json:"fail"`    // ADHAMAM
 	Default Grade `json:"default"` // every other star
+	// RajjuException: a shared star on the Pass list is exempt from the
+	// (automatic) Rajju failure when the padas differ; identical padas are
+	// flagged CONSULT_ASTROLOGER instead.
+	RajjuException bool `json:"rajju_exception"`
 }
 
 // PapaRules define Papa Samyam: malefic points in Houses counted from Lagna,
@@ -79,11 +91,11 @@ type SevvaiRules struct {
 // DefaultRules is the Tamil / Sri Lankan convention.
 func DefaultRules() RuleConfig {
 	return RuleConfig{
-		Name: "TAMIL_SRI_LANKA_1",
+		Name: "TAMIL_SRI_LANKA_2",
 		Rasi: RasiRules{
-			// 1 (same rasi, different star) is not covered by the convention
-			// as specified; it is treated as a pass, the common Tamil reading.
-			Pass:                 []int{1, 7, 9, 10, 11, 12},
+			SameRasiGroomAhead:   Uttamam,
+			SameRasiGroomBehind:  Madhyamam,
+			Pass:                 []int{7, 9, 10, 11, 12},
 			Conditional:          []int{2, 3, 4, 5, 6},
 			ConditionalLordGrade: Madhyamam,
 			Fail:                 []int{8},
@@ -93,8 +105,9 @@ func DefaultRules() RuleConfig {
 			// Uthirattathi, Revathi.
 			Pass: []int{4, 6, 10, 13, 16, 22, 26, 27},
 			// Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam, Sathayam.
-			Fail:    []int{2, 9, 15, 18, 19, 23, 24},
-			Default: Madhyamam,
+			Fail:           []int{2, 9, 15, 18, 19, 23, 24},
+			Default:        Madhyamam,
+			RajjuException: true,
 		},
 		Papa: PapaRules{
 			Houses:    []int{1, 2, 4, 7, 8, 12},
@@ -145,6 +158,11 @@ func (r RuleConfig) Validate() error {
 			bad("rasi count %d is listed twice", c)
 		}
 	}
+	for _, list := range [][]int{r.Rasi.Pass, r.Rasi.Conditional, r.Rasi.Fail} {
+		if slices.Contains(list, 1) {
+			bad("rasi count 1 is graded by same_rasi_groom_ahead/behind, not the count lists")
+		}
+	}
 	inRange("eka_nakshatra.pass", r.EkaNakshatra.Pass, 1, 27)
 	inRange("eka_nakshatra.fail", r.EkaNakshatra.Fail, 1, 27)
 	for _, n := range r.EkaNakshatra.Pass {
@@ -173,7 +191,7 @@ func (r RuleConfig) Validate() error {
 	if r.Papa.FromLagna < 0 || r.Papa.FromMoon < 0 || r.Papa.FromVenus < 0 || r.Papa.MaxGroomExcess < 0 || r.Papa.Tolerance < 0 {
 		bad("papa weights must be non-negative")
 	}
-	for _, g := range []Grade{r.Rasi.ConditionalLordGrade, r.EkaNakshatra.Default} {
+	for _, g := range []Grade{r.Rasi.ConditionalLordGrade, r.EkaNakshatra.Default, r.Rasi.SameRasiGroomAhead, r.Rasi.SameRasiGroomBehind} {
 		if g != Uttamam && g != Madhyamam && g != Adhamam {
 			bad("unknown grade %q", g)
 		}

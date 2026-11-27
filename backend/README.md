@@ -280,14 +280,16 @@ changes the Vakya version.
 `vedic.RuleConfig` holds every regional convention: Rasi counts, Eka
 Nakshatra grades, Papa Samyam houses, weights and balance, Sevvai houses and
 cancellations, and Rahu-Ketu houses. `vedic.DefaultRules()` is the Tamil /
-Sri Lankan set (`TAMIL_SRI_LANKA_1`):
+Sri Lankan set (`TAMIL_SRI_LANKA_2`):
 
 | Rule | Default |
 | --- | --- |
-| Rasi (count bride → groom) | 1, 7, 9, 10, 11, 12 pass. 2–6 earn ½ if Rasi Adhipathi is not an enemy pairing. 8 (ashtama) fails. |
+| Rasi (count bride → groom) | 7, 9, 10, 11, 12 pass. 2–6 earn ½ if Rasi Adhipathi is not an enemy pairing (same lord, friends or neutral). 8 (ashtama) fails. |
+| Same rasi (count 1) | Groom's star ahead of the bride's: 1. Behind: ½. Same star: the eka nakshatra grade. |
 | Eka nakshatra (grades DINA) | Rohini, Thiruvathirai, Magam, Hastham, Visakam, Thiruvonam, Uthirattathi, Revathi pass. Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam, Sathayam fail. Others earn ½. |
+| Rajju exception | Same star on the pass list with different padas: Rajju is exempt (`PASS_EKA_NAKSHATRA_EXCEPTION`). Same pada: `CONSULT_ASTROLOGER`, which becomes the verdict unless something else fails. |
 | Papa Samyam | Mars 1, Rahu/Ketu/Saturn ¾, Sun ½ in houses 1, 2, 4, 7, 8, 12 from Lagna ×1, Moon ×½, Venus ×½. Balanced if 0 ≤ groom − bride ≤ 1.5, or within ±1.0. |
-| Sevvai | Mars in 2, 4, 7, 8, 12 from Lagna, Moon or Venus. Cancelled by Mars in Mesha, Vrischika or Makara, by the house-sign exceptions, or by Jupiter conjunct or aspecting Mars (5th, 7th, 9th). If both partners have it, it cancels for the match (`sevvai_compatible`). |
+| Sevvai | Mars in 2, 4, 7, 8, 12 from Lagna, Moon or Venus. Cancelled by Mars in Mesha, Vrischika or Makara, by the house-sign exceptions, or by Jupiter conjunct or aspecting Mars (5th, 7th, 9th). If both partners have it, it cancels for the match (`sevvai_compatible`). A one-sided active Sevvai dosha fails the `require_sevvai_compatible` dealbreaker (default **on**) and makes the verdict NOT_RECOMMENDED. |
 
 The rules travel in `MatchOptions.VedicRules` and are part of the report
 cache key, so a regional ruleset can later be chosen per user without

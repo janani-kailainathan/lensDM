@@ -13,7 +13,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/vedic"
 )
 
 // Preferences are a user's matching settings.
@@ -84,7 +83,12 @@ func (o *Orchestrator) EvaluateMatchRequest(ctx context.Context, requesterID, ta
 		return MatchReport{}, fmt.Errorf("%w for target %s", ErrNoBirthDetails, targetID)
 	}
 
-	opts := MatchOptions{Dealbreakers: prefs.Dealbreakers, NumerologySystem: prefs.NumerologySystem, VedicRules: vedic.DefaultRules()}
+	opts := DefaultMatchOptions()
+	opts.Dealbreakers = prefs.Dealbreakers.WithDefaults()
+	opts.RequireSevvaiCompatible = opts.Dealbreakers.SevvaiRequired()
+	if prefs.NumerologySystem != "" {
+		opts.NumerologySystem = prefs.NumerologySystem
+	}
 	hash := reportKey(matchers, opts, requester, target)
 	if cached, found, err := o.store.CachedReport(ctx, requesterID, targetID, hash); err != nil {
 		return MatchReport{}, err

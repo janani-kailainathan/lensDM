@@ -16,6 +16,7 @@ import (
 
 	"mydm/internal/astrology"
 	"mydm/internal/astrology/numerology"
+	"mydm/internal/astrology/vedic"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -361,5 +362,117 @@ func TestVedicDetailsShape(t *testing.T) {
 	}
 	if d.Bride.Nakshatra != a.Charts.VedicThiru.NakshatraName || !strings.Contains(d.Porutham.Poruthams[8].Name, "RAJJU") {
 		t.Error("summary does not reflect the charts")
+	}
+}
+
+// Meena (bride) / Karthik (groom): under Vakya the groom has an active Sevvai
+// dosha and the bride's is cancelled, so the pair is Sevvai-incompatible.
+func sevvaiMismatchPair(t *testing.T) (UserProfile, UserProfile) {
+	t.Helper()
+	bride := profile(t, Female, astrology.BirthDetails{FullName: "Meena Rajan", BirthDate: "1996-10-26", BirthTime: "00:15", Timezone: "Asia/Colombo", Latitude: 9.6615, Longitude: 80.0255})
+	groom := profile(t, Male, astrology.BirthDetails{FullName: "Karthik Sundaram", BirthDate: "1993-04-18", BirthTime: "14:20", Timezone: "Asia/Kolkata", Latitude: 13.0827, Longitude: 80.2707})
+	return bride, groom
+}
+
+func TestSevvaiDealbreaker(t *testing.T) {
+	bride, groom := sevvaiMismatchPair(t)
+	m := mustVakya(t)
+	evaluate := func(require bool) (EngineResult, VedicDetails) {
+		opts := DefaultMatchOptions()
+		opts.RequireSevvaiCompatible = require
+		res, err := m.Evaluate(context.Background(), bride, groom, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d VedicDetails
+		_ = json.Unmarshal(res.Details, &d)
+		return res, d
+	}
+	res, d := evaluate(true)
+	if d.Porutham.SevvaiCompatible || !d.Porutham.GroomDosha.SevvaiActive || d.Porutham.BrideDosha.SevvaiActive {
+		t.Fatalf("fixture no longer a Sevvai mismatch: bride %v groom %v", d.Porutham.BrideDosha.SevvaiActive, d.Porutham.GroomDosha.SevvaiActive)
+	}
+	if res.Verdict != VerdictNotRecommended || !slices.Contains(res.DealbreakersFailed, "SEVVAI_DOSHA") || res.PassesDealbreakers {
+		t.Errorf("required: verdict %s, failed %v", res.Verdict, res.DealbreakersFailed)
+	}
+	// Not required: no dealbreaker, and the verdict comes from the
+	// poruthams alone (this pair: Rajju and Vedhai pass, 6.5 points).
+	res, d = evaluate(false)
+	if slices.Contains(res.DealbreakersFailed, "SEVVAI_DOSHA") {
+		t.Errorf("not required but failed: %v", res.DealbreakersFailed)
+	}
+	if !d.Porutham.RajjuMatch || !d.Porutham.VedhaiMatch || d.Porutham.Points != 6.5 || res.Verdict != VerdictAcceptable {
+		t.Errorf("not required: verdict %s (rajju %v vedhai %v points %v)", res.Verdict, d.Porutham.RajjuMatch, d.Porutham.VedhaiMatch, d.Porutham.Points)
+	}
+}
+
+func TestSevvaiRequiredByDefault(t *testing.T) {
+	if !(Dealbreakers{}).SevvaiRequired() || !*(Dealbreakers{}).WithDefaults().RequireSevvaiCompatible {
+		t.Fatal("Sevvai compatibility must default to required")
+	}
+	store := newMemStore()
+	o := NewOrchestrator(registry(t), store, quiet)
+	bride, groom := sevvaiMismatchPair(t)
+	store.profiles[bride.UserID], store.profiles[groom.UserID] = bride, groom
+	ctx := context.Background()
+
+	r, err := o.EvaluateMatchRequest(ctx, bride.UserID, groom.UserID, []EngineID{EngineVedicVakya})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(r.BlockedBy, "VEDIC_VAKYA: SEVVAI_DOSHA") {
+		t.Errorf("default blocked_by = %v", r.BlockedBy)
+	}
+	off := false
+	store.prefs[bride.UserID] = Preferences{UserID: bride.UserID, Dealbreakers: Dealbreakers{RequireSevvaiCompatible: &off}}
+	r, err = o.EvaluateMatchRequest(ctx, bride.UserID, groom.UserID, []EngineID{EngineVedicVakya})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Cached || slices.Contains(r.BlockedBy, "VEDIC_VAKYA: SEVVAI_DOSHA") {
+		t.Errorf("opted out: cached=%v blocked_by=%v", r.Cached, r.BlockedBy)
+	}
+}
+
+// Same star on the pass list: different padas are exempt from Rajju; the
+// same pada asks for an astrologer instead of NOT_RECOMMENDED.
+func TestEkaNakshatraVerdicts(t *testing.T) {
+	withMoon := func(g Gender, moon float64) UserProfile {
+		c, err := vedic.BuildChart("THIRUKANITHAM", "LAHIRI", 0, 5, map[vedic.Planet]float64{
+			vedic.Sun: 100, vedic.Moon: moon, vedic.Mars: 130, vedic.Mercury: 110, vedic.Jupiter: 280,
+			vedic.Venus: 200, vedic.Saturn: 300, vedic.Rahu: 70, vedic.Ketu: 250,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return UserProfile{UserID: uuid.NewString(), Gender: g, Charts: astrology.Charts{VedicThiru: c}}
+	}
+	for _, tc := range []struct {
+		name         string
+		bride, groom float64
+		rajjuStatus  string
+		verdictNot   string // verdict must not be this
+		verdict      string // or must be exactly this
+	}{
+		{"Rohini, different padas", 41, 47, vedic.RajjuEkaException, VerdictNotRecommended, ""},
+		{"Rohini, same pada", 41, 42, vedic.RajjuConsult, "", VerdictConsultAstrologer},
+		{"Bharani, different padas", 14, 24, vedic.RajjuFail, "", VerdictNotRecommended},
+	} {
+		res, err := thiruMatcher{}.Evaluate(context.Background(), withMoon(Female, tc.bride), withMoon(Male, tc.groom),
+			MatchOptions{RequireSevvaiCompatible: true, Dealbreakers: Dealbreakers{RequireRajjuMatch: true}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d VedicDetails
+		_ = json.Unmarshal(res.Details, &d)
+		if d.Porutham.RajjuStatus != tc.rajjuStatus {
+			t.Errorf("%s: rajju status %s, want %s", tc.name, d.Porutham.RajjuStatus, tc.rajjuStatus)
+		}
+		if (tc.verdict != "" && res.Verdict != tc.verdict) || (tc.verdictNot != "" && res.Verdict == tc.verdictNot) {
+			t.Errorf("%s: verdict %s", tc.name, res.Verdict)
+		}
+		if exempt := tc.rajjuStatus == vedic.RajjuEkaException; exempt == slices.Contains(res.DealbreakersFailed, "RAJJU") {
+			t.Errorf("%s: RAJJU dealbreaker = %v", tc.name, res.DealbreakersFailed)
+		}
 	}
 }
