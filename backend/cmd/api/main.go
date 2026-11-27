@@ -21,6 +21,7 @@ import (
 	"mydm/internal/config"
 	"mydm/internal/database"
 	"mydm/internal/feed"
+	"mydm/internal/matching"
 	"mydm/internal/storage"
 )
 
@@ -78,6 +79,13 @@ func run() error {
 	feedSvc := feed.NewService(pool, cfg.FeedCacheTTL, r2.PublicURL)
 	feedHandler := feed.NewHandler(feedSvc, r2, logger)
 
+	matchRegistry, err := matching.DefaultRegistry()
+	if err != nil {
+		return fmt.Errorf("matching engines: %w", err)
+	}
+	matchStore := matching.NewPGStore(pool, logger)
+	matchHandler := matching.NewHandler(matchStore, matching.NewOrchestrator(matchRegistry, matchStore, logger), matchRegistry, logger)
+
 	chatStore := chat.NewPGStore(pool)
 	chatWorker := chat.NewWorker(chatStore, chat.WorkerConfig{
 		BatchSize:     cfg.Chat.BatchSize,
@@ -97,13 +105,14 @@ func run() error {
 
 	// --- HTTP ---------------------------------------------------------------
 	router := newRouter(routerDeps{
-		logger:  logger,
-		ping:    pool.Ping,
-		hub:     hub,
-		worker:  chatWorker,
-		feed:    feedHandler,
-		uploads: r2.HandleUploadURL,
-		chat:    chatHandler,
+		logger:   logger,
+		ping:     pool.Ping,
+		hub:      hub,
+		worker:   chatWorker,
+		feed:     feedHandler,
+		uploads:  r2.HandleUploadURL,
+		chat:     chatHandler,
+		matching: matchHandler,
 	})
 
 	srv := &http.Server{

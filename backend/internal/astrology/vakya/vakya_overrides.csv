@@ -1,0 +1,16 @@
+# Vakya engine overrides — data only, no code changes needed.
+#
+# Row types:
+#   vakya,<n>,,,<D:MM>,<note>
+#       Pin Chandravakya n (1..248) to a printed table's value, e.g.
+#       vakya,1,,,12:03,"gir nah sreyah"
+#   shift,<BODY>,<from YYYY-MM-DD>,<to YYYY-MM-DD>,<±arcminutes>,<note>
+#       Add a regional correction to SUN, MOON, MARS, MERCURY, JUPITER, VENUS,
+#       SATURN, RAHU, KETU or LAGNA for births between the dates (inclusive,
+#       Indian Standard Time), e.g.
+#       shift,MOON,2024-01-01,2024-12-31,+2.5,"match XYZ panchangam"
+#
+# The engine's version includes a hash of this file, so editing it marks every
+# stored Vakya chart as stale; they are recomputed from the raw birth details
+# the next time they are loaded.
+type,key,from,to,value,note

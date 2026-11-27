@@ -1,0 +1,20 @@
+# Vakya bija (secular drift) corrections — data only.
+#
+#   body,arcmin_per_century,note
+#
+# The correction is slope × Julian centuries since the Kali epoch (about 51
+# centuries today), added to the raw Surya Siddhanta longitude. Ketu follows
+# Rahu. The engine version includes a hash of this file, so stored charts
+# are recomputed after an edit.
+#
+# All slopes are 0 (raw Surya Siddhanta) until they are calibrated against
+# real Vakya panchangam charts: put the charts in
+# testdata/vakya_reference.csv and run
+#   go run ./cmd/vakyafit
+# which prints suggested values for these rows.
+body,arcmin_per_century,note
+JUPITER,0,uncalibrated
+SATURN,0,uncalibrated
+RAHU,0,uncalibrated (Ketu follows)
+MERCURY,0,uncalibrated
+VENUS,0,uncalibrated

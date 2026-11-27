@@ -13,19 +13,21 @@ import (
 	"mydm/internal/docs"
 	"mydm/internal/feed"
 	"mydm/internal/httpx"
+	"mydm/internal/matching"
 )
 
 // routerDeps holds everything the HTTP router needs. Keeping route
 // registration in one function lets tests walk the real route table (see
 // docs_sync_test.go, which keeps docs/openapi.yaml honest).
 type routerDeps struct {
-	logger  *slog.Logger
-	ping    func(context.Context) error
-	hub     *chat.Hub
-	worker  *chat.Worker
-	feed    *feed.Handler
-	uploads http.HandlerFunc
-	chat    *chat.Handler
+	logger   *slog.Logger
+	ping     func(context.Context) error
+	hub      *chat.Hub
+	worker   *chat.Worker
+	feed     *feed.Handler
+	uploads  http.HandlerFunc
+	chat     *chat.Handler
+	matching *matching.Handler
 }
 
 // healthResponse is the body of GET /healthz.
@@ -58,6 +60,7 @@ func newRouter(d routerDeps) http.Handler {
 			d.feed.Routes(g)
 			g.Post("/upload-url", d.uploads)
 			g.Get("/chat/history", d.chat.History)
+			d.matching.Routes(g)
 		})
 		// Long-lived WebSocket: no request timeout.
 		api.Get("/chat/ws", d.chat.ServeWS)

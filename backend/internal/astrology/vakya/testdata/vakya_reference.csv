@@ -1,0 +1,23 @@
+# Reference Vakya horoscopes — one chart per row. Used by TestReferenceCharts
+# (verification) and `go run ./cmd/vakyafit` (suggests vakya_bija.csv slopes).
+#
+# Transcribe 15–20 charts cast from a printed Vakya panchangam / jathagam.
+# Nothing in this file is invented: while it has no data rows the test is
+# skipped.
+#
+#   birth_date, birth_time  local civil date and wall-clock time of birth
+#   timezone                IANA zone (Asia/Colombo, Asia/Kolkata, ...)
+#   utc_offset              optional; overrides the zone, e.g. +05:30 — use it
+#                           when the chart states the offset it was cast with
+#   latitude, longitude     decimal degrees, north/east positive
+#   lagna … ketu            empty = not checked
+#                           5 or Simha         = rasi only (verifies the rasi)
+#                           5@12:30 / Simha@12.5 = rasi plus degrees within it
+#                           (needed for bija fitting)
+#   moon_nakshatra          1..27 (Ashwini = 1), optional
+#   moon_pada               1..4, optional
+#   tolerance_deg           allowed longitude difference, default 1
+#
+# Example (format only, not a real chart — keep it commented out):
+# Example 1,1985-07-21,08:45,Asia/Colombo,,6.9271,79.8612,Simha@4:10,Kataka,Mesha@12:05,Kanni,Kataka,Makara,Mithuna,Thula,Mesha,Thula,1,4,
+label,birth_date,birth_time,timezone,utc_offset,latitude,longitude,lagna,sun,moon,mars,mercury,jupiter,venus,saturn,rahu,ketu,moon_nakshatra,moon_pada,tolerance_deg

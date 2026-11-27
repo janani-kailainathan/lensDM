@@ -16,8 +16,13 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	apispec "mydm/docs"
+	"mydm/internal/astrology"
+	"mydm/internal/astrology/numerology"
+	"mydm/internal/astrology/vedic"
+	"mydm/internal/astrology/western"
 	"mydm/internal/chat"
 	"mydm/internal/feed"
+	"mydm/internal/matching"
 	"mydm/internal/storage"
 )
 
@@ -64,15 +69,20 @@ func normalize(method, path string) string {
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	registry, err := matching.DefaultRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
 	router := newRouter(routerDeps{
-		logger:  logger,
-		feed:    feed.NewHandler(nil, nil, logger),
-		uploads: func(http.ResponseWriter, *http.Request) {},
-		chat:    &chat.Handler{},
+		logger:   logger,
+		feed:     feed.NewHandler(nil, nil, logger),
+		uploads:  func(http.ResponseWriter, *http.Request) {},
+		chat:     &chat.Handler{},
+		matching: matching.NewHandler(nil, nil, registry, logger),
 	})
 
 	var code []string
-	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+	err = chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		// Only the public API surface is documented (dev docs routes are not).
 		if strings.HasPrefix(route, "/api/") || route == "/healthz" {
 			code = append(code, normalize(method, route))
@@ -129,6 +139,37 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{openapi, "openapi.yaml", "FeedPage", feed.FeedPage{}},
 		{openapi, "openapi.yaml", "ChatMessage", chat.MessageView{}},
 		{openapi, "openapi.yaml", "HistoryResponse", chat.HistoryResponse{}},
+		{openapi, "openapi.yaml", "BirthDetailsRequest", matching.BirthDetailsRequest{}},
+		{openapi, "openapi.yaml", "BirthDetails", astrology.BirthDetails{}},
+		{openapi, "openapi.yaml", "ResolvedBirth", astrology.ResolvedBirth{}},
+		{openapi, "openapi.yaml", "BirthProfile", matching.BirthProfile{}},
+		{openapi, "openapi.yaml", "Charts", astrology.Charts{}},
+		{openapi, "openapi.yaml", "ChartVersions", astrology.Versions{}},
+		{openapi, "openapi.yaml", "VedicChart", vedic.Chart{}},
+		{openapi, "openapi.yaml", "VedicPosition", vedic.Position{}},
+		{openapi, "openapi.yaml", "Dosha", vedic.Dosha{}},
+		{openapi, "openapi.yaml", "PapaEntry", vedic.PapaEntry{}},
+		{openapi, "openapi.yaml", "WesternChart", western.Chart{}},
+		{openapi, "openapi.yaml", "WesternPlacement", western.Placement{}},
+		{openapi, "openapi.yaml", "NumerologyProfile", numerology.Profile{}},
+		{openapi, "openapi.yaml", "NumerologyNumbers", numerology.Numbers{}},
+		{openapi, "openapi.yaml", "Dealbreakers", matching.Dealbreakers{}},
+		{openapi, "openapi.yaml", "MatchPreferencesRequest", matching.PreferencesRequest{}},
+		{openapi, "openapi.yaml", "MatchPreferences", matching.Preferences{}},
+		{openapi, "openapi.yaml", "EngineInfo", matching.EngineInfo{}},
+		{openapi, "openapi.yaml", "EnginesResponse", matching.EnginesResponse{}},
+		{openapi, "openapi.yaml", "EvaluateRequest", matching.EvaluateRequest{}},
+		{openapi, "openapi.yaml", "MatchReport", matching.MatchReport{}},
+		{openapi, "openapi.yaml", "EngineResult", matching.EngineResult{}},
+		{openapi, "openapi.yaml", "VedicMatchDetails", matching.VedicDetails{}},
+		{openapi, "openapi.yaml", "VedicSummary", matching.VedicSummary{}},
+		{openapi, "openapi.yaml", "PoruthamReport", vedic.PoruthamReport{}},
+		{openapi, "openapi.yaml", "Porutham", vedic.Porutham{}},
+		{openapi, "openapi.yaml", "SynastryReport", western.SynastryReport{}},
+		{openapi, "openapi.yaml", "InterAspect", western.InterAspect{}},
+		{openapi, "openapi.yaml", "NumerologyMatchDetails", matching.NumerologyDetails{}},
+		{openapi, "openapi.yaml", "NumerologyComparison", numerology.Comparison{}},
+		{openapi, "openapi.yaml", "NumerologyPair", numerology.Pair{}},
 		{asyncapi, "asyncapi.yaml", "InboundMessage", chat.InboundMessage{}},
 		{asyncapi, "asyncapi.yaml", "OutboundFrame", chat.OutboundFrame{}},
 		{asyncapi, "asyncapi.yaml", "MessageView", chat.MessageView{}},

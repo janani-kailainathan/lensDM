@@ -86,3 +86,65 @@ CREATE INDEX IF NOT EXISTS chat_messages_room_created_idx
 -- Tiny block-range index for the 30-day retention DELETE (rows arrive in time order).
 CREATE INDEX IF NOT EXISTS chat_messages_created_at_brin_idx
     ON chat_messages USING brin (created_at);
+
+-- ---------------------------------------------------------------------------
+-- Astrology matching
+-- ---------------------------------------------------------------------------
+-- Raw birth details are the source of truth; the JSONB charts are a cache
+-- recomputed whenever chart_versions differs from what the binary computes.
+CREATE TABLE IF NOT EXISTS birth_profiles (
+    user_id         UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    full_name       TEXT NOT NULL,
+    gender          TEXT NOT NULL CHECK (gender IN ('female', 'male', 'other')),
+    birth_date      DATE NOT NULL,
+    birth_time      TIME NOT NULL,
+    timezone        TEXT NOT NULL,
+    utc_offset_hint TEXT NOT NULL DEFAULT '',
+    latitude        DOUBLE PRECISION NOT NULL CHECK (latitude BETWEEN -90 AND 90),
+    longitude       DOUBLE PRECISION NOT NULL CHECK (longitude BETWEEN -180 AND 180),
+    birth_utc       TIMESTAMPTZ NOT NULL,
+    birth_resolved  JSONB NOT NULL,
+    vakya_chart     JSONB NOT NULL,
+    thiru_chart     JSONB NOT NULL,
+    western_chart   JSONB NOT NULL,
+    numerology      JSONB NOT NULL,
+    chart_versions  JSONB NOT NULL,
+    -- Filter columns, denormalised from the charts for indexed search.
+    vakya_nakshatra SMALLINT NOT NULL,
+    thiru_nakshatra SMALLINT NOT NULL,
+    vakya_dosha     BOOLEAN NOT NULL,
+    thiru_dosha     BOOLEAN NOT NULL,
+    western_sun     SMALLINT NOT NULL,
+    life_path       SMALLINT NOT NULL,
+    computed_at     TIMESTAMPTZ NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS birth_profiles_vakya_nakshatra_idx ON birth_profiles (vakya_nakshatra);
+CREATE INDEX IF NOT EXISTS birth_profiles_thiru_nakshatra_idx ON birth_profiles (thiru_nakshatra);
+CREATE INDEX IF NOT EXISTS birth_profiles_vakya_dosha_idx ON birth_profiles (vakya_dosha);
+CREATE INDEX IF NOT EXISTS birth_profiles_thiru_dosha_idx ON birth_profiles (thiru_dosha);
+CREATE INDEX IF NOT EXISTS birth_profiles_western_sun_idx ON birth_profiles (western_sun);
+CREATE INDEX IF NOT EXISTS birth_profiles_life_path_idx ON birth_profiles (life_path);
+
+CREATE TABLE IF NOT EXISTS match_preferences (
+    user_id           UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    preferred_engines TEXT[] NOT NULL DEFAULT '{}',
+    dealbreakers      JSONB NOT NULL DEFAULT '{}',
+    numerology_system TEXT NOT NULL DEFAULT 'PYTHAGOREAN'
+                      CHECK (numerology_system IN ('PYTHAGOREAN', 'CHALDEAN')),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Every evaluated report, keyed so a repeat view with unchanged inputs and
+-- engine versions is served from here (and remains auditable).
+CREATE TABLE IF NOT EXISTS match_requests (
+    id                   UUID PRIMARY KEY,
+    requester_id         UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    target_id            UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    engine_versions_hash TEXT NOT NULL,
+    report               JSONB NOT NULL,
+    created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT match_requests_key UNIQUE (requester_id, target_id, engine_versions_hash)
+);
+CREATE INDEX IF NOT EXISTS match_requests_target_idx ON match_requests (target_id);

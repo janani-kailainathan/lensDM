@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: mydm API
   version: 0.1.0
-  summary: Short-form photo + audio feed and real-time 1:1 chat.
+  summary: Short-form photo + audio feed, real-time 1:1 chat and astrology matching.
   description: |
     Local development reference for the mydm backend. This file must describe
     the backend **exactly as implemented** — `cmd/api/docs_sync_test.go` fails
@@ -30,6 +30,8 @@ tags:
     description: Posts and the For-You feed.
   - name: Chat
     description: Chat history and the WebSocket entry point.
+  - name: Matching
+    description: Birth details, pre-computed astrology charts and compatibility engines.
   - name: System
     description: Health and diagnostics.
 
@@ -367,7 +369,206 @@ paths:
         "404": { $ref: "#/components/responses/UserNotFound" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /api/v1/users/{userID}/birth-details:
+    parameters:
+      - $ref: "#/components/parameters/UserID"
+    put:
+      tags: [Matching]
+      operationId: putBirthDetails
+      summary: Save birth details and compute charts
+      description: |
+        Stores the raw birth details (the single source of truth) and
+        pre-computes every chart: Vakya and Thirukanitham (Lahiri) Vedic
+        charts, a tropical Western chart with Placidus houses, and Pythagorean
+        and Chaldean numerology. Matches later compare these stored charts
+        without re-running any ephemeris.
+
+        The local wall-clock time is converted to UTC with the IANA zone's
+        historical rules — for example `Asia/Colombo` was `+06:30` from
+        1996-05-25 and `+06:00` from 1996-10-26 until 2006-04-15. A time
+        inside a skipped hour is rejected with `422`; a time that occurred
+        twice resolves to the earlier instant (`ambiguous: true`) unless
+        `utc_offset` picks the other one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BirthDetailsRequest" }
+            example:
+              gender: female
+              full_name: Meena Rajan
+              birth_date: "1996-10-26"
+              birth_time: "00:15"
+              timezone: Asia/Colombo
+              latitude: 9.6615
+              longitude: 80.0255
+      responses:
+        "200":
+          description: Saved; the computed charts are returned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BirthProfile" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404": { $ref: "#/components/responses/UserNotFound" }
+        "422":
+          description: The local time never existed in that zone (clocks moved forward).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: birth time does not exist in that timezone (clocks were moved forward) }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+    get:
+      tags: [Matching]
+      operationId: getBirthDetails
+      summary: Get birth details and charts
+      description: |
+        Returns the stored profile. If the charts were computed by an older
+        algorithm version they are recomputed from the raw details (and saved)
+        before being returned.
+      responses:
+        "200":
+          description: The stored profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BirthProfile" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          description: No birth details saved for this user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: no birth details for this user }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/users/{userID}/match-preferences:
+    parameters:
+      - $ref: "#/components/parameters/UserID"
+    put:
+      tags: [Matching]
+      operationId: putMatchPreferences
+      summary: Set preferred engines and dealbreakers
+      description: |
+        Replaces the user's matching preferences. An empty
+        `preferred_engines` means "every registered engine".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MatchPreferencesRequest" }
+            example:
+              preferred_engines: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, NUMEROLOGY]
+              dealbreakers: { require_rajju_match: true, require_vedhai_match: true, require_papa_samyam: false, min_poruthams: 5 }
+              numerology_system: PYTHAGOREAN
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchPreferences" }
+        "400":
+          description: Malformed body, unknown engine, unknown numerology system or `min_poruthams` outside 0–10.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: "unknown engine: ASTRO_DICE (registered: [NUMEROLOGY VEDIC_THIRUKANITHAM VEDIC_VAKYA WESTERN_SYNASTRY])" }
+        "404": { $ref: "#/components/responses/UserNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+    get:
+      tags: [Matching]
+      operationId: getMatchPreferences
+      summary: Get matching preferences
+      description: Returns saved preferences, or the defaults (`updated_at` null) if none were saved.
+      responses:
+        "200":
+          description: Preferences.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchPreferences" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/matches/engines:
+    get:
+      tags: [Matching]
+      operationId: listMatchEngines
+      summary: List registered engines
+      responses:
+        "200":
+          description: Engines and their versions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnginesResponse" }
+              example:
+                engines:
+                  - { id: NUMEROLOGY, version: numerology-1 }
+                  - { id: VEDIC_THIRUKANITHAM, version: porutham-1/lahiri }
+                  - { id: VEDIC_VAKYA, version: porutham-1/ss1-5bf94b8e }
+                  - { id: WESTERN_SYNASTRY, version: synastry-1 }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/matches/evaluate:
+    post:
+      tags: [Matching]
+      operationId: evaluateMatch
+      summary: Evaluate a match
+      description: |
+        Runs the requester's preferred engines (or `engines`, if given)
+        concurrently on both users' stored charts and returns one result block
+        per engine. Scores are in each engine's own units (`max_score`) and
+        are **never** combined into an overall score.
+
+        The requester's dealbreakers are checked by the engines they apply to
+        (the two Vedic engines); every failure is listed in `blocked_by`.
+
+        Reports are stored in `match_requests`, keyed by requester, target and
+        a hash of engine versions, options and both users' chart versions. A
+        repeat request with nothing changed returns the stored report with
+        `cached: true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EvaluateRequest" }
+            example:
+              requester_id: 9168e27e-80fa-4e26-b05b-c062f5f0824e
+              target_id: a3e25adf-f390-4679-9251-403ce871970c
+      responses:
+        "200":
+          description: The match report.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchReport" }
+        "400":
+          description: Malformed body, invalid ids, the same user twice, or an unknown engine.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: "invalid request: requester and target must differ" }
+        "409":
+          description: One of the users has not saved birth details.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: birth details not set for target a3e25adf-f390-4679-9251-403ce871970c }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Timeout" }
+
 components:
+  parameters:
+    UserID:
+      name: userID
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 9168e27e-80fa-4e26-b05b-c062f5f0824e
+
   responses:
     BadRequest:
       description: Malformed JSON, unknown fields, or a value failed validation.
@@ -570,3 +771,422 @@ components:
         next_cursor:
           type: [string, "null"]
           description: Pass as `cursor` to load older messages; `null` when there are no more.
+
+    # ---- Matching ---------------------------------------------------------
+
+    BirthDetailsRequest:
+      type: object
+      required: [gender, full_name, birth_date, birth_time, timezone, latitude, longitude]
+      properties:
+        gender:
+          type: string
+          enum: [female, male, other]
+          description: Needed for Vedic porutham, which counts from the bride's star. `other` makes the Vedic engines return `UNSUPPORTED`.
+        full_name: { type: string, maxLength: 200, description: "Used for numerology; needs at least one Latin letter (A–Z, accents are folded)." }
+        birth_date: { type: string, format: date, example: "1996-10-26", description: "Local civil date." }
+        birth_time: { type: string, pattern: '^\d{2}:\d{2}(:\d{2})?$', example: "00:15", description: "Local wall-clock time (HH:MM or HH:MM:SS)." }
+        timezone: { type: string, example: Asia/Colombo, description: "IANA zone name of the birth place." }
+        latitude: { type: number, minimum: -90, maximum: 90, description: "Degrees, north positive." }
+        longitude: { type: number, minimum: -180, maximum: 180, description: "Degrees, east positive." }
+        utc_offset:
+          type: string
+          example: "+06:00"
+          description: Optional. Picks the instant when the wall-clock time occurred twice (clocks went back); must be an offset in force then.
+
+    BirthDetails:
+      type: object
+      description: The stored raw details, normalised (whitespace collapsed, seconds added to the time).
+      properties:
+        full_name: { type: string }
+        birth_date: { type: string, format: date }
+        birth_time: { type: string, example: "00:15:00" }
+        timezone: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        utc_offset: { type: string, description: "Present only if it was supplied." }
+
+    ResolvedBirth:
+      type: object
+      properties:
+        utc: { type: string, format: date-time }
+        utc_offset: { type: string, example: "+06:30", description: "Offset in force at birth." }
+        zone_abbreviation: { type: string, example: "+0630" }
+        local_mean_time: { type: string, example: "1996-10-25T23:05:06", description: "Solar time at the birth longitude (no zone)." }
+        ambiguous: { type: boolean, description: "The wall-clock time occurred twice; the earlier instant was used unless `utc_offset` was given." }
+
+    BirthProfile:
+      type: object
+      properties:
+        user_id: { $ref: "#/components/schemas/UUID" }
+        gender: { type: string, enum: [female, male, other] }
+        birth_details: { $ref: "#/components/schemas/BirthDetails" }
+        charts: { $ref: "#/components/schemas/Charts" }
+        chart_versions: { $ref: "#/components/schemas/ChartVersions" }
+        computed_at: { type: string, format: date-time }
+
+    Charts:
+      type: object
+      properties:
+        birth: { $ref: "#/components/schemas/ResolvedBirth" }
+        vedic_vakya: { $ref: "#/components/schemas/VedicChart" }
+        vedic_thirukanitham: { $ref: "#/components/schemas/VedicChart" }
+        western: { $ref: "#/components/schemas/WesternChart" }
+        numerology: { $ref: "#/components/schemas/NumerologyProfile" }
+
+    ChartVersions:
+      type: object
+      description: Algorithm version behind each chart. When the server's versions differ, charts are recomputed on load.
+      properties:
+        vakya: { type: string, example: ss1-5bf94b8e, description: "Includes a hash of vakya_overrides.csv." }
+        thirukanitham: { type: string, example: lahiri-ae2.1.19-1 }
+        western: { type: string, example: placidus-ae2.1.19-1 }
+        numerology: { type: string, example: "1" }
+
+    VedicChart:
+      type: object
+      description: |
+        Sidereal chart. `VAKYA` uses Surya Siddhanta mean motions with Manda/Sighra
+        corrections and the Chandravakya Moon (Surya Siddhanta ayanamsa for the
+        Lagna); `THIRUKANITHAM` uses modern positions (Astronomy Engine) less the
+        Lahiri ayanamsa, with the mean node for Rahu.
+      properties:
+        system: { type: string, enum: [VAKYA, THIRUKANITHAM] }
+        ayanamsa: { type: number, description: "Degrees." }
+        ayanamsa_name: { type: string, enum: [SURYA_SIDDHANTA, LAHIRI] }
+        lagna: { $ref: "#/components/schemas/VedicPosition" }
+        grahas:
+          type: array
+          description: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu — in that order.
+          items: { $ref: "#/components/schemas/VedicPosition" }
+        rasi: { type: integer, minimum: 1, maximum: 12, description: "Moon sign (Mesha = 1)." }
+        rasi_name: { type: string, example: Meena }
+        nakshatra: { type: integer, minimum: 1, maximum: 27, description: "Janma nakshatra (Ashwini = 1)." }
+        nakshatra_name: { type: string, example: Revati }
+        pada: { type: integer, minimum: 1, maximum: 4 }
+        navamsa:
+          type: array
+          description: D9 rasi of the Lagna followed by each graha in `grahas` order.
+          items: { type: integer, minimum: 1, maximum: 12 }
+        dosha: { $ref: "#/components/schemas/Dosha" }
+
+    VedicPosition:
+      type: object
+      properties:
+        planet: { type: string, enum: [SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU], description: "Omitted for the Lagna." }
+        longitude: { type: number, description: "Sidereal longitude, degrees." }
+        rasi: { type: integer, minimum: 1, maximum: 12 }
+        rasi_name: { type: string }
+        degree: { type: number, description: "Degrees within the rasi." }
+        nakshatra: { type: integer, minimum: 1, maximum: 27 }
+        nakshatra_name: { type: string }
+        pada: { type: integer, minimum: 1, maximum: 4 }
+        navamsa: { type: integer, minimum: 1, maximum: 12 }
+        house: { type: integer, minimum: 1, maximum: 12, description: "Whole-sign house from the Lagna; omitted for the Lagna." }
+
+    Dosha:
+      type: object
+      description: |
+        Dosha under a ruleset (`rules`). Charts store it under the default
+        Tamil / Sri Lankan rules (TAMIL_SRI_LANKA_1); matching recomputes it
+        with the ruleset the match uses.
+
+        - Papa points: Mars 1, Rahu ¾, Ketu ¾, Saturn ¾, Sun ½ in houses 1, 2,
+          4, 7, 8 and 12 from Lagna (×1), Moon (×½) and Venus (×½).
+        - Sevvai: Mars in 2, 4, 7, 8 or 12 from Lagna, Moon or Venus. It is
+          cancelled by Mars in Mesha, Vrischika or Makara, or by Jupiter
+          conjunct Mars or aspecting it (Jupiter's 5th, 7th or 9th).
+        - House-sign exceptions void the reference that flagged Mars: 2nd in
+          Mithuna/Kanni, 4th in Mesha/Vrischika, 7th in Kataka/Makara, 8th in
+          Dhanus/Meena, 12th in Rishabha/Thula. The dosha is cancelled when
+          every flagging reference is excepted.
+        - Rahu-Ketu: Rahu or Ketu in 1, 2, 7 or 8 from Lagna.
+      properties:
+        rules: { type: string, example: TAMIL_SRI_LANKA_1 }
+        sevvai_dosha: { type: boolean, description: "Mars is in a dosha house from at least one reference." }
+        sevvai_from:
+          type: array
+          items: { type: string }
+          example: ["LAGNA: house 7"]
+        sevvai_cancelled: { type: boolean }
+        sevvai_cancel_reasons:
+          type: array
+          items: { type: string }
+          example: ["Jupiter aspects Mars (7th from Jupiter)"]
+        sevvai_active: { type: boolean, description: "Sevvai dosha that is not cancelled." }
+        rahu_ketu_dosha: { type: boolean }
+        has_dosha: { type: boolean, description: "Active Sevvai dosha or Rahu-Ketu dosha." }
+        papa_points: { type: number }
+        breakdown:
+          type: array
+          items: { $ref: "#/components/schemas/PapaEntry" }
+
+    PapaEntry:
+      type: object
+      properties:
+        planet: { type: string }
+        from: { type: string, enum: [LAGNA, MOON, VENUS] }
+        house: { type: integer }
+        points: { type: number }
+
+    WesternChart:
+      type: object
+      properties:
+        zodiac: { type: string, enum: [TROPICAL] }
+        house_system: { type: string, enum: [PLACIDUS, PORPHYRY], description: "Porphyry is used beyond the polar circles where Placidus is undefined." }
+        ascendant: { $ref: "#/components/schemas/WesternPlacement" }
+        midheaven: { $ref: "#/components/schemas/WesternPlacement" }
+        cusps:
+          type: array
+          description: The 12 house cusps, 1st house first.
+          items: { type: number }
+        bodies:
+          type: array
+          description: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto.
+          items: { $ref: "#/components/schemas/WesternPlacement" }
+        sun_sign: { type: integer, minimum: 1, maximum: 12, description: "Aries = 1." }
+
+    WesternPlacement:
+      type: object
+      properties:
+        body: { type: string, example: SUN }
+        longitude: { type: number, description: "Tropical apparent longitude, degrees." }
+        sign: { type: integer, minimum: 1, maximum: 12 }
+        sign_name: { type: string, example: Scorpio }
+        degree: { type: number }
+        house: { type: integer, minimum: 1, maximum: 12, description: "Omitted for the angles." }
+
+    NumerologyProfile:
+      type: object
+      properties:
+        name_used: { type: string, example: MEENARAJAN, description: "The A–Z letters actually counted." }
+        pythagorean: { $ref: "#/components/schemas/NumerologyNumbers" }
+        chaldean: { $ref: "#/components/schemas/NumerologyNumbers" }
+
+    NumerologyNumbers:
+      type: object
+      description: Pythagorean keeps master numbers 11, 22 and 33; Chaldean always reduces to 1–9.
+      properties:
+        life_path: { type: integer }
+        birth_number: { type: integer }
+        destiny: { type: integer, description: "Expression number (all letters)." }
+        soul_urge: { type: integer, description: "Vowels A, E, I, O, U." }
+        destiny_compound: { type: integer, description: "Letter total before reduction." }
+        soul_urge_compound: { type: integer }
+
+    EngineID:
+      type: string
+      enum: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, WESTERN_SYNASTRY, NUMEROLOGY]
+
+    Dealbreakers:
+      type: object
+      description: Hard requirements, checked by the Vedic engines.
+      properties:
+        require_rajju_match: { type: boolean }
+        require_vedhai_match: { type: boolean }
+        require_papa_samyam: { type: boolean, description: "Papa points must be balanced (see PoruthamReport.papa_samyam)." }
+        min_poruthams: { type: number, minimum: 0, maximum: 10, description: "Minimum porutham points; 0 = no minimum." }
+
+    MatchPreferencesRequest:
+      type: object
+      properties:
+        preferred_engines:
+          type: array
+          items: { $ref: "#/components/schemas/EngineID" }
+          description: Empty or omitted = every registered engine.
+        dealbreakers: { $ref: "#/components/schemas/Dealbreakers" }
+        numerology_system: { type: string, enum: [PYTHAGOREAN, CHALDEAN], description: "Defaults to PYTHAGOREAN." }
+
+    MatchPreferences:
+      type: object
+      properties:
+        user_id: { $ref: "#/components/schemas/UUID" }
+        preferred_engines:
+          type: array
+          items: { $ref: "#/components/schemas/EngineID" }
+        dealbreakers: { $ref: "#/components/schemas/Dealbreakers" }
+        numerology_system: { type: string, enum: [PYTHAGOREAN, CHALDEAN] }
+        updated_at: { type: [string, "null"], format: date-time, description: "null until preferences are saved." }
+
+    EngineInfo:
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/EngineID" }
+        version: { type: string }
+
+    EnginesResponse:
+      type: object
+      properties:
+        engines:
+          type: array
+          items: { $ref: "#/components/schemas/EngineInfo" }
+
+    EvaluateRequest:
+      type: object
+      required: [requester_id, target_id]
+      properties:
+        requester_id: { $ref: "#/components/schemas/UUID" }
+        target_id: { $ref: "#/components/schemas/UUID" }
+        engines:
+          type: array
+          items: { $ref: "#/components/schemas/EngineID" }
+          description: Optional; overrides the requester's preferred engines for this request.
+
+    MatchReport:
+      type: object
+      description: One result per engine, in request order. There is deliberately no overall score.
+      properties:
+        id: { $ref: "#/components/schemas/UUID" }
+        requester_id: { $ref: "#/components/schemas/UUID" }
+        target_id: { $ref: "#/components/schemas/UUID" }
+        engine_versions_hash: { type: string, description: "Cache key over engine versions, options and both users' chart versions." }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/EngineResult" }
+        blocked_by:
+          type: array
+          items: { type: string }
+          example: ["VEDIC_VAKYA: RAJJU"]
+          description: "Every failed dealbreaker as `ENGINE: rule`."
+        created_at: { type: string, format: date-time }
+        cached: { type: boolean, description: "true when served from `match_requests`." }
+
+    EngineResult:
+      type: object
+      properties:
+        engine: { $ref: "#/components/schemas/EngineID" }
+        version: { type: string }
+        status:
+          type: string
+          enum: [OK, UNSUPPORTED, ERROR]
+          description: "`UNSUPPORTED`: this system cannot judge the pair (e.g. Vedic porutham without one female and one male profile). `ERROR`: the engine failed; others are unaffected."
+        score: { type: number, description: "In this engine's own units." }
+        max_score: { type: number, description: "10 for the Vedic engines (porutham points), 100 otherwise." }
+        verdict:
+          type: string
+          enum: [RECOMMENDED, ACCEPTABLE, NOT_RECOMMENDED]
+          description: |
+            Vedic: NOT_RECOMMENDED if Rajju or Vedhai fails, else ≥ 7 RECOMMENDED,
+            ≥ 5 ACCEPTABLE. Western: ≥ 65 / ≥ 45. Numerology: ≥ 75 / ≥ 55.
+        passes_dealbreakers: { type: boolean }
+        dealbreakers_failed:
+          type: array
+          items: { type: string }
+          example: ["RAJJU", "MIN_PORUTHAMS (4.5 < 5.0)"]
+        message: { type: string }
+        details:
+          description: Engine-specific breakdown.
+          oneOf:
+            - $ref: "#/components/schemas/VedicMatchDetails"
+            - $ref: "#/components/schemas/SynastryReport"
+            - $ref: "#/components/schemas/NumerologyMatchDetails"
+        duration_us: { type: integer, description: "Evaluation time in microseconds." }
+
+    VedicMatchDetails:
+      type: object
+      description: "`details` of VEDIC_VAKYA and VEDIC_THIRUKANITHAM."
+      properties:
+        bride_id: { $ref: "#/components/schemas/UUID" }
+        groom_id: { $ref: "#/components/schemas/UUID" }
+        bride: { $ref: "#/components/schemas/VedicSummary" }
+        groom: { $ref: "#/components/schemas/VedicSummary" }
+        porutham: { $ref: "#/components/schemas/PoruthamReport" }
+
+    VedicSummary:
+      type: object
+      properties:
+        rasi: { type: string }
+        nakshatra: { type: string }
+        pada: { type: integer }
+        lagna: { type: string }
+
+    PoruthamReport:
+      type: object
+      description: |
+        Counts run from the bride's nakshatra/rasi to the groom's. Default
+        rules (TAMIL_SRI_LANKA_1):
+
+        - RASI passes for counts 1, 7, 9, 10, 11 and 12. Counts 2–6 earn ½
+          only if Rasi Adhipathi is not an enemy pairing. Count 8 (ashtama)
+          fails.
+        - Same star (eka nakshatra) grades DINA. Rohini, Thiruvathirai,
+          Magam, Hastham, Visakam, Thiruvonam, Uthirattathi and Revathi pass.
+          Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam and Sathayam
+          fail. Other stars earn ½.
+      properties:
+        rules: { type: string, example: TAMIL_SRI_LANKA_1 }
+        poruthams:
+          type: array
+          description: DINA, GANA, MAHENDRA, STREE_DEERGHA, YONI, RASI, RASI_ADHIPATHI, VASYA, RAJJU, VEDHAI.
+          items: { $ref: "#/components/schemas/Porutham" }
+        points: { type: number, description: "Out of 10 (UTTAMAM 1, MADHYAMAM ½)." }
+        eka_nakshatra: { type: boolean, description: "Bride and groom share a nakshatra." }
+        rajju_match: { type: boolean }
+        vedhai_match: { type: boolean }
+        bride_papa_points: { type: number }
+        groom_papa_points: { type: number }
+        papa_samyam: { type: boolean, description: "Balanced: 0 ≤ groom − bride ≤ 1.5, or |groom − bride| ≤ 1.0." }
+        bride_dosha: { $ref: "#/components/schemas/Dosha" }
+        groom_dosha: { $ref: "#/components/schemas/Dosha" }
+        bride_has_dosha: { type: boolean }
+        groom_has_dosha: { type: boolean }
+        sevvai_mutually_cancelled: { type: boolean, description: "Both have active Sevvai dosha, which cancel each other." }
+        sevvai_compatible: { type: boolean, description: "Neither has active Sevvai dosha, or both do." }
+
+    Porutham:
+      type: object
+      properties:
+        name: { type: string, example: RAJJU }
+        grade: { type: string, enum: [UTTAMAM, MADHYAMAM, ADHAMAM] }
+        points: { type: number }
+        detail: { type: string, example: "bride Pada (feet), groom Nabhi (navel)" }
+
+    SynastryReport:
+      type: object
+      description: |
+        `details` of WESTERN_SYNASTRY. Aspects between both users' Sun, Moon,
+        Mercury, Venus and Mars (orbs: conjunction, trine, opposition 8°,
+        square 7°, sextile 5°), weighted by pair and summed; `score` = 50 + 50·tanh(raw/6).
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        raw: { type: number }
+        harmonious: { type: integer }
+        challenging: { type: integer }
+        aspects:
+          type: array
+          items: { $ref: "#/components/schemas/InterAspect" }
+
+    InterAspect:
+      type: object
+      properties:
+        a: { type: string, description: "Requester's planet." }
+        b: { type: string, description: "Target's planet." }
+        aspect: { type: string, enum: [CONJUNCTION, SEXTILE, SQUARE, TRINE, OPPOSITION] }
+        orb: { type: number }
+        strength: { type: number, description: "1 exact … 0 at the edge of the orb." }
+        effect: { type: number, description: "Pair weight × tone × strength." }
+
+    NumerologyMatchDetails:
+      type: object
+      description: "`details` of NUMEROLOGY. `primary` (the requester's system) gives the score; `secondary` is for reference."
+      properties:
+        primary: { $ref: "#/components/schemas/NumerologyComparison" }
+        secondary: { $ref: "#/components/schemas/NumerologyComparison" }
+
+    NumerologyComparison:
+      type: object
+      properties:
+        system: { type: string, enum: [PYTHAGOREAN, CHALDEAN] }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        pairs:
+          type: array
+          items: { $ref: "#/components/schemas/NumerologyPair" }
+
+    NumerologyPair:
+      type: object
+      description: Harmony 1.0 within a concord triad (1-5-7, 2-4-8, 3-6-9), else 0.5; masters compare by their root.
+      properties:
+        number: { type: string, enum: [LIFE_PATH, DESTINY, SOUL_URGE, BIRTH_NUMBER] }
+        a: { type: integer }
+        b: { type: integer }
+        harmony: { type: number }
+        weight: { type: number }

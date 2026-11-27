@@ -1,6 +1,7 @@
 # mydm — Backend
 
-Go backend for a short-form media feed with real-time 1:1 chat. It is a single
+Go backend for a short-form media feed, real-time 1:1 chat and astrology-based
+matching. It is a single
 process sized for a **1 vCPU / 1 GB** server: about **17 MB RSS at idle**, with
 no Redis or message broker.
 
@@ -11,15 +12,17 @@ no Redis or message broker.
 | Chat delivery | In-memory hub (`map[userID]*Client` + `sync.RWMutex`). Hand-off to the recipient's socket is non-blocking (~0.3 ms measured). |
 | Chat storage | Every message goes on a buffered `chan`. A worker pool bulk-inserts batches of 50, or every 2 s. |
 | Retention | A goroutine deletes chat messages older than 30 days at start-up and every 24 h. |
+| Matching | Charts are computed once when birth details are saved and stored as JSONB. A match only compares stored charts: all four engines take ~36 µs in total. |
 
 ```text
 backend/
 ├── cmd/api/main.go               # wiring, HTTP server, graceful shutdown, retention ticker
+├── cmd/vakyafit/                 # checks reference charts, suggests Vakya bija slopes
 ├── internal/
 │   ├── config/config.go          # env loader + validation
 │   ├── database/
 │   │   ├── postgres.go           # pgxpool (memory-tuned) + migration runner
-│   │   └── migrations.sql        # schema: users, posts, user_preferences, chat_rooms, chat_messages
+│   │   └── migrations.sql        # schema: users, posts, chat, birth_profiles, match_preferences, match_requests
 │   ├── storage/r2.go             # presigned PUT URLs, HEAD checks, POST /upload-url handler
 │   ├── feed/
 │   │   ├── handler.go            # /feed, /posts, /users, /users/{id}/preferences
@@ -30,10 +33,21 @@ backend/
 │   │   ├── worker.go             # batching persistence worker pool
 │   │   ├── store.go              # Postgres bulk insert + cursor-paginated history
 │   │   └── handler.go            # /chat/ws upgrade + /chat/history
+│   ├── astrology/
+│   │   ├── birth.go, charts.go   # birth details → UTC (historical tzdata) → every chart
+│   │   ├── sky/                  # pure-Go sidereal time, obliquity, Ascendant, Placidus, Lahiri
+│   │   ├── ephem/                # Cgo wrapper (mutex) around vendored Astronomy Engine (MIT)
+│   │   ├── vakya/                # Surya Siddhanta + Chandravakya engine, bija + overrides CSVs,
+│   │   │                         # reference-chart verifier and bija fitter
+│   │   ├── vedic/                # shared Vedic chart, 10 poruthams, dosha; rules.go = RuleConfig
+│   │   ├── western/              # tropical chart, synastry scoring
+│   │   └── numerology/           # Pythagorean + Chaldean
+│   ├── matching/                 # Matcher interface, registry, orchestrator, store, handlers
 │   ├── docs/                     # dev-only /docs + /ws-docs (build tag: devdocs)
 │   └── httpx/httpx.go            # shared JSON helpers
 ├── docs/                         # openapi.yaml + asyncapi.yaml (the API contract)
 ├── docker-compose.local.yml      # Postgres 16 + pgvector, MinIO (R2 stand-in)
+├── Dockerfile                    # Cgo build, static musl binary on scratch (~19 MB image)
 ├── .env.example
 └── go.mod
 ```
@@ -70,9 +84,15 @@ To stop: `docker compose -f docker-compose.local.yml down` (add `-v` to wipe dat
 
 ### Production build
 
+Cgo is required (the astronomy library is C), so a C compiler must be
+installed; macOS has one with the Xcode command-line tools.
+
 ```bash
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/api ./cmd/api   # ~13 MB static binary
+go build -trimpath -ldflags="-s -w" -o bin/api ./cmd/api
 GOMEMLIMIT=256MiB ./bin/api
+
+# or the container image: static musl binary on scratch, ~19 MB
+docker build -t mydm-api .
 ```
 
 For real Cloudflare R2, unset `R2_ENDPOINT`, `R2_REGION` and `R2_USE_PATH_STYLE`.
@@ -125,6 +145,12 @@ go test -race -count=1 -v ./...
 | Hub delivery (`chat/hub_test.go`) | Delivery to an online user in under 5 ms, offline users still persisted, backpressure, media URLs, last-login-wins replacement, slow-consumer eviction, shutdown. **End-to-end:** two real WebSocket clients, ack/error frames, 404 for unknown users, close code 1001 on shutdown. |
 | Batch worker (`chat/worker_test.go`) | Flush at 50 messages, flush on interval, drain on close, retry with back-off, drop after max attempts, `Enqueue` never blocks. **Integration:** real bulk insert, unknown-user and duplicate rows skipped without failing the batch, 3-page cursor pagination. |
 | Feed (`feed/service_test.go`) | Vector formatting and validation. **Integration:** cosine ordering, trending fallback, error mapping. |
+| Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
+| Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
+| Vedic rules (`astrology/vedic`) | Table integrity, nakshatra/pada/navamsa boundaries, known porutham pairs. Rasi counts including conditional and ashtama, eka nakshatra pass/fail/half. Sevvai with every cancellation path and mutual cancellation, Rahu-Ketu dosha. Papa points worked by hand, the balance window, and `RuleConfig` validation. |
+| Birth time (`astrology`) | Sri Lanka 1996 skipped hour and the 1996 and 2006 repeated half-hours (with and without `utc_offset`), India 1943 `+06:30` and 1900 Madras time, Local Mean Time. Full chart computation; 24 goroutines computing charts concurrently. |
+| Numerology, Western | Hand-checked Pythagorean and Chaldean values including master numbers; synastry aspects, orbs and symmetry. |
+| Matching (`matching`) | All four engines table-driven, registry, orchestrator (preferences, dealbreakers, cache, failing or panicking engines isolated), 400 concurrent requests, evaluation under 1 ms. **Integration:** profiles round-trip, filter columns, stale charts recomputed, preferences, cached reports. |
 | Docs sync (`cmd/api/docs_sync_test.go`) | Every served route is in `openapi.yaml` and vice versa; spec schema fields equal Go JSON fields for all request/response/WebSocket types; all `$ref`s resolve. |
 
 Integration tests skip when their environment variable is unset.
@@ -218,6 +244,73 @@ skipped.
 > Messages reach Postgres up to 2 s after they are sent. Clients should merge
 > live socket messages with history by `id`.
 
+### Matching
+
+```bash
+# 1. Save birth details: computes and stores all charts
+curl -X PUT localhost:8080/api/v1/users/$U/birth-details -H 'Content-Type: application/json' \
+  -d '{"gender":"female","full_name":"Meena Rajan","birth_date":"1996-10-26","birth_time":"00:15",
+       "timezone":"Asia/Colombo","latitude":9.6615,"longitude":80.0255}'
+
+# 2. Optional: preferred engines and dealbreakers
+curl -X PUT localhost:8080/api/v1/users/$U/match-preferences -H 'Content-Type: application/json' \
+  -d '{"preferred_engines":["VEDIC_VAKYA","NUMEROLOGY"],"dealbreakers":{"require_rajju_match":true}}'
+
+# 3. Evaluate: one result block per engine, no blended score
+curl -X POST localhost:8080/api/v1/matches/evaluate -H 'Content-Type: application/json' \
+  -d '{"requester_id":"'$U'","target_id":"'$V'"}'
+```
+
+| Engine | Computation | Score |
+| --- | --- | --- |
+| `VEDIC_VAKYA` | Surya Siddhanta mean motions by Ahargana, Manda/Sighra corrections, bija drift, Chandravakya Moon (248-day khanda), SS ayanamsa for Lagna | 10 poruthams, out of 10 |
+| `VEDIC_THIRUKANITHAM` | Astronomy Engine positions, Lahiri ayanamsa, mean node | 10 poruthams, out of 10 |
+| `WESTERN_SYNASTRY` | Tropical, Placidus; aspects between Sun, Moon, Mercury, Venus and Mars | 0–100 |
+| `NUMEROLOGY` | Life Path, Birth, Destiny, Soul Urge (Pythagorean or Chaldean) | 0–100 |
+
+To add an engine, implement `matching.Matcher` and register it in
+`DefaultRegistry`; no other code changes. Each engine's `Version()` is part of
+the `match_requests` cache key. Chart algorithm versions are stored with each
+profile, and outdated charts are recomputed from the raw birth details when
+they are next loaded. Editing `vakya_bija.csv` or `vakya_overrides.csv`
+changes the Vakya version.
+
+#### Vedic rules
+
+`vedic.RuleConfig` holds every regional convention: Rasi counts, Eka
+Nakshatra grades, Papa Samyam houses, weights and balance, Sevvai houses and
+cancellations, and Rahu-Ketu houses. `vedic.DefaultRules()` is the Tamil /
+Sri Lankan set (`TAMIL_SRI_LANKA_1`):
+
+| Rule | Default |
+| --- | --- |
+| Rasi (count bride → groom) | 1, 7, 9, 10, 11, 12 pass. 2–6 earn ½ if Rasi Adhipathi is not an enemy pairing. 8 (ashtama) fails. |
+| Eka nakshatra (grades DINA) | Rohini, Thiruvathirai, Magam, Hastham, Visakam, Thiruvonam, Uthirattathi, Revathi pass. Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam, Sathayam fail. Others earn ½. |
+| Papa Samyam | Mars 1, Rahu/Ketu/Saturn ¾, Sun ½ in houses 1, 2, 4, 7, 8, 12 from Lagna ×1, Moon ×½, Venus ×½. Balanced if 0 ≤ groom − bride ≤ 1.5, or within ±1.0. |
+| Sevvai | Mars in 2, 4, 7, 8, 12 from Lagna, Moon or Venus. Cancelled by Mars in Mesha, Vrischika or Makara, by the house-sign exceptions, or by Jupiter conjunct or aspecting Mars (5th, 7th, 9th). If both partners have it, it cancels for the match (`sevvai_compatible`). |
+
+The rules travel in `MatchOptions.VedicRules` and are part of the report
+cache key, so a regional ruleset can later be chosen per user without
+changing engine code.
+
+#### Calibrating Vakya (bija)
+
+`vakya_bija.csv` holds drift slopes in arcminutes per century since the Kali
+epoch, for Jupiter, Saturn, Rahu (Ketu follows), Mercury and Venus. They are
+added to the raw Surya Siddhanta longitudes. All slopes are **0** until they
+are calibrated against real charts:
+
+1. Add 15–20 charts to `internal/astrology/vakya/testdata/vakya_reference.csv`,
+   one row per chart. The format is in the file header. Give planets as rasi
+   plus degrees (`Simha@12:30`) where the chart shows degrees; only those are
+   used for fitting.
+2. Run `go run ./cmd/vakyafit`. It lists every mismatch with the current engine
+   and prints suggested `vakya_bija.csv` rows.
+3. Paste the rows you accept, then run `go test ./internal/astrology/vakya`.
+   `TestReferenceCharts` checks every chart and fails on real mismatches. A
+   rasi/nakshatra difference within the row's tolerance of a boundary is
+   logged instead.
+
 ### `GET /healthz`
 
 Returns DB status, online users, and persistence counters (`queued`, `persisted`, `skipped`, `dropped`, `rejected`).
@@ -262,6 +355,18 @@ Returns DB status, online users, and persistence counters (`queued`, `persisted`
   lock on every boot.
 
 ## Before production
+
+- **Vedic rules** follow the Tamil / Sri Lankan convention above. The other
+  porutham tables (Gana, Yoni, Vasya, Rajju, Vedhai, Mahendra, Stree
+  Deergha) and the synastry and numerology scales follow one common
+  convention each. Vedic engines need one female and one male profile; other
+  pairs get `UNSUPPORTED`.
+- **Vakya is not yet calibrated.** Bija slopes are 0 and
+  `testdata/vakya_reference.csv` is empty. Raw Surya Siddhanta Jupiter,
+  Saturn and Rahu differ from a modern sky by 4–6° on average. Calibrate as
+  described under *Calibrating Vakya*.
+- Birth details are sensitive personal data and, like everything else here,
+  are readable by anyone until authentication exists.
 
 - **Authentication is not implemented.** As the spec defines it, `user_id`
   is a plain query/body parameter, so any client can act as, or read the
