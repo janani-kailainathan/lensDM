@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"mydm/internal/astrology/ephem"
-	"mydm/internal/astrology/sky"
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology/ephem"
+	"lensdm/internal/astrology/sky"
+	"lensdm/internal/astrology/vedic"
 )
 
 func engine(t testing.TB) *Engine {

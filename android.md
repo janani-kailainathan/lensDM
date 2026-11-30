@@ -1,4 +1,4 @@
-You are a Senior Android Systems & Media Engineer. Build the complete, production-ready native Android application in Kotlin 2.0+ and Jetpack Compose for "mydm," a TikTok-style photo+audio loop and real-time chat platform.
+You are a Senior Android Systems & Media Engineer. Build the complete, production-ready native Android application in Kotlin 2.0+ and Jetpack Compose for "lensDM," a TikTok-style photo+audio loop and real-time chat platform.
 
 ### 1. STRICT ARCHITECTURAL CONSTRAINTS
 - **Zero-Lag Media Engine:** Use Android Jetpack `CameraX` with `ImageAnalysis` / OpenGL ES shaders, `Media3 ExoPlayer` (with `REPEAT_MODE_ONE`) for audio loops, and `Coil` for aggressive disk/memory image pre-fetching.
@@ -9,7 +9,7 @@ You are a Senior Android Systems & Media Engineer. Build the complete, productio
 ### 2. REQUIRED DIRECTORY STRUCTURE
 Generate the complete Android Gradle module source structure:
 ```text
-app/src/main/java/com/mydm/app/
+app/src/main/java/com/lensdm/app/
 ├── MainActivity.kt                  # Navigation host & permission handler
 ├── di/
 │   └── AppModule.kt                 # Dependency injection (OkHttp, Room, ExoPlayer)
@@ -47,7 +47,7 @@ app/src/main/java/com/mydm/app/
 3. **Real-Time WebSocket Chat & Google Drive AppData Backup (`features/chat` & `core/storage`):**
    - Connect to `ws://<HOST>/api/v1/chat/ws?user_id=...` using `OkHttp` `WebSocketListener` with automatic reconnection and ping intervals.
    - Support sending text and image attachments (upload to R2 first, then send `{"type": "image", "body": "<CDN_URL>"}` over the socket) while mirroring every sent/received message into the local `Room` database.
-   - Implement `GoogleDriveBackupManager` using Google Sign-In with `DriveScopes.DRIVE_APPDATA` to export the local Room SQLite file (`mydm_chat_backup.enc`) directly into the hidden `appDataFolder` on the user's personal Google Drive—and restore it on a new device.
+   - Implement `GoogleDriveBackupManager` using Google Sign-In with `DriveScopes.DRIVE_APPDATA` to export the local Room SQLite file (`lensdm_chat_backup.enc`) directly into the hidden `appDataFolder` on the user's personal Google Drive—and restore it on a new device.
 
 ### 4. DELIVERABLES
 Write complete, compiling, production-ready Kotlin code for every file in the directory tree—no placeholders or `// TODO` comments. Include the complete `build.gradle.kts` dependencies, `AndroidManifest.xml` permissions, and exact Google Cloud Console OAuth 2.0 SHA-1 setup instructions.

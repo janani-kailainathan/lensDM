@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology/vedic"
 )
 
 //go:embed vakya_bija.csv

@@ -3,15 +3,15 @@
 #include "bridge.h"
 #include "astronomy.h"
 
-static const astro_body_t bodies[MYDM_BODY_COUNT] = {
+static const astro_body_t bodies[LENSDM_BODY_COUNT] = {
     BODY_SUN, BODY_MOON, BODY_MERCURY, BODY_VENUS, BODY_MARS,
     BODY_JUPITER, BODY_SATURN, BODY_URANUS, BODY_NEPTUNE, BODY_PLUTO,
 };
 
-int mydm_apparent_longitudes(double ut, double lon[MYDM_BODY_COUNT], double lat[MYDM_BODY_COUNT], double *gast_hours)
+int lensdm_apparent_longitudes(double ut, double lon[LENSDM_BODY_COUNT], double lat[LENSDM_BODY_COUNT], double *gast_hours)
 {
     astro_time_t t = Astronomy_TimeFromDays(ut);
-    for (int i = 0; i < MYDM_BODY_COUNT; i++) {
+    for (int i = 0; i < LENSDM_BODY_COUNT; i++) {
         astro_vector_t v = Astronomy_GeoVector(bodies[i], t, ABERRATION);
         if (v.status != ASTRO_SUCCESS)
             return (int)v.status;

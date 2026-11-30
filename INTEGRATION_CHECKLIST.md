@@ -1,5 +1,5 @@
 
-#### mydm: Master End-to-End Integration Checklist
+#### lensDM: Master End-to-End Integration Checklist
 
 #### 1. Environment & Infrastructure Handshake
 
@@ -7,7 +7,7 @@ Before testing mobile clients, confirm all external cloud services accept traffi
 
 * [ ] **Neon PostgreSQL Connection:** Go backend connects via pgxpool with SSL enabled (sslmode=require), and CREATE EXTENSION IF NOT EXISTS vector; runs cleanly without permission errors.
 * [ ] **Cloudflare R2 CORS Policy:** R2 bucket CORS configuration explicitly permits PUT and GET requests from mobile clients (AllowedMethods: ["PUT", "GET", "HEAD"], AllowedHeaders: ["Content-Type"]).
-* [ ] **Cloudflare CDN Custom Domain:** Public R2 domain (e.g., https://cdn.mydm.app) resolves via HTTPS with Edge Caching enabled for .webp, .heic, .aac, and .mp3 extensions.
+* [ ] **Cloudflare CDN Custom Domain:** Public R2 domain (e.g., https://cdn.lensdm.com) resolves via HTTPS with Edge Caching enabled for .webp, .heic, .aac, and .mp3 extensions.
 * [ ] **Caddy Reverse Proxy & WebSocket Upgrade:** Caddy forwards HTTP/HTTPS traffic to localhost:8080 and preserves Connection: Upgrade and Upgrade: websocket headers for /api/v1/chat/ws.
 
 #### 2. API Contract & JSON Schema Alignment
@@ -17,7 +17,7 @@ Verify that Go structs, Swift Codable models, and Kotlin @Serializable data clas
 #### A. Presigned Upload Contract (POST /api/v1/upload-url)
 
 * [ ] **Request Payload:** {"file_type": "image/webp", "purpose": "post"}
-* [ ] **Response Payload:** {"upload_url": "https://<r2-presigned-url>", "object_key": "posts/<uuid>.webp", "cdn_url": "https://cdn.mydm.app/posts/<uuid>.webp"}
+* [ ] **Response Payload:** {"upload_url": "https://<r2-presigned-url>", "object_key": "posts/<uuid>.webp", "cdn_url": "https://cdn.lensdm.com/posts/<uuid>.webp"}
 * [ ] **Verification:** Mobile app executes an HTTP PUT directly to upload_url with exact Content-Type header matching file_type, receiving HTTP 200 OK from Cloudflare R2 without touching the Go server.
 
 #### B. Post Creation & Feed Retrieval (POST /api/v1/posts & GET /api/v1/feed)
@@ -72,8 +72,8 @@ Copy code text to clipboard.
 
 #### Scenario 4: Decentralized Personal Cloud Backup (Zero Server Cost)
 
-* [ ] **Android:** Trigger Google Sign-In with DriveScopes.DRIVE_APPDATA, run backup, clear app storage/reinstall, and verify full chat history restores from mydm_chat_backup.enc in Google Drive.
-* [ ] **iOS:** Trigger iCloud Documents backup, reinstall app on device/simulator signed into the same Apple ID, and verify chat history restores from mydm_chat_backup.enc.
+* [ ] **Android:** Trigger Google Sign-In with DriveScopes.DRIVE_APPDATA, run backup, clear app storage/reinstall, and verify full chat history restores from lensdm_chat_backup.enc in Google Drive.
+* [ ] **iOS:** Trigger iCloud Documents backup, reinstall app on device/simulator signed into the same Apple ID, and verify chat history restores from lensdm_chat_backup.enc.
 * [ ] **Backend Eviction Check:** Manually trigger the 30-day cleanup query on Neon (DELETE FROM chat_messages WHERE created_at < NOW() - INTERVAL '30 days';) and confirm older messages remain intact on both mobile clients via local/cloud restore.
 
 #### 4. Production Load & Server Safety Gates

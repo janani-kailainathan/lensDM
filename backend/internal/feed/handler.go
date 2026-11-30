@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"mydm/internal/httpx"
-	"mydm/internal/storage"
+	"lensdm/internal/httpx"
+	"lensdm/internal/storage"
 )
 
 // ObjectChecker confirms an uploaded object exists in object storage.

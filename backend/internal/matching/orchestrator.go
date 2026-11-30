@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/sync/errgroup"
 
-	"mydm/internal/astrology/numerology"
+	"lensdm/internal/astrology/numerology"
 )
 
 // Preferences are a user's matching settings.

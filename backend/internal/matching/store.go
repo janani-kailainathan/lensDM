@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
 )
 
 // BirthProfile is a user's stored birth details and pre-computed charts.

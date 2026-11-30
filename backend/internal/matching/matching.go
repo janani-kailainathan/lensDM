@@ -18,9 +18,9 @@ import (
 	"sync"
 	"time"
 
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/vedic"
 )
 
 // EngineID names a compatibility system.

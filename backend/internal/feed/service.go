@@ -17,7 +17,7 @@ import (
 	gocache "github.com/patrickmn/go-cache"
 	"golang.org/x/sync/singleflight"
 
-	"mydm/internal/database"
+	"lensdm/internal/database"
 )
 
 const (

@@ -11,7 +11,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"mydm/internal/httpx"
+	"lensdm/internal/httpx"
 )
 
 // HistoryReader loads paginated room history.

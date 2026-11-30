@@ -24,7 +24,7 @@ func newTestR2(t *testing.T, pathStyle bool, endpoint string) *R2 {
 		Region:          "auto",
 		AccessKeyID:     "AKIDTEST",
 		SecretAccessKey: "secret",
-		Bucket:          "mydm-media",
+		Bucket:          "lensdm-media",
 		PublicBaseURL:   "https://cdn.example.com/",
 		UsePathStyle:    pathStyle,
 		URLTTL:          5 * time.Minute,
@@ -66,7 +66,7 @@ func TestPresignUpload_PathStyle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse upload URL: %v", err)
 	}
-	if u.Host != "localhost:9000" || u.Path != "/mydm-media/"+wantKey {
+	if u.Host != "localhost:9000" || u.Path != "/lensdm-media/"+wantKey {
 		t.Errorf("upload URL host/path = %s%s", u.Host, u.Path)
 	}
 	q := u.Query()
@@ -106,7 +106,7 @@ func TestPresignUpload_VirtualHostedR2(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.Scheme != "https" || u.Host != "mydm-media.acct123.r2.cloudflarestorage.com" {
+	if u.Scheme != "https" || u.Host != "lensdm-media.acct123.r2.cloudflarestorage.com" {
 		t.Errorf("host = %s://%s", u.Scheme, u.Host)
 	}
 	if want := "/chat/2026/11/25/" + fixedID.String() + ".aac"; u.Path != want {
@@ -207,9 +207,9 @@ func TestR2Integration(t *testing.T) {
 	r, err := New(Config{
 		Endpoint:        endpoint,
 		Region:          envOr("R2_TEST_REGION", "us-east-1"),
-		AccessKeyID:     envOr("R2_TEST_ACCESS_KEY_ID", "mydmdev"),
-		SecretAccessKey: envOr("R2_TEST_SECRET_ACCESS_KEY", "mydmdevsecret"),
-		Bucket:          envOr("R2_TEST_BUCKET", "mydm-media"),
+		AccessKeyID:     envOr("R2_TEST_ACCESS_KEY_ID", "lensdmdev"),
+		SecretAccessKey: envOr("R2_TEST_SECRET_ACCESS_KEY", "lensdmdevsecret"),
+		Bucket:          envOr("R2_TEST_BUCKET", "lensdm-media"),
 		PublicBaseURL:   endpoint,
 		UsePathStyle:    true,
 		URLTTL:          5 * time.Minute,

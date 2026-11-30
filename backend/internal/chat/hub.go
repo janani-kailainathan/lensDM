@@ -20,7 +20,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"mydm/internal/storage"
+	"lensdm/internal/storage"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"mydm/internal/astrology/sky"
+	"lensdm/internal/astrology/sky"
 )
 
 func TestResolveHistoricalTimezones(t *testing.T) {

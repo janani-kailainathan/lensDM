@@ -14,7 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.yaml.in/yaml/v3"
 
-	specs "mydm/docs"
+	specs "lensdm/docs"
 )
 
 // Enabled reports whether this binary serves the API docs.

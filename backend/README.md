@@ -1,4 +1,4 @@
-# mydm — Backend
+# lensDM — Backend
 
 Go backend for a short-form media feed, real-time 1:1 chat and astrology-based
 matching. It is a single
@@ -62,7 +62,7 @@ backend/
 ```bash
 cd backend
 
-# 1. Start Postgres (pgvector) + MinIO, and create the public "mydm-media" bucket
+# 1. Start Postgres (pgvector) + MinIO, and create the public "lensdm-media" bucket
 docker compose -f docker-compose.local.yml up -d
 docker compose -f docker-compose.local.yml ps          # postgres healthy, minio-init exited (0)
 
@@ -74,7 +74,7 @@ go run ./cmd/api
 curl -s localhost:8080/healthz
 ```
 
-The MinIO console is at http://localhost:9001 (user `mydmdev`, password `mydmdevsecret`).
+The MinIO console is at http://localhost:9001 (user `lensdmdev`, password `lensdmdevsecret`).
 
 > **Testing from a phone on your LAN:** presigned URLs embed the `R2_ENDPOINT`
 > host, so set `R2_ENDPOINT` and `R2_PUBLIC_BASE_URL` to your machine's LAN IP
@@ -92,7 +92,7 @@ go build -trimpath -ldflags="-s -w" -o bin/api ./cmd/api
 GOMEMLIMIT=256MiB ./bin/api
 
 # or the container image: static musl binary on scratch, ~19 MB
-docker build -t mydm-api .
+docker build -t lensdm-api .
 ```
 
 For real Cloudflare R2, unset `R2_ENDPOINT`, `R2_REGION` and `R2_USE_PATH_STYLE`.
@@ -134,7 +134,7 @@ go test -race ./...
 
 # Unit and integration tests against the local stack
 docker compose -f docker-compose.local.yml up -d
-TEST_DATABASE_URL='postgres://mydm:mydm@localhost:5432/mydm?sslmode=disable' \
+TEST_DATABASE_URL='postgres://lensdm:lensdm@localhost:5432/lensdm?sslmode=disable' \
 R2_TEST_ENDPOINT='http://localhost:9000' \
 go test -race -count=1 -v ./...
 ```
@@ -183,11 +183,11 @@ curl -s -XPOST localhost:8080/api/v1/upload-url -H 'Content-Type: application/js
 ```
 ```json
 {
-  "upload_url": "http://localhost:9000/mydm-media/post/2026/11/25/01a2…webp?X-Amz-Algorithm=…",
+  "upload_url": "http://localhost:9000/lensdm-media/post/2026/11/25/01a2…webp?X-Amz-Algorithm=…",
   "method": "PUT",
   "headers": {"Content-Type": "image/webp"},
   "object_key": "post/2026/11/25/01a2….webp",
-  "public_url": "http://localhost:9000/mydm-media/post/2026/11/25/01a2….webp",
+  "public_url": "http://localhost:9000/lensdm-media/post/2026/11/25/01a2….webp",
   "expires_at": "2026-11-25T00:43:45Z"
 }
 ```

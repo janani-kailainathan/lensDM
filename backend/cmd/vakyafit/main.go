@@ -10,7 +10,7 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"mydm/internal/astrology/vakya"
+	"lensdm/internal/astrology/vakya"
 )
 
 func main() {

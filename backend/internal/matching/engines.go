@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/vakya"
-	"mydm/internal/astrology/vedic"
-	"mydm/internal/astrology/western"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/vakya"
+	"lensdm/internal/astrology/vedic"
+	"lensdm/internal/astrology/western"
 )
 
 // Rule versions: bump when an engine's comparison logic changes.

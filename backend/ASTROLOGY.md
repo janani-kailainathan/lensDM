@@ -1,6 +1,6 @@
 # Astrology & Matching
 
-How mydm turns birth details into charts and compares two people. Code lives
+How lensDM turns birth details into charts and compares two people. Code lives
 in `internal/astrology/` (charts) and `internal/matching/` (engines, API,
 storage). The README has the endpoint quick start; this file explains the
 design.
@@ -270,7 +270,7 @@ reference.
 
 ```bash
 go test -race ./internal/astrology/... ./internal/matching/...   # unit tests
-TEST_DATABASE_URL='postgres://mydm:mydm@localhost:5432/mydm?sslmode=disable' \
+TEST_DATABASE_URL='postgres://lensdm:lensdm@localhost:5432/lensdm?sslmode=disable' \
   go test -race -count=1 ./internal/matching/...                 # + Postgres integration
 go test -run '^$' -bench . ./internal/matching/ ./internal/astrology/   # speed
 ```
@@ -287,7 +287,7 @@ go test -run '^$' -bench . ./internal/matching/ ./internal/astrology/   # speed
 
 **Swiss Ephemeris cross-check (one-off, local).** Swiss Ephemeris is AGPL. It
 is used only as a local, external test reference and is not linked into,
-distributed with, or run by mydm. pyswisseph 2.10.03, in Moshier mode, was
+distributed with, or run by lensDM. pyswisseph 2.10.03, in Moshier mode, was
 compared over 600 births from 1900 to 2050 at 12 locations:
 
 | Quantity | Mean / max difference |

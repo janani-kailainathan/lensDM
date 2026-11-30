@@ -1,6 +1,6 @@
 asyncapi: 3.0.0
 info:
-  title: mydm Chat WebSocket
+  title: lensDM Chat WebSocket
   version: 0.1.0
   description: |
     Real-time 1:1 chat. Connect with `user_id`, send JSON text frames, and

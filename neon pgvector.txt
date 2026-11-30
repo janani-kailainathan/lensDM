@@ -5,7 +5,7 @@ Step 1: Create Your Free Neon Project
 1. Go to neon.tech and sign up / log in (GitHub or Google login takes 10 seconds).
 2. Click Create a project.
 3. Configure your project settings:
-	• Project Name: mydm-prod
+	• Project Name: lensdm-prod
 	• Postgres Version: 16 or 17 (latest default)
 	• Cloud Provider & Region: Select AWS and pick the region physically closest to your VPS server (for example, if your VPS is in Singapore/Mumbai, pick ap-southeast-1 Singapore or ap-south-1 Mumbai—this keeps database query latency under 5ms).
 4. Click Create project.

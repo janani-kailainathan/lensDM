@@ -8,9 +8,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/httpx"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/httpx"
 )
 
 // Handler serves the birth-details, preferences and matching endpoints.

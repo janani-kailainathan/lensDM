@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology/vedic"
 )
 
 //go:embed vakya_overrides.csv

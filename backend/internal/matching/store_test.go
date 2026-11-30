@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"mydm/internal/astrology"
-	"mydm/internal/database"
+	"lensdm/internal/astrology"
+	"lensdm/internal/database"
 )
 
 // TestPGStoreIntegration exercises the real tables. Set TEST_DATABASE_URL.

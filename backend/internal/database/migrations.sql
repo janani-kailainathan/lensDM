@@ -1,4 +1,4 @@
--- mydm schema.
+-- lensDM schema.
 --
 -- This script is idempotent and runs on every boot. It is sent as a single
 -- simple-protocol query, so Postgres executes it as one implicit transaction:

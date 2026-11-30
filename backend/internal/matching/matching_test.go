@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/vedic"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))

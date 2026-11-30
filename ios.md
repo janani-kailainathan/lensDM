@@ -1,4 +1,4 @@
-You are a Senior iOS Systems & Media Engineer. Build the complete, production-ready native iOS application in Swift 5.10+ and SwiftUI for "mydm," a TikTok-style photo+audio loop and real-time chat platform.
+You are a Senior iOS Systems & Media Engineer. Build the complete, production-ready native iOS application in Swift 5.10+ and SwiftUI for "lensDM," a TikTok-style photo+audio loop and real-time chat platform.
 
 ### 1. STRICT ARCHITECTURAL CONSTRAINTS
 - **Zero-Lag Media Engine:** Use native `AVFoundation`, `CoreImage` (Metal-backed), and `AVQueuePlayer` / `AVPlayerLooper`. Do not use heavy third-party media or filter SDKs.
@@ -9,9 +9,9 @@ You are a Senior iOS Systems & Media Engineer. Build the complete, production-re
 ### 2. REQUIRED DIRECTORY STRUCTURE
 Generate the complete Xcode project source structure:
 ```text
-MydmiOS/
+LensDMiOS/
 ├── App/
-│   ├── MydmApp.swift        # App entrypoint & background lifecycle hooks
+│   ├── LensDMApp.swift        # App entrypoint & background lifecycle hooks
 │   └── AppConfig.swift             # API base URL & CDN base URL constants
 ├── Core/
 │   ├── Network/
@@ -47,7 +47,7 @@ MydmiOS/
 3. **Real-Time WebSocket Chat & iCloud Backup (`Features/Chat` & `Core/Storage`):**
    - Connect to `ws://<HOST>/api/v1/chat/ws?user_id=...` using `URLSessionWebSocketTask` with exponential backoff reconnection and ping/pong keepalive.
    - Support sending both text messages and photo messages (uploaded first to R2, then sent as `{"type": "image", "body": "<CDN_URL>"}`).
-   - Implement `iCloudBackupManager` using `FileManager.default.url(forUbiquityContainerIdentifier: nil)` to export and restore the encrypted local chat archive (`mydm_chat_backup.enc`) to the user's personal iCloud Drive.
+   - Implement `iCloudBackupManager` using `FileManager.default.url(forUbiquityContainerIdentifier: nil)` to export and restore the encrypted local chat archive (`lensdm_chat_backup.enc`) to the user's personal iCloud Drive.
 
 ### 4. DELIVERABLES
 Write complete, compiling, production-ready Swift code for every file listed above—no placeholders or `// TODO` comments. Include exact `Info.plist` permission keys (`NSCameraUsageDescription`, `NSMicrophoneUsageDescription`, `NSUbiquitousContainers`) and Xcode capability setup instructions.

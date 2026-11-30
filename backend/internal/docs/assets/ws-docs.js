@@ -1,9 +1,9 @@
-// Interactive playground for the mydm chat WebSocket (/api/v1/chat/ws).
+// Interactive playground for the lensDM chat WebSocket (/api/v1/chat/ws).
 // Self-contained: no libraries, talks only to this server.
 'use strict';
 
 const WS_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/v1/chat/ws`;
-const STORAGE_KEY = 'mydm.ws-docs.users';
+const STORAGE_KEY = 'lensdm.ws-docs.users';
 
 document.getElementById('endpoint').textContent = `${WS_URL}?user_id=…`;
 

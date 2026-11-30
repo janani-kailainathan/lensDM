@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"mydm/internal/astrology/sky"
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology/sky"
+	"lensdm/internal/astrology/vedic"
 )
 
 // algorithmVersion changes whenever the computation changes. The full

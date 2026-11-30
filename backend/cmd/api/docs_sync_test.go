@@ -15,15 +15,15 @@ import (
 	"github.com/go-chi/chi/v5"
 	"go.yaml.in/yaml/v3"
 
-	apispec "mydm/docs"
-	"mydm/internal/astrology"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/vedic"
-	"mydm/internal/astrology/western"
-	"mydm/internal/chat"
-	"mydm/internal/feed"
-	"mydm/internal/matching"
-	"mydm/internal/storage"
+	apispec "lensdm/docs"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/vedic"
+	"lensdm/internal/astrology/western"
+	"lensdm/internal/chat"
+	"lensdm/internal/feed"
+	"lensdm/internal/matching"
+	"lensdm/internal/storage"
 )
 
 // These tests keep docs/openapi.yaml and docs/asyncapi.yaml in lock-step with

@@ -4,16 +4,16 @@ Step 1: Create the R2 Bucket
 
 1. Log in to your Cloudflare Dashboard and navigate to R2 Object Storage in the left sidebar.
 2. Click Create bucket.
-3. Name it mydm-media (or your preferred unique bucket name).
+3. Name it lensdm-media (or your preferred unique bucket name).
 4. Location: Leave as Automatic (Cloudflare places it near primary upload regions automatically).
 5. Click Create bucket.
 
 Step 2: Connect a Custom Domain (Free Global CDN)
 
 Connecting a custom domain enables Cloudflare's global edge caching and removes any rate limits imposed on the default r2.dev testing URL.
-1. Inside your mydm-media bucket, go to the Settings tab.
+1. Inside your lensdm-media bucket, go to the Settings tab.
 2. Scroll down to Public access -> Custom Domains and click Connect Domain.
-3. Enter a subdomain on a domain you manage in Cloudflare (e.g., cdn.mydm.app).
+3. Enter a subdomain on a domain you manage in Cloudflare (e.g., cdn.lensdm.com).
 4. Click Continue -> Connect Domain. Cloudflare will automatically add the DNS record and provision a free SSL certificate within ~60 seconds.
 5. (Optional but recommended) Ensure the default r2.dev subdomain remains Disabled so all public traffic is forced through your cached CDN domain.
 
@@ -56,9 +56,9 @@ Your Go backend needs an Access Key ID and Secret Access Key to generate those 5
 2. In the top-right corner, click Manage R2 API Tokens.
 3. Click Create API token.
 4. Configure the token settings:
-	• Token name: mydm-go-backend
+	• Token name: lensdm-go-backend
 	• Permissions: Select Object Read & Write
-	• Specify bucket(s): Select Apply to specific buckets only -> choose mydm-media (follows least-privilege security).
+	• Specify bucket(s): Select Apply to specific buckets only -> choose lensdm-media (follows least-privilege security).
 	• TTL: Leave as Forever.
 5. Click Create API Token and copy these three values into your Go backend's .env file:
 	• Access Key ID -> R2_ACCESS_KEY
@@ -68,9 +68,9 @@ Your Go backend needs an Access Key ID and Secret Access Key to generate those 5
 Step 5: Add Edge Cache Rules (Optional Performance Boost)
 
 To guarantee that repeated views of trending photos and looping audio clips never even hit your R2 bucket:
-1. In your Cloudflare Dashboard, select your main domain (e.g., mydm.app).
+1. In your Cloudflare Dashboard, select your main domain (e.g., lensdm.com).
 2. Go to Caching -> Cache Rules -> Create rule.
-3. Set Field: Hostname | Operator: equals | Value: cdn.mydm.app.
+3. Set Field: Hostname | Operator: equals | Value: cdn.lensdm.com.
 4. Under Edge TTL, select Override origin and set it to 1 month (since every uploaded post uses a unique UUID filename and never changes once uploaded).
 5. Click Deploy.
 Would you like me to provide:

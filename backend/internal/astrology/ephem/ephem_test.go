@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"mydm/internal/astrology/sky"
+	"lensdm/internal/astrology/sky"
 )
 
 // ΔT in 1992 was ~59 s; Meeus' examples are given in dynamical time (TD),

@@ -1,4 +1,4 @@
-You are a Senior Distributed Systems & Backend Engineer. Build the complete, production-ready Go (Golang 1.22+) backend for "mydm," a TikTok-style short-form media and real-time chat platform.
+You are a Senior Distributed Systems & Backend Engineer. Build the complete, production-ready Go (Golang 1.22+) backend for "lensDM," a TikTok-style short-form media and real-time chat platform.
 
 ### 1. STRICT ARCHITECTURAL CONSTRAINTS
 - **Resource Target:** Must run smoothly on a single 1 vCPU, 1GB RAM server. Keep total idle RAM usage under 50MB.

@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: mydm API
+  title: lensDM API
   version: 0.1.0
   summary: Short-form photo + audio feed, real-time 1:1 chat and astrology matching.
   description: |
-    Local development reference for the mydm backend. This file must describe
+    Local development reference for the lensDM backend. This file must describe
     the backend **exactly as implemented** — `cmd/api/docs_sync_test.go` fails
     if a route or a JSON field here drifts from the Go code.
 
@@ -160,11 +160,11 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/UploadURL" }
               example:
-                upload_url: "http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=mydmdev%2F20261125%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261125T004959Z&X-Amz-Expires=300&X-Amz-SignedHeaders=content-type%3Bhost&X-Amz-Signature=…"
+                upload_url: "http://localhost:9000/lensdm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=lensdmdev%2F20261125%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261125T004959Z&X-Amz-Expires=300&X-Amz-SignedHeaders=content-type%3Bhost&X-Amz-Signature=…"
                 method: PUT
                 headers: { Content-Type: image/webp }
                 object_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
-                public_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                public_url: http://localhost:9000/lensdm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
                 expires_at: "2026-11-25T00:54:59Z"
         "400":
           description: Unsupported `file_type` / `purpose`, or malformed body.
@@ -207,8 +207,8 @@ paths:
                 caption: sunset over the bay
                 image_r2_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
                 audio_r2_key: post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
-                image_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
-                audio_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
+                image_url: http://localhost:9000/lensdm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                audio_url: http://localhost:9000/lensdm-media/post/2026/11/25/01a2102e-5f10-7a01-9c11-2b6f0d3c4e55.aac
                 like_count: 0
                 view_count: 0
                 created_at: "2026-11-25T06:21:44.019Z"
@@ -267,7 +267,7 @@ paths:
                     user_id: 8010d505-f88a-4fb0-b047-da663f7ddd55
                     caption: sunset over the bay
                     image_r2_key: post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
-                    image_url: http://localhost:9000/mydm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
+                    image_url: http://localhost:9000/lensdm-media/post/2026/11/25/01a2102e-4e8c-79b0-8e60-70f6bfabfbb6.webp
                     like_count: 12
                     view_count: 340
                     created_at: "2026-11-25T06:21:44.019Z"
@@ -322,7 +322,7 @@ paths:
                     type: image
                     body: look at this
                     media_key: chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
-                    media_url: http://localhost:9000/mydm-media/chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
+                    media_url: http://localhost:9000/lensdm-media/chat/2026/11/25/01a2102f-0b2c-7e44-9f00-1a2b3c4d5e6f.webp
                     created_at: "2026-11-25T06:30:12.004311Z"
                   - id: 01a2102f-0a11-7c22-8b33-4d5e6f7a8b92
                     room_id: 3b0f6f0e-5a1d-5c8e-9d2a-6b7c8d9e0f11

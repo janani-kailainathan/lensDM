@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"mydm/internal/database"
+	"lensdm/internal/database"
 )
 
 func TestFormatVector(t *testing.T) {

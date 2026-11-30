@@ -12,8 +12,8 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"mydm/internal/astrology/sky"
-	"mydm/internal/astrology/vedic"
+	"lensdm/internal/astrology/sky"
+	"lensdm/internal/astrology/vedic"
 )
 
 // ReferenceChart is one horoscope transcribed from a printed Vakya

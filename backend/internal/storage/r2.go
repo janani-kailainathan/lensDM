@@ -20,7 +20,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
 
-	"mydm/internal/httpx"
+	"lensdm/internal/httpx"
 )
 
 // Purpose namespaces uploaded objects.

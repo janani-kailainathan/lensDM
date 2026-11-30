@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"mydm/internal/database"
+	"lensdm/internal/database"
 )
 
 type fakeStore struct {

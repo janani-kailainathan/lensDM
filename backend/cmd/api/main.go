@@ -1,4 +1,4 @@
-// Command api runs the mydm backend: feed, presigned uploads and
+// Command api runs the lensDM backend: feed, presigned uploads and
 // real-time chat, all in one small process.
 package main
 
@@ -17,12 +17,12 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"mydm/internal/chat"
-	"mydm/internal/config"
-	"mydm/internal/database"
-	"mydm/internal/feed"
-	"mydm/internal/matching"
-	"mydm/internal/storage"
+	"lensdm/internal/chat"
+	"lensdm/internal/config"
+	"lensdm/internal/database"
+	"lensdm/internal/feed"
+	"lensdm/internal/matching"
+	"lensdm/internal/storage"
 )
 
 const (

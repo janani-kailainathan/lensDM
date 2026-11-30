@@ -22,7 +22,7 @@ import (
 	"sync"
 	"time"
 
-	"mydm/internal/astrology/sky"
+	"lensdm/internal/astrology/sky"
 )
 
 // Body indexes into Positions.Longitude.
@@ -66,7 +66,7 @@ func Compute(t time.Time) (Positions, error) {
 		gast     C.double
 	)
 	mu.Lock()
-	status := C.mydm_apparent_longitudes(C.double(jd-sky.J2000), &lon[0], &lat[0], &gast)
+	status := C.lensdm_apparent_longitudes(C.double(jd-sky.J2000), &lon[0], &lat[0], &gast)
 	mu.Unlock()
 	if status != 0 {
 		return Positions{}, fmt.Errorf("astronomy engine: status %d for %s", int(status), t.UTC().Format(time.RFC3339))

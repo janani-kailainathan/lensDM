@@ -9,11 +9,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"mydm/internal/chat"
-	"mydm/internal/docs"
-	"mydm/internal/feed"
-	"mydm/internal/httpx"
-	"mydm/internal/matching"
+	"lensdm/internal/chat"
+	"lensdm/internal/docs"
+	"lensdm/internal/feed"
+	"lensdm/internal/httpx"
+	"lensdm/internal/matching"
 )
 
 // routerDeps holds everything the HTTP router needs. Keeping route

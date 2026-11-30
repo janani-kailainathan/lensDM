@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"mydm/internal/astrology/ephem"
-	"mydm/internal/astrology/numerology"
-	"mydm/internal/astrology/sky"
-	"mydm/internal/astrology/vakya"
-	"mydm/internal/astrology/vedic"
-	"mydm/internal/astrology/western"
+	"lensdm/internal/astrology/ephem"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/sky"
+	"lensdm/internal/astrology/vakya"
+	"lensdm/internal/astrology/vedic"
+	"lensdm/internal/astrology/western"
 )
 
 // Chart algorithm versions. Bump one when its output can change; stored
