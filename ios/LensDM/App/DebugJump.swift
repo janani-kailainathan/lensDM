@@ -9,6 +9,7 @@ enum DebugJump: String, CaseIterable {
     case create, duet, post
     case ask, inbox, chat
     case me, medetails, mehoroscope, settings
+    case type
 
     static func fromLaunchArguments() -> DebugJump? {
         #if DEBUG
@@ -36,7 +37,7 @@ enum DebugJump: String, CaseIterable {
         case .discover: app.feed.tab = .discover
         case .ask: app.tab = .ask
         case .inbox, .chat: app.tab = .inbox
-        case .me, .medetails, .mehoroscope, .settings: app.tab = .me
+        case .me, .medetails, .mehoroscope, .settings, .type: app.tab = .me
         case .create: app.startCreate(.normal, source: nil)
         case .duet: app.startCreate(.duet, source: MockData.posts[1])
         case .post: app.startCreate(.normal, source: nil)

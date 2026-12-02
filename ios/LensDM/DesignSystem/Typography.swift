@@ -10,9 +10,9 @@ enum FontFace {
     enum Weight: Sendable { case regular, medium, semibold, bold }
 
     enum Family: Sendable {
-        /// Playfair Display: display, headings, names.
+        /// Playfair Display: brand moments and people's names.
         case serif
-        /// Plus Jakarta Sans: interface and body copy.
+        /// Plus Jakarta Sans: headings, interface and body copy.
         case sans
         /// Georgia (ships with iOS): the LDM assistant's replies.
         case reading
@@ -31,21 +31,28 @@ enum FontFace {
             switch weight {
             case .regular: "PlusJakartaSans-Regular"
             case .medium: "PlusJakartaSans-Medium"
-            case .semibold, .bold: "PlusJakartaSans-SemiBold"
+            case .semibold: "PlusJakartaSans-SemiBold"
+            case .bold: "PlusJakartaSans-Bold"
             }
         case .reading: weight == .regular ? "Georgia" : "Georgia-Bold"
         case .mono: "Menlo-Regular"
         }
     }
 
-    /// Local-script fallbacks (design_system.md: Noto Sans Sinhala / Tamil).
-    /// Any Sinhala or Tamil characters in a string use these, at a matching
-    /// weight, whatever the main family is.
-    static func scriptFallbacks(_ weight: Weight) -> [String] {
+    /// Local-script fallbacks (design_system.md: Noto Sinhala / Tamil). Any
+    /// Sinhala or Tamil characters in a string use these at a matching weight:
+    /// Noto Serif inside serif headings, Noto Sans everywhere else, so a name
+    /// written in Sinhala matches the style of the heading around it.
+    static func scriptFallbacks(_ family: Family, _ weight: Weight) -> [String] {
+        if family == .serif {
+            return weight == .bold
+                ? ["NotoSerifSinhala-Bold", "NotoSerifTamil-Bold"]
+                : ["NotoSerifSinhala-SemiBold", "NotoSerifTamil-SemiBold"]
+        }
         switch weight {
-        case .regular: ["NotoSansSinhala-Regular", "NotoSansTamil-Regular"]
-        case .medium: ["NotoSansSinhala-Medium", "NotoSansTamil-Medium"]
-        case .semibold, .bold: ["NotoSansSinhala-SemiBold", "NotoSansTamil-SemiBold"]
+        case .regular: return ["NotoSansSinhala-Regular", "NotoSansTamil-Regular"]
+        case .medium: return ["NotoSansSinhala-Medium", "NotoSansTamil-Medium"]
+        case .semibold, .bold: return ["NotoSansSinhala-SemiBold", "NotoSansTamil-SemiBold"]
         }
     }
 }
@@ -69,11 +76,20 @@ struct TextStyle: Sendable {
 
     /// The font at a given Dynamic Type size, with Sinhala and Tamil fallbacks.
     func uiFont(_ dynamicType: DynamicTypeSize = .large) -> UIFont {
-        let fallbacks = FontFace.scriptFallbacks(weight).map { UIFontDescriptor(name: $0, size: size) }
-        let descriptor = UIFontDescriptor(fontAttributes: [
+        let fallbacks = FontFace.scriptFallbacks(family, weight).map { UIFontDescriptor(name: $0, size: size) }
+        var attributes: [UIFontDescriptor.AttributeName: Any] = [
             .name: FontFace.name(family, weight),
             .cascadeList: fallbacks,
-        ])
+        ]
+        if family == .serif {
+            // Playfair defaults to old-style figures (3, 4, 5, 7, 9 drop below
+            // the line). Use full-height lining figures instead.
+            attributes[.featureSettings] = [[
+                UIFontDescriptor.FeatureKey.type: kNumberCaseType,
+                UIFontDescriptor.FeatureKey.selector: kUpperCaseNumbersSelector,
+            ]]
+        }
+        let descriptor = UIFontDescriptor(fontAttributes: attributes)
         let base = UIFont(descriptor: descriptor, size: size)
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicType))
         return UIFontMetrics(forTextStyle: relativeTo.uiTextStyle).scaledFont(for: base, compatibleWith: traits)
@@ -86,12 +102,22 @@ struct TextStyle: Sendable {
 struct Typography: Sendable {
     // design_system.md roles (mobile sizes)
 
+    // Serif: brand moments only (Playfair Display).
+
     /// Landing hero, assistant greeting. 32 Bold, 1.20, −0.02em.
     var display = TextStyle(family: .serif, weight: .bold, size: 32, lineHeight: 1.2, tracking: -0.02, relativeTo: .largeTitle)
-    /// Profile names, page titles. 26 SemiBold, 1.25, −0.01em.
-    var h1 = TextStyle(family: .serif, weight: .semibold, size: 26, lineHeight: 1.25, tracking: -0.01, relativeTo: .title)
-    /// Section headers. 20 SemiBold, 1.30.
-    var h2 = TextStyle(family: .serif, weight: .semibold, size: 20, lineHeight: 1.3, relativeTo: .title3)
+    /// People's names on profiles. 26 SemiBold, 1.25, −0.01em.
+    var name = TextStyle(family: .serif, weight: .semibold, size: 26, lineHeight: 1.25, tracking: -0.01, relativeTo: .title)
+    /// The match result ("Strong match"). 20 SemiBold, 1.30.
+    var verdict = TextStyle(family: .serif, weight: .semibold, size: 20, lineHeight: 1.3, relativeTo: .title3)
+
+    // Sans headings (Plus Jakarta Sans), as in Instagram, TikTok and Claude:
+    // navigation and section titles share the interface font.
+
+    /// Screen titles ("Activity", "Let's DM", onboarding steps). 26 Bold, 1.25, −0.01em.
+    var h1 = TextStyle(family: .sans, weight: .bold, size: 26, lineHeight: 1.25, tracking: -0.01, relativeTo: .title)
+    /// Section and sheet titles ("Trending sounds", "Share"). 20 Bold, 1.30, −0.005em.
+    var h2 = TextStyle(family: .sans, weight: .bold, size: 20, lineHeight: 1.3, tracking: -0.005, relativeTo: .title3)
     /// Card titles, handles, screen titles in bars. 17 SemiBold, 1.40.
     var h3 = TextStyle(family: .sans, weight: .semibold, size: 17, lineHeight: 1.4, relativeTo: .headline)
     /// Bios and "About me". 16 Regular, 1.65.

@@ -135,7 +135,7 @@ struct ProfileView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(creator?.name ?? app.me.name).textStyle(theme.type.h1).foregroundStyle(c.fg)
+                    Text(creator?.name ?? app.me.name).textStyle(theme.type.name).foregroundStyle(c.fg)
                     if verified { Image(.verified).font(.system(size: 19)).foregroundStyle(c.ok).accessibilityLabel("Verified") }
                 }
                 HStack(spacing: 8) {
@@ -322,6 +322,7 @@ struct MeView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
     @State private var showSettings = false
+    @State private var showType = false
     @State private var initialTab: String?
 
     var body: some View {
@@ -330,11 +331,15 @@ struct MeView: View {
             .sheet(isPresented: $showSettings) {
                 SettingsView().themed(themeStore.theme).toastHost()
             }
+            .sheet(isPresented: $showType) {
+                TypeSpecimenView().themed(themeStore.theme)
+            }
             .onAppear {
                 switch app.debugJump {
                 case .medetails: initialTab = "details"
                 case .mehoroscope: initialTab = "horoscope"
                 case .settings: showSettings = true
+                case .type: showType = true
                 default: break
                 }
                 if app.debugJump != nil { app.debugJump = nil }

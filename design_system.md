@@ -41,21 +41,24 @@ The palette pairs warm paper-like neutrals with celebratory deep maroon and anti
 Sri Lankan matrimony platforms require generous sizing for older relatives alongside script-safe line heights so Sinhala and Tamil vowel modifiers (*ispilla*, *kombuva*, Tamil diacritics) never clip.
 
 ### Font Family Stack
-* **Display & Headings (`--font-serif`):** `Playfair Display` (fallback: `Georgia`, serif)
-  * *Why:* Adds editorial elegance and ceremonial warmth to candidate names, hero headlines, and section titles.
-* **UI & Body Copy (`--font-sans`):** `Plus Jakarta Sans` (fallback: `Inter`, system-ui, sans-serif)
-  * *Why:* High x-height and open counters make dense biodata tables (age, height, education, district, religion) effortless to scan.
+* **Brand Moments (`--font-serif`):** `Playfair Display` (fallback: `Georgia`, serif)
+  * *Why:* Adds editorial elegance and ceremonial warmth to candidate names, hero headlines, and the match result.
+  * *Where:* only the landing hero, people's names, the match verdict, and the assistant greeting. Not navigation or section titles.
+* **Headings, UI & Body Copy (`--font-sans`):** `Plus Jakarta Sans` (fallback: `Inter`, system-ui, sans-serif)
+  * *Why:* High x-height and open counters make dense biodata tables (age, height, education, district, religion) effortless to scan. Screen and section titles use it in Bold, as professional social apps (Instagram, TikTok, Claude) set their navigation titles in their interface font.
 * **Local Script Fallbacks:**
-  * **Sinhala:** `Noto Sans Sinhala`
-  * **Tamil:** `Noto Sans Tamil`
+  * **Sinhala:** `Noto Sans Sinhala` (with `Noto Serif Sinhala` inside serif text)
+  * **Tamil:** `Noto Sans Tamil` (with `Noto Serif Tamil` inside serif text)
 
 ### Type Scale & Hierarchy
 
 | Level | Role | Font Family | Size (Desktop / Mobile) | Weight | Line Height | Letter Spacing |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Display** | Landing Hero | `Playfair Display` | `44px` / `32px` | `700` (Bold) | `1.20` | `-0.02em` |
-| **H1** | Profile Name / Page Title | `Playfair Display` | `32px` / `26px` | `600` (SemiBold) | `1.25` | `-0.01em` |
-| **H2** | Biodata Section Header | `Playfair Display` | `24px` / `20px` | `600` (SemiBold) | `1.30` | `0em` |
+| **Display** | Landing Hero, Assistant Greeting | `Playfair Display` | `44px` / `32px` | `700` (Bold) | `1.20` | `-0.02em` |
+| **Name** | Profile Name | `Playfair Display` | `32px` / `26px` | `600` (SemiBold) | `1.25` | `-0.01em` |
+| **Verdict** | Match Result ("Strong match") | `Playfair Display` | `24px` / `20px` | `600` (SemiBold) | `1.30` | `0em` |
+| **H1** | Page / Screen Title | `Plus Jakarta Sans` | `32px` / `26px` | `700` (Bold) | `1.25` | `-0.01em` |
+| **H2** | Section / Sheet Header | `Plus Jakarta Sans` | `24px` / `20px` | `700` (Bold) | `1.30` | `-0.005em` |
 | **H3** | Card Title / Sub-section | `Plus Jakarta Sans` | `18px` / `17px` | `600` (SemiBold) | `1.40` | `0em` |
 | **Body Large** | Candidate Bio / About Me | `Plus Jakarta Sans` | `17px` / `16px` | `400` (Regular) | `1.65` | `0em` |
 | **Body Base** | Standard UI & Biodata Values | `Plus Jakarta Sans` | `16px` / `16px` | `400` (Regular) | `1.55` | `0em` |
@@ -66,6 +69,7 @@ Sri Lankan matrimony platforms require generous sizing for older relatives along
 * **16px Minimum Body Floor:** Never drop core readable text below `16px` (`1rem`). Parents browsing on mobile devices struggle with `13px–14px` biodata text.
 * **Sinhala & Tamil Line-Height Override:** When rendering Sinhala (`lang="si"`) or Tamil (`lang="ta"`), increase body line-height to `1.75` to accommodate tall ascenders and stacked ligatures.
 * **Tabular Numbers (`font-variant-numeric: tabular-nums`):** Apply tabular numerals to ages, heights (`5' 6"`), birth years, and match percentages so profile cards align cleanly in grid views.
+* **Lining Figures in Serif (`font-variant-numeric: lining-nums`):** Playfair Display defaults to old-style figures (3, 4, 5, 7, 9 drop below the baseline). Always switch numbers set in Playfair to lining figures.
 
 ---
 

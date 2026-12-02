@@ -40,7 +40,8 @@ Screens never use hex values or font names directly; they read
   values, add it to `PaletteSet.all` in `Palette.swift`. Pick it in the app
   under Me › ☰ › Colour palette. Each palette has a light set, a dark set, and
   `media` colours used over photos and video (the feed and camera stay dark).
-- **Fonts:** the type scale follows `design_system.md` §3 (Display, H1, H2,
+- **Fonts:** the type scale follows `design_system.md` §3 (serif Display, Name and
+  Verdict for brand moments; sans H1, H2,
   H3, Body Large, Body, Label/Meta, Badge) and lives in `Typography.swift`.
   Readable text is never below 16pt. Sinhala and Tamil characters fall back
   to Noto Sans Sinhala / Tamil automatically, and body text gets 1.75 line

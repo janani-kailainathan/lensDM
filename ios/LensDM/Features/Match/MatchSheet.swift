@@ -60,7 +60,7 @@ struct MatchSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 5) {
-                Text(r.label).textStyle(theme.type.h2).foregroundStyle(c.fg)
+                Text(r.label).textStyle(theme.type.verdict).foregroundStyle(c.fg)
                 HStack(spacing: 6) {
                     Image(.star).font(.system(size: 13)).foregroundStyle(c.gold)
                     Text("\(app.myChart.star) × \(r.facts.star) · \(app.myChart.rasi) × \(r.facts.rasi)")
