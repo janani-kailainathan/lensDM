@@ -1,0 +1,126 @@
+import SwiftUI
+
+/// The app's button looks. Use as `.buttonStyle(.ld(.primary))`.
+struct LDButtonStyle: ButtonStyle {
+    enum Kind {
+        /// Filled with the brand colour.
+        case primary
+        /// Card fill with a border.
+        case secondary
+        /// Raised fill, no border.
+        case tonal
+        /// Text only, in the brand colour.
+        case link
+        /// Text only, in the muted colour.
+        case quiet
+    }
+
+    enum Size {
+        case compact, regular, large, hero
+    }
+
+    enum Shape {
+        case rounded, capsule
+    }
+
+    var kind: Kind
+    var size: Size = .regular
+    var shape: Shape = .rounded
+    var fullWidth = true
+    var enabled = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        LDButtonBody(configuration: configuration, style: self)
+    }
+}
+
+private struct LDButtonBody: View {
+    let configuration: ButtonStyle.Configuration
+    let style: LDButtonStyle
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let c = theme.colors
+        let (bg, fg, border): (Color, Color, Color) = {
+            if !style.enabled { return (c.bd, c.mut, .clear) }
+            switch style.kind {
+            case .primary: return (c.pri, c.pfg, .clear)
+            case .secondary: return (c.card, c.fg, c.bd)
+            case .tonal: return (c.pop, c.fg, c.bd)
+            case .link: return (.clear, c.pri, .clear)
+            case .quiet: return (.clear, c.mut, .clear)
+            }
+        }()
+        let height: CGFloat = switch style.size {
+        case .compact: theme.metrics.buttonCompact
+        case .regular: theme.metrics.button
+        case .large: theme.metrics.buttonLarge
+        case .hero: theme.metrics.buttonHero
+        }
+        let radius: CGFloat = style.shape == .capsule ? height / 2 : theme.metrics.radiusM
+        let textStyle = style.size == .compact ? theme.type.label : theme.type.bodyMedium
+
+        configuration.label
+            .textStyle(textStyle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(fg)
+            .padding(.horizontal, style.fullWidth ? 12 : (style.size == .compact ? 16 : 18))
+            .frame(maxWidth: style.fullWidth ? .infinity : nil, minHeight: min(height, theme.metrics.tapTarget * 1.25))
+            .frame(height: height)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(bg))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == LDButtonStyle {
+    static func ld(
+        _ kind: LDButtonStyle.Kind,
+        size: LDButtonStyle.Size = .regular,
+        shape: LDButtonStyle.Shape = .rounded,
+        fullWidth: Bool = true,
+        enabled: Bool = true
+    ) -> LDButtonStyle {
+        LDButtonStyle(kind: kind, size: size, shape: shape, fullWidth: fullWidth, enabled: enabled)
+    }
+}
+
+/// A round icon button, e.g. the back and menu buttons on a profile.
+struct IconButton: View {
+    let icon: Icon
+    let label: String
+    var size: CGFloat = 44
+    var iconSize: CGFloat = 20
+    var foreground: Color? = nil
+    var background: Color? = nil
+    var border: Color? = nil
+    var blur = false
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(icon)
+                .font(.system(size: iconSize, weight: .regular))
+                .foregroundStyle(foreground ?? theme.colors.fg)
+                .frame(width: size, height: size)
+                .background {
+                    if blur {
+                        Circle().fill(.ultraThinMaterial)
+                            .overlay(Circle().fill(theme.media.base.opacity(0.35)))
+                    } else if let background {
+                        Circle().fill(background)
+                    }
+                }
+                .overlay { if let border { Circle().strokeBorder(border, lineWidth: 1) } }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .frame(minWidth: theme.metrics.tapTarget, minHeight: theme.metrics.tapTarget)
+        .accessibilityLabel(label)
+    }
+}

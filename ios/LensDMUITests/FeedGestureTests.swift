@@ -1,0 +1,153 @@
+import XCTest
+
+/// Drives the real app in the simulator to check the feed's gestures and the
+/// main flows work, not just render. Runs on mock data.
+@MainActor
+final class FeedGestureTests: XCTestCase {
+    private func launch(_ screen: String = "feed") -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ldScreen", screen]
+        app.launch()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 5), "feed did not load")
+        return app
+    }
+
+    /// A point on the media, away from the caption and the action rail.
+    private func surface(_ app: XCUIApplication) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4))
+    }
+
+    func testSwipeUpAndDownChangesPost() {
+        let app = launch()
+        surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
+        XCTAssertTrue(app.buttons["@ruwan.lens"].waitForHittable(), "swipe up did not move to the next post")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.7)))
+        XCTAssertTrue(app.buttons["@amaya.cooks"].firstMatch.waitForHittable(), "swipe down did not go back")
+    }
+
+    func testTapPausesAndResumes() {
+        let app = launch()
+        surface(app).tap()
+        XCTAssertTrue(app.images["Paused"].waitForExistence(timeout: 2), "tap did not pause")
+        sleep(1)
+        surface(app).tap()
+        XCTAssertTrue(app.images["Paused"].waitForNonExistence(timeout: 2), "second tap did not resume")
+    }
+
+    func testDoubleTapLikes() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Like"].firstMatch.exists)
+        surface(app).doubleTap()
+        XCTAssertTrue(app.buttons["Reacted Love"].firstMatch.waitForExistence(timeout: 2), "double-tap did not like")
+        XCTAssertFalse(app.images["Paused"].exists, "double-tap should not pause")
+    }
+
+    func testHoldHeartOffersReactions() {
+        let app = launch()
+        app.buttons["Like"].firstMatch.press(forDuration: 0.8)
+        let wow = app.buttons["Wow"]
+        XCTAssertTrue(wow.waitForExistence(timeout: 2), "holding the heart did not open the picker")
+        wow.tap()
+        XCTAssertTrue(app.buttons["Reacted Wow"].firstMatch.waitForExistence(timeout: 2))
+    }
+
+    func testSwipeLeftOpensProfile() {
+        let app = launch()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.4)))
+        XCTAssertTrue(app.buttons["Back"].waitForHittable(), "swipe left did not open the profile")
+        XCTAssertTrue(app.staticTexts["Amaya Perera"].firstMatch.exists)
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].firstMatch.waitForHittable())
+    }
+
+    func testPhotoCarouselPagesSideways() {
+        let app = launch()
+        surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
+        XCTAssertTrue(app.staticTexts["1/5"].waitForExistence(timeout: 3))
+        surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.4)))
+        XCTAssertTrue(app.staticTexts["2/5"].waitForExistence(timeout: 2), "sideways swipe did not change photo")
+        XCTAssertFalse(app.buttons["Back"].isHittable, "a photo swipe should not open the profile")
+    }
+
+    func testMatchChipOpensReport() {
+        let app = launch()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["You & Amaya"].waitForExistence(timeout: 2))
+        app.buttons["Send interest"].tap()
+        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 2))
+    }
+
+    func testAddComment() {
+        let app = launch()
+        app.buttons["Comments"].firstMatch.tap()
+        let field = app.textFields["Add a comment…"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("Lovely recipe\n")
+        XCTAssertTrue(app.staticTexts["Lovely recipe"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["1,205 comments"].exists)
+    }
+
+    func testFollowThenFollowingTabShowsCreator() {
+        let app = launch()
+        app.buttons["Follow"].firstMatch.tap()
+        app.buttons["Following"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].firstMatch.waitForHittable(), "followed creator missing from Following")
+    }
+
+    func testTabsAndChat() {
+        let app = launch()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Let's DM"].waitForExistence(timeout: 2))
+        app.staticTexts["Amma"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "composer").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("On my way\n")
+        XCTAssertTrue(app.staticTexts["On my way"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Ok. Take an umbrella, it is raining here."].waitForExistence(timeout: 4),
+                      "no reply arrived")
+    }
+
+    func testOnboardingToFeed() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ldScreen", "welcome"]
+        app.launch()
+        app.buttons["Continue with phone number"].tap()
+        XCTAssertTrue(app.staticTexts["What do you like watching?"].waitForExistence(timeout: 2))
+        app.buttons["Dance"].tap()
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["Your horoscope"].waitForExistence(timeout: 2))
+        app.buttons["Skip for now"].tap()
+        XCTAssertTrue(app.staticTexts["Verify your identity"].waitForExistence(timeout: 2))
+        app.buttons["Skip for now · verify later"].tap()
+        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 2))
+        app.buttons["Find my matches"].tap()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 3))
+    }
+}
+
+extension XCTestCase {
+    func snap(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+}
+
+extension XCUIElement {
+    func waitForHittable(timeout: TimeInterval = 3) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if exists && isHittable { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return false
+    }
+}

@@ -1,0 +1,91 @@
+import Foundation
+
+// In-memory services backed by MockData. Delays imitate the network so the
+// loading and typing states can be seen.
+
+struct MockFeedService: FeedService {
+    func posts() async throws -> [Post] { MockData.posts }
+
+    func comments(for post: Post) async throws -> [Comment] {
+        var list: [Comment] = []
+        if let top = MockData.topComments[post.id] {
+            list.append(Comment(id: post.id + "t", author: top.name, text: top.text, time: "1h", likes: post.likeCount / 40))
+        }
+        list += MockData.commonComments.enumerated().map { i, c in
+            Comment(id: "\(post.id)c\(i)", author: c.name, text: c.text, time: c.time, likes: c.likes)
+        }
+        return list
+    }
+
+    func trendingSounds() async throws -> [(sound: Sound, uses: String)] {
+        [(MockData.sounds[0], "18.2K videos"), (MockData.sounds[1], "41K videos")]
+    }
+
+    func sounds() async throws -> [Sound] { MockData.sounds }
+
+    func trendingTags() async throws -> [String] { MockData.tags }
+}
+
+struct MockMatchService: MatchService {
+    func report(for handle: String, myChart: MyChart) async throws -> MatchReport? {
+        guard let entry = MockData.facts[handle] else { return nil }
+        let facts = entry.facts
+        let points = entry.porondam
+        // Prototype scoring: 70% porondam, 30% numerology. The real score
+        // will come from the backend's matching engines.
+        let numScore = [8, 7, 9, 6, 7, 5, 8, 6, 7][abs(myChart.lifePath - facts.lifePath)]
+        let porondamTotal = points.reduce(0, +)
+        let percent = Int((Double(porondamTotal) / 20 * 70 + Double(numScore) / 10 * 30).rounded())
+        let mine = myChart.lifePath, theirs = facts.lifePath
+        let ending = mine == theirs
+            ? "share the same outlook, so everyday decisions tend to come easily."
+            : numScore >= 8 ? "tend to balance each other well: one brings what the other is missing."
+            : numScore >= 6 ? "share enough common ground, with room to learn from each other."
+            : "see the world differently. It can work well with patience on both sides."
+        let text = "A \(Numerology.trait(mine).lowercased()) (\(mine)) and a \(Numerology.trait(theirs).lowercased()) (\(theirs)) " + ending
+
+        return MatchReport(
+            facts: facts,
+            percent: percent,
+            porondam: zip(MockData.porondamFactors, points).map { ($0, $1) },
+            porutham: zip(MockData.poruthamFactors, points).map { ($0, $1 > 0) },
+            myLifePath: mine,
+            theirLifePath: theirs,
+            numerologyScore: numScore,
+            numerologyText: text,
+            rajjuFails: points[8] == 0
+        )
+    }
+
+    func chart(for horoscope: Horoscope) async throws -> MyChart {
+        MyChart(star: MockData.myChart.star, rasi: MockData.myChart.rasi,
+                lifePath: Numerology.lifePath(horoscope.dateOfBirth))
+    }
+}
+
+struct MockInboxService: InboxService {
+    func activity() async throws -> [ActivityItem] { MockData.activity }
+    func conversations() async throws -> [Conversation] { MockData.conversations }
+
+    func send(_ text: String, in conversation: Conversation) async throws -> ChatMessage? {
+        try await Task.sleep(for: .seconds(1.6))
+        guard var reply = MockData.cannedReplies[conversation.id] else { return nil }
+        reply = ChatMessage(id: UUID().uuidString, fromMe: false, sender: reply.sender, text: reply.text)
+        return reply
+    }
+}
+
+struct MockAssistantService: AssistantService {
+    func reply(to text: String, history: [AssistantMessage]) async throws -> String {
+        try await Task.sleep(for: .seconds(1.5))
+        let answered = history.filter { !$0.mine }.count
+        return MockData.assistantReplies[answered % MockData.assistantReplies.count]
+    }
+}
+
+struct MockAccountService: AccountService {
+    func currentUser() async throws -> MyProfile { MockData.me }
+    func save(_ profile: MyProfile) async throws {}
+    func save(_ horoscope: Horoscope) async throws {}
+    func submit(_ verification: Verification) async throws -> Verification.Status { .pending }
+}
