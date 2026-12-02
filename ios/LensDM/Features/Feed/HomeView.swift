@@ -185,9 +185,16 @@ private struct HomeTopBar: View {
                     let on = feed.tab == tab
                     Button { withAnimation(.easeOut(duration: 0.2)) { feed.select(tab) } } label: {
                         VStack(spacing: 5) {
+                            // The bold width is reserved so tabs don't shift on selection.
                             Text(tab.label)
-                                .textStyle(theme.type.feedTab)
-                                .foregroundStyle(on ? fg : (onMedia ? theme.media.fgMuted : theme.colors.mut))
+                                .textStyle(theme.type.feedTabSelected)
+                                .hidden()
+                                .overlay {
+                                    Text(tab.label)
+                                        .textStyle(on ? theme.type.feedTabSelected : theme.type.feedTab)
+                                        .foregroundStyle(on ? fg : (onMedia ? theme.media.fgMuted : theme.colors.mut))
+                                        .fixedSize()
+                                }
                             Capsule().fill(on ? fg : .clear).frame(width: 22, height: 3)
                         }
                         .padding(.vertical, 6)

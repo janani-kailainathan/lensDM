@@ -113,6 +113,19 @@ final class FeedGestureTests: XCTestCase {
                       "no reply arrived")
     }
 
+    func testAssistantReplies() {
+        let app = launch()
+        app.buttons["LDM"].tap()
+        let field = app.textFields["Type or hold to talk"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("Who is my best match?\n")
+        XCTAssertTrue(app.staticTexts["Who is my best match?"].waitForExistence(timeout: 2))
+        let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nethmi is your strongest match'")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 4), "assistant did not reply")
+        snap(app, "assistant-reply")
+    }
+
     func testOnboardingToFeed() {
         continueAfterFailure = false
         let app = XCUIApplication()

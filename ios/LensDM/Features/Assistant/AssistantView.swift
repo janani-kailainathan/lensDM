@@ -64,7 +64,7 @@ struct AssistantView: View {
                                     }
                                 } else {
                                     VStack(alignment: .leading, spacing: 8) {
-                                        Text(message.text).textStyle(theme.type.reading).foregroundStyle(c.fg)
+                                        Text(message.text).textStyle(theme.type.bodyLarge).foregroundStyle(c.fg)
                                         HStack(spacing: 2) {
                                             action(.copy, "Copy") {
                                                 UIPasteboard.general.string = message.text

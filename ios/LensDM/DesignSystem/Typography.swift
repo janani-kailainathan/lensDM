@@ -14,8 +14,6 @@ enum FontFace {
         case serif
         /// Plus Jakarta Sans: headings, interface and body copy.
         case sans
-        /// Georgia (ships with iOS): the LDM assistant's replies.
-        case reading
         /// Menlo: labels on placeholder media only.
         case mono
     }
@@ -34,7 +32,6 @@ enum FontFace {
             case .semibold: "PlusJakartaSans-SemiBold"
             case .bold: "PlusJakartaSans-Bold"
             }
-        case .reading: weight == .regular ? "Georgia" : "Georgia-Bold"
         case .mono: "Menlo-Regular"
         }
     }
@@ -142,6 +139,12 @@ struct Typography: Sendable {
 
     /// Feed tabs over video (Following / For You / Discover).
     var feedTab = TextStyle(family: .sans, weight: .medium, size: 17, lineHeight: 1.2, relativeTo: .headline)
+    /// The selected feed tab, a step bolder.
+    var feedTabSelected = TextStyle(family: .sans, weight: .semibold, size: 17, lineHeight: 1.2, relativeTo: .headline)
+    /// Initials in avatars, sized to the circle (see `Avatar`).
+    func initials(size: CGFloat) -> TextStyle {
+        TextStyle(family: .sans, weight: .semibold, size: size, lineHeight: 1.0, relativeTo: .body)
+    }
     /// Profile stats ("214K Followers").
     var stat = TextStyle(family: .sans, weight: .semibold, size: 16, lineHeight: 1.3, relativeTo: .body)
     /// Overall match percentage.
@@ -152,8 +155,6 @@ struct Typography: Sendable {
     var bigNumber = TextStyle(family: .serif, weight: .semibold, size: 40, lineHeight: 1.0, relativeTo: .largeTitle)
     /// Chart facts (Nakath, Rashi, Life path values).
     var fact = TextStyle(family: .serif, weight: .semibold, size: 18, lineHeight: 1.2, relativeTo: .headline)
-    /// The LDM assistant's replies.
-    var reading = TextStyle(family: .reading, weight: .regular, size: 17, lineHeight: 1.6, relativeTo: .body)
     /// Labels on placeholder media.
     var mono = TextStyle(family: .mono, weight: .regular, size: 12, lineHeight: 1.3, tracking: 0.04, relativeTo: .caption)
 }

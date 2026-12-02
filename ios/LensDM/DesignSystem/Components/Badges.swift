@@ -11,7 +11,7 @@ struct Avatar: View {
 
     var body: some View {
         Text(initial)
-            .font(TextStyle(family: .serif, weight: .semibold, size: size * 0.4).font())
+            .font(theme.type.initials(size: size * 0.4).font())
             .foregroundStyle(Color.white)
             .frame(width: size, height: size)
             .background(Circle().fill(tint))
