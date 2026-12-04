@@ -40,8 +40,8 @@ enum Icon: String {
     case home = "house"
     case homeFill = "house.fill"
     case sparkles = "sparkles"
-    case forum = "bubble.left.and.bubble.right"
-    case forumFill = "bubble.left.and.bubble.right.fill"
+    case forum = "bubble.left"
+    case forumFill = "bubble.left.fill"
     case person = "person"
     case personFill = "person.fill"
 
@@ -107,6 +107,7 @@ enum Icon: String {
     case hourglass = "hourglass"
     case shieldWarning = "exclamationmark.shield"
     case settings = "gearshape"
+    case unfold = "chevron.up.chevron.down"
 }
 
 extension Image {

@@ -19,6 +19,8 @@ struct Metrics: Sendable {
     var radiusM: CGFloat = 12
     var radiusL: CGFloat = 16
     var radiusSheet: CGFloat = 20
+    /// Text fields and pill-card choices.
+    var radiusField: CGFloat = 14
 
     // Control heights
     var field: CGFloat = 46

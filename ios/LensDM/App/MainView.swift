@@ -91,7 +91,7 @@ struct TabBar: View {
         .frame(height: theme.metrics.tabBar)
         // Like iOS's own tab bar: labels stay compact at large text sizes.
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .background(c.bg.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(c.pop).frame(height: 1) }
+        .background(c.card.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(c.bd).frame(height: 1) }
     }
 }

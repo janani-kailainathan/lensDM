@@ -13,8 +13,10 @@ struct MyDetailsForm: View {
             verificationCard
             LabeledField(label: "Full name", text: $app.me.name)
             FieldLabel(label: "I am") {
-                SegmentedChoice(options: MyProfile.Gender.allCases.map { ($0, $0.rawValue) }, selection: $app.me.gender,
-                                accessibilityLabel: "Gender")
+                ChoiceCards(options: [
+                    .init(value: MyProfile.Gender.male, label: "Male", mark: .glyph("\u{2642}\u{FE0E}")),
+                    .init(value: MyProfile.Gender.female, label: "Female", mark: .glyph("\u{2640}\u{FE0E}")),
+                ], selection: $app.me.gender, accessibilityLabel: "I am")
             }
             HStack(alignment: .top, spacing: 10) {
                 FieldLabel(label: "Date of birth") {
@@ -25,28 +27,22 @@ struct MyDetailsForm: View {
                 LabeledField(label: "Height", text: $app.me.height)
             }
             FieldLabel(label: "Religion and community") {
-                FieldBox {
-                    Picker("Religion and community", selection: $app.me.community) {
-                        ForEach(MyProfile.communities, id: \.self) { Text($0).tag($0) }
-                    }
-                    .labelsHidden()
-                    .tint(theme.colors.fg)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                MenuField(selection: $app.me.community, options: MyProfile.communities,
+                          accessibilityLabel: "Religion and community")
             }
             FieldLabel(label: "Mother tongue") {
-                SegmentedChoice(options: MyProfile.Tongue.allCases.map { ($0, $0.rawValue) }, selection: $app.me.tongue,
-                                accessibilityLabel: "Mother tongue")
+                ChoiceCards(options: MyProfile.Tongue.allCases.map { .init(value: $0, label: $0.rawValue) },
+                            selection: $app.me.tongue, arrangement: .centered, accessibilityLabel: "Mother tongue")
             }
             LabeledField(label: "Education", text: $app.me.education)
             HStack(alignment: .top, spacing: 10) {
                 LabeledField(label: "Profession", text: $app.me.job)
                 LabeledField(label: "Lives in", text: $app.me.city)
             }
-            LabeledField(label: "About me", text: $app.me.bio, axis: .vertical)
+            LabeledField(label: "About me", text: $app.me.bio, axis: .vertical, minLines: 3)
             FieldLabel(label: "Looking for") {
-                SegmentedChoice(options: PartnerRole.allCases.map { ($0, $0.rawValue) }, selection: $app.me.seeking,
-                                accessibilityLabel: "Looking for")
+                ChoiceCards(options: PartnerRole.allCases.map { .init(value: $0, label: $0.rawValue, mark: .symbol(.favorite)) },
+                            selection: $app.me.seeking, accessibilityLabel: "Looking for")
             }
             Button("Save profile") {
                 Task {
@@ -54,8 +50,9 @@ struct MyDetailsForm: View {
                     app.showToast("Profile saved")
                 }
             }
-            .buttonStyle(.ld(.primary))
+            .buttonStyle(.ld(.primary, size: .large, shape: .card))
         }
+        .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
         .sheet(isPresented: $showVerify) {
             NavigationStack {
                 IDCheckStep(inSheet: true) { showVerify = false }
@@ -85,7 +82,8 @@ struct MyDetailsForm: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if status == .none {
                 Button("Verify now") { showVerify = true }
-                    .buttonStyle(.ld(.primary, size: .compact, fullWidth: false))
+                    .buttonStyle(.ld(.primary, size: .compact, shape: .capsule, fullWidth: false))
+                    .fixedSize()
             }
         }
         .padding(14)

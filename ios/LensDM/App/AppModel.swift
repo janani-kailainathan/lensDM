@@ -43,6 +43,14 @@ final class AppModel {
     var myPostCount = 2
     var lastPostIsNew = false
 
+    /// Profiles whose dark cover is under the status bar right now.
+    private var coversUnderStatusBar: Set<UUID> = []
+    /// True while a profile's dark cover sits under the status bar.
+    var coverUnderStatusBar: Bool { !coversUnderStatusBar.isEmpty }
+
+    func setCover(_ id: UUID, underStatusBar: Bool) {
+        if underStatusBar { coversUnderStatusBar.insert(id) } else { coversUnderStatusBar.remove(id) }
+    }
     /// Hides the tab bar while a full-screen chat is open.
     var tabBarHidden = false
     /// True while Activity or a creator's profile covers the home feed.

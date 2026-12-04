@@ -4,12 +4,14 @@ import XCTest
 /// main flows work, not just render. Runs on mock data.
 @MainActor
 final class FeedGestureTests: XCTestCase {
-    private func launch(_ screen: String = "feed") -> XCUIApplication {
+    private func launch(_ screen: String = "feed", waitForFeed: Bool = true) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-ldScreen", screen]
         app.launch()
-        XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 5), "feed did not load")
+        if waitForFeed {
+            XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 5), "feed did not load")
+        }
         return app
     }
 
@@ -155,6 +157,26 @@ final class FeedGestureTests: XCTestCase {
         let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'"))
         XCTAssertFalse(chip.allElementsBoundByIndex.contains { $0.isHittable },
                        "Ruwan (a groom) should have no chip for someone looking for a bride")
+    }
+
+    func testLookingForGroomMovesMatchChips() {
+        let app = launch("medetails", waitForFeed: false)
+        XCTAssertTrue(app.staticTexts["Not verified yet"].waitForExistence(timeout: 3))
+        snap(app, "form-top")
+        app.swipeUp()
+        snap(app, "form-middle")
+        app.swipeUp()
+        let groom = app.buttons["Groom"]
+        XCTAssertTrue(groom.waitForHittable(), "Looking for choices missing")
+        snap(app, "form-bottom")
+        groom.tap()
+        XCTAssertTrue(groom.isSelected, "Groom should be selected")
+        app.buttons["Home"].tap()
+        surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
+        XCTAssertTrue(app.buttons["@ruwan.lens"].waitForHittable())
+        let chips = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'"))
+        XCTAssertTrue(chips.allElementsBoundByIndex.contains { $0.isHittable },
+                      "Ruwan (a groom) should get a chip when looking for a groom")
     }
 
     func testOnboardingToFeed() {

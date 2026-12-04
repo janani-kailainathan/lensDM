@@ -20,7 +20,11 @@ struct LDButtonStyle: ButtonStyle {
     }
 
     enum Shape {
-        case rounded, capsule
+        /// 12pt corners: most buttons.
+        case rounded
+        /// 16pt corners: the main button at the end of a form.
+        case card
+        case capsule
     }
 
     var kind: Kind
@@ -57,7 +61,11 @@ private struct LDButtonBody: View {
         case .large: theme.metrics.buttonLarge
         case .hero: theme.metrics.buttonHero
         }
-        let radius: CGFloat = style.shape == .capsule ? height / 2 : theme.metrics.radiusM
+        let radius: CGFloat = switch style.shape {
+        case .capsule: height / 2
+        case .card: theme.metrics.radiusL
+        case .rounded: theme.metrics.radiusM
+        }
         let textStyle = style.size == .compact ? theme.type.label : theme.type.bodyMedium
 
         configuration.label

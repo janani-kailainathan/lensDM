@@ -18,6 +18,7 @@ struct ProfileView: View {
     @Environment(\.theme) private var theme
     @State private var tab: Tab = .videos
     @State private var scrolled = false
+    @State private var coverID = UUID()
 
     private var isMe: Bool { if case .me = subject { true } else { false } }
     private var creator: Creator? { if case let .creator(c) = subject { c } else { nil } }
@@ -29,8 +30,8 @@ struct ProfileView: View {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     cover(top: geo.safeAreaInsets.top + 50)
                     header
-                        .padding(.horizontal, 20)
-                        .padding(.top, -46)
+                        .padding(.horizontal, 16)
+                        .padding(.top, -48)
                         .padding(.bottom, 22)
                     Section {
                         tabContent
@@ -50,6 +51,9 @@ struct ProfileView: View {
         .onAppear {
             if let initialTab, let t = Tab(rawValue: initialTab) { tab = t }
         }
+        // White status bar text over the dark cover; normal once scrolled.
+        .onChange(of: scrolled, initial: true) { _, s in app.setCover(coverID, underStatusBar: !s) }
+        .onDisappear { app.setCover(coverID, underStatusBar: false) }
     }
 
     // MARK: Top bar
@@ -59,7 +63,7 @@ struct ProfileView: View {
         let name = creator?.name ?? app.me.name
         return HStack(spacing: 8) {
             if let onClose {
-                IconButton(icon: .back, label: "Back", size: 38, iconSize: 17, foreground: theme.media.fg, blur: true, action: onClose)
+                IconButton(icon: .back, label: "Back", size: 36, iconSize: 16, foreground: theme.media.fg, blur: true, action: onClose)
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -68,7 +72,7 @@ struct ProfileView: View {
                 .foregroundStyle(c.fg)
                 .frame(maxWidth: .infinity)
                 .opacity(scrolled ? 1 : 0)
-            IconButton(icon: isMe ? .menu : .moreHoriz, label: isMe ? "Settings" : "More", size: 38, iconSize: 17,
+            IconButton(icon: isMe ? .menu : .moreHoriz, label: isMe ? "Settings" : "More", size: 36, iconSize: 16,
                        foreground: theme.media.fg, blur: true) {
                 if isMe { onSettings?() } else if let creator { app.showToast("Block, report or share @\(creator.handle)") }
             }
@@ -86,23 +90,16 @@ struct ProfileView: View {
 
     private var tint: PlaceholderTint { creator?.tint ?? app.me.tint }
 
-    /// Cover photo, drawn from the very top of the screen behind the top bar.
+    /// Cover photo, drawn from the very top of the screen behind the top bar:
+    /// 128pt below the status bar, fading into the page.
     private func cover(top: CGFloat) -> some View {
-        Stripes(a: Color(hex: tint.a), b: Color(hex: tint.b), width: 14)
-            .frame(height: 184)
-            .overlay { PlaceholderLabel(text: "cover photo") }
-            .overlay(alignment: .top) {
-                // In light mode the status bar text is dark: soften the top
-                // of the cover so it stays readable over any photo.
-                if theme.scheme == .light {
-                    LinearGradient(colors: [theme.colors.bg.opacity(0.85), theme.colors.bg.opacity(0)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: top)
-                }
-            }
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [theme.colors.bg.opacity(0), theme.colors.bg], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 72)
+        LinearGradient(stops: [.init(color: Color(hex: tint.a), location: 0),
+                               .init(color: Color(hex: tint.a), location: 0.5),
+                               .init(color: theme.colors.bg, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: top + 78)
+            .overlay {
+                PlaceholderLabel(text: "cover photo", color: .white).padding(.top, top - 50)
             }
             .padding(.top, -top)
     }
@@ -112,7 +109,7 @@ struct ProfileView: View {
         let featured = creator?.isFeatured ?? false
         let verified = creator?.isVerified ?? (app.verification.status == .verified)
         return VStack(alignment: .leading, spacing: 14) {
-            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92)
+            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 80)
                 .padding(4).background(Circle().fill(c.bg))
                 .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2).padding(2) } }
 
@@ -122,7 +119,7 @@ struct ProfileView: View {
                     if verified { Image(.verified).font(.system(size: 19)).foregroundStyle(c.ok).accessibilityLabel("Verified") }
                 }
                 if !details.isEmpty {
-                    Text(details).textStyle(theme.type.body).foregroundStyle(c.fg)
+                    Text(details).textStyle(theme.type.body).foregroundStyle(c.mut)
                 }
                 FlowLayout(spacing: 8) {
                     Text("@\(creator?.handle ?? app.me.handle)")
@@ -161,10 +158,10 @@ struct ProfileView: View {
                          subtitle: "\(app.myChart.star) · \(app.myChart.rasi) · Life path \(app.myChart.lifePath)",
                          trailing: .edit) {
                         Image(.horoscope)
-                            .font(.system(size: 22))
+                            .font(.system(size: 19))
                             .foregroundStyle(c.gold)
-                            .frame(width: 48, height: 48)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.pop))
+                            .frame(width: 40, height: 40)
+                            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(c.goldContainer))
                     }
                 }
                 .buttonStyle(.plain)

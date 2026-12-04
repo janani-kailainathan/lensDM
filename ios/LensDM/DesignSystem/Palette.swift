@@ -24,6 +24,12 @@ struct Palette: Sendable {
     var pri: Color
     /// Text and icons on top of `pri`.
     var pfg: Color
+    /// Soft brand tint behind selected choices (pill cards).
+    var priContainer: Color
+    /// Text on `priContainer`.
+    var onPriContainer: Color
+    /// Soft gold tint behind horoscope icons.
+    var goldContainer: Color
     /// Success: verified badges, "Match".
     var ok: Color
     /// Background behind success messages.

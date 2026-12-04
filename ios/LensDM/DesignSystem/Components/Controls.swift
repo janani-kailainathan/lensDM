@@ -96,6 +96,8 @@ struct LabeledField: View {
     @Binding var text: String
     var placeholder = ""
     var axis: Axis = .horizontal
+    /// Lines a multi-line field shows before it grows.
+    var minLines = 2
     /// Label in the main text colour (onboarding) rather than muted.
     var strong = false
     @Environment(\.theme) private var theme
@@ -109,12 +111,12 @@ struct LabeledField: View {
             TextField(placeholder, text: $text, axis: axis)
                 .textStyle(theme.type.body)
                 .foregroundStyle(c.fg)
-                .lineLimit(axis == .vertical ? 2...5 : 1...1)
-                .padding(.horizontal, 12)
+                .lineLimit(axis == .vertical ? minLines...5 : 1...1)
+                .padding(.horizontal, 16)
                 .padding(.vertical, axis == .vertical ? 12 : 0)
                 .frame(minHeight: theme.metrics.field)
-                .background(RoundedRectangle(cornerRadius: theme.metrics.radiusM, style: .continuous).fill(c.card))
-                .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusM, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(c.card))
+                .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
         }
     }
 }
@@ -143,10 +145,10 @@ struct FieldBox<Content: View>: View {
 
     var body: some View {
         content
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: theme.metrics.field, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusM, style: .continuous).fill(theme.colors.card))
-            .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusM, style: .continuous).strokeBorder(theme.colors.bd, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(theme.colors.card))
+            .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).strokeBorder(theme.colors.bd, lineWidth: 1))
     }
 }
 
@@ -159,5 +161,126 @@ struct LDSwitch: View {
         Toggle("", isOn: $isOn)
             .labelsHidden()
             .tint(theme.colors.pri)
+    }
+}
+
+/// Pill-card choices: each option is a card; the selected one gets a soft
+/// brand tint, a brand border and a check. Used for "I am", "Mother
+/// tongue" and "Looking for".
+struct ChoiceCards<Value: Hashable>: View {
+    enum Mark {
+        case symbol(Icon)
+        /// A text glyph, for marks SF Symbols doesn't have (♂, ♀).
+        case glyph(String)
+    }
+
+    struct Option {
+        let value: Value
+        let label: String
+        var mark: Mark? = nil
+    }
+
+    enum Arrangement {
+        /// Mark and label on the left, check on the right (two columns).
+        case spread
+        /// Check and label centred (three or more columns).
+        case centered
+    }
+
+    let options: [Option]
+    @Binding var selection: Value
+    var arrangement: Arrangement = .spread
+    var accessibilityLabel = ""
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(options, id: \.value) { option in
+                card(option, on: option.value == selection)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .animation(.easeOut(duration: 0.16), value: selection)
+    }
+
+    private func card(_ option: Option, on: Bool) -> some View {
+        let c = theme.colors
+        let shape = RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous)
+        return Button {
+            guard !on else { return }
+            Haptics.tap()
+            selection = option.value
+        } label: {
+            Group {
+                switch arrangement {
+                case .spread:
+                    HStack(spacing: 8) {
+                        if let mark = option.mark { markView(mark, on: on) }
+                        Text(option.label).textStyle(theme.type.labelStrong)
+                        Spacer(minLength: 4)
+                        Image(.checkCircle).font(.system(size: 17)).foregroundStyle(c.pri).opacity(on ? 1 : 0)
+                    }
+                    .padding(.horizontal, 16)
+                case .centered:
+                    HStack(spacing: 5) {
+                        if on { Image(.checkCircle).font(.system(size: 15)).foregroundStyle(c.pri) }
+                        Text(option.label).textStyle(theme.type.labelStrong)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 8)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(on ? c.onPriContainer : c.mut)
+            .frame(maxWidth: .infinity, minHeight: theme.metrics.field)
+            .background(shape.fill(on ? c.priContainer : c.card))
+            .overlay(shape.strokeBorder(on ? c.pri : c.bd, lineWidth: 1))
+            .shadow(color: .black.opacity(on ? 0.06 : 0), radius: 2, y: 1)
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(option.label)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+
+    @ViewBuilder
+    private func markView(_ mark: Mark, on: Bool) -> some View {
+        let color = on ? theme.colors.pri : theme.colors.mut
+        switch mark {
+        case let .symbol(icon): Image(icon).font(.system(size: 16)).foregroundStyle(color)
+        case let .glyph(text): Text(text).font(.system(size: 17, weight: .semibold)).foregroundStyle(color)
+        }
+    }
+}
+
+/// A field that opens a menu of options, with ⇅ on the right.
+struct MenuField: View {
+    @Binding var selection: String
+    let options: [String]
+    var accessibilityLabel = ""
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let c = theme.colors
+        Menu {
+            Picker(accessibilityLabel, selection: $selection) {
+                ForEach(options, id: \.self) { Text($0).tag($0) }
+            }
+        } label: {
+            HStack {
+                Text(selection).textStyle(theme.type.body).foregroundStyle(c.fg)
+                Spacer()
+                Image(.unfold).font(.system(size: 14, weight: .medium)).foregroundStyle(c.mut)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: theme.metrics.field)
+            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(c.card))
+            .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(selection)
     }
 }
