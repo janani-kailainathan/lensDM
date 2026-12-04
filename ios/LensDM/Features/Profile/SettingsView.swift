@@ -64,7 +64,7 @@ struct SettingsView: View {
     }
 
     private func swatches(_ set: PaletteSet) -> some View {
-        let p = set.palette(for: themeStore.appearance.scheme)
+        let p = set.palette(for: themeStore.scheme)
         return HStack(spacing: -6) {
             ForEach(Array([p.pri, p.gold, p.bg, p.pop].enumerated()), id: \.offset) { _, color in
                 Circle().fill(color).frame(width: 22, height: 22)

@@ -13,6 +13,8 @@ protocol FeedService {
 }
 
 protocol MatchService {
+    /// Public facts about someone (age, city, job, community, chart).
+    func facts(for handle: String) async throws -> MatchFacts?
     /// Compatibility between the current user and `handle`, or nil if either
     /// side has no chart.
     func report(for handle: String, myChart: MyChart) async throws -> MatchReport?
@@ -25,6 +27,12 @@ protocol InboxService {
     func conversations() async throws -> [Conversation]
     /// Sends a message. The mock answers with a canned reply.
     func send(_ text: String, in conversation: Conversation) async throws -> ChatMessage?
+    /// Interests received and sent.
+    func interests() async throws -> [Interest]
+    func sendInterest(to creator: Creator, note: String) async throws -> Interest
+    func withdraw(_ interest: Interest) async throws
+    /// Accept or decline a received interest.
+    func respond(to interest: Interest, accept: Bool) async throws -> Interest
 }
 
 protocol AssistantService {

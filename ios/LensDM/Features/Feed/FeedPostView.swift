@@ -14,7 +14,6 @@ struct FeedPostView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicType
 
     private var feed: FeedModel { app.feed }
 
@@ -57,6 +56,7 @@ struct FeedPostView: View {
                     .onTapGesture { pickerOpen = false }
                     .accessibilityHidden(true)
                 ReactionPicker(selected: feed.reactions[post.id]) { reaction in
+                    Haptics.tap()
                     feed.pick(reaction, for: post)
                     pickerOpen = false
                 }
@@ -66,6 +66,7 @@ struct FeedPostView: View {
             }
         }
         .clipped()
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     // MARK: Media
@@ -111,57 +112,67 @@ struct FeedPostView: View {
     private var caption: some View {
         let m = theme.media
         let report = feed.report(for: post.creator)
+        let facts = feed.facts(for: post.creator)
         return VStack(alignment: .leading, spacing: 8) {
-            FlowLayout(spacing: 8) {
-                Button { onOpenProfile(post.creator) } label: {
+            Button { onOpenProfile(post.creator) } label: {
+                HStack(spacing: 5) {
                     Text("@\(post.creator.handle)")
-                        .lineLimit(1)
                         .textStyle(theme.type.h3)
-                        .foregroundStyle(m.fg)
-                        .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                }
-                .buttonStyle(.plain)
-                if post.creator.isVerified { VerifiedPill().padding(.top, 2) }
-                if post.creator.isFeatured { FeaturedPill().padding(.top, 2) }
-            }
-
-            if let report {
-                HStack(spacing: 8) {
-                    Button { onSheet(.match(post.creator)) } label: {
-                        HStack(spacing: 5) {
-                            Image(.favorite).font(.system(size: 13))
-                            Text("\(report.percent)% match")
-                                .textStyle(theme.type.labelStrong)
-                                .monospacedDigit()
-                        }
-                        .foregroundStyle(m.onAccent)
-                        .padding(.leading, 8).padding(.trailing, 10)
-                        .frame(height: 28)
-                        .background(Capsule().fill(m.accent))
-                        .shadow(color: .black.opacity(0.25), radius: 5, y: 2)
+                        .lineLimit(1)
+                    if post.creator.isVerified {
+                        Image(.verified)
+                            .font(.system(size: 15))
+                            .foregroundStyle(m.verified)
+                            .accessibilityLabel("Verified")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Compatibility \(report.percent) percent. See details")
-
-                    Text(report.facts.summary)
-                        .textStyle(theme.type.label)
-                        .foregroundStyle(m.fg)
-                        .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
-                        .allowsHitTesting(false)
                 }
-            }
-
-            Text("\(post.caption) \(Text(post.tags).font(theme.type.bodyStrong.font(dynamicType)))")
-                .textStyle(theme.type.body)
                 .foregroundStyle(m.fg)
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                .allowsHitTesting(false)
-
-            HStack(spacing: 6) {
-                Image(.musicNote).font(.system(size: 14))
-                Text(post.sound).textStyle(theme.type.label).lineLimit(1)
             }
-            .foregroundStyle(m.fg)
+            .buttonStyle(.plain)
+            .accessibilityLabel("@\(post.creator.handle)")
+            .accessibilityValue(post.creator.isVerified ? "Verified" : "")
+
+            if report != nil || facts != nil {
+                HStack(spacing: 8) {
+                    if let report {
+                        Button {
+                            Haptics.tap()
+                            onSheet(.match(post.creator))
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(.favorite).font(.system(size: 13))
+                                Text("\(report.percent)% match")
+                                    .textStyle(theme.type.labelStrong)
+                                    .monospacedDigit()
+                            }
+                            .foregroundStyle(m.onAccent)
+                            .padding(.leading, 8).padding(.trailing, 10)
+                            .frame(height: 28)
+                            .background(Capsule().fill(m.accent))
+                            .shadow(color: .black.opacity(0.25), radius: 5, y: 2)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Compatibility \(report.percent) percent. See details")
+                    }
+                    if let facts {
+                        Text(facts.summary)
+                            .textStyle(theme.type.label)
+                            .foregroundStyle(m.fg)
+                            .lineLimit(1)
+                            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
+            }
+
+            ExpandableCaption(caption: post.caption, tags: post.tags)
+
+            HStack(spacing: 5) {
+                Image(.musicNote).font(.system(size: 11))
+                Text(post.sound).textStyle(theme.type.caption).lineLimit(1)
+            }
+            .foregroundStyle(m.fgMuted)
             .allowsHitTesting(false)
         }
     }
@@ -237,8 +248,8 @@ struct FeedPostView: View {
                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
         }
         .contentShape(Rectangle())
-        .onTapGesture { feed.toggleLove(post) }
-        .onLongPressGesture(minimumDuration: 0.42) { pickerOpen = true }
+        .onTapGesture { Haptics.tap(); feed.toggleLove(post) }
+        .onLongPressGesture(minimumDuration: 0.42) { Haptics.pop(); pickerOpen = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reaction == nil ? "Like" : "Reacted \(reaction!.label)")
         .accessibilityValue(Format.compact(feed.likeCount(post)))
@@ -337,5 +348,49 @@ struct ReactionPicker: View {
         .overlay(Capsule().strokeBorder(m.panelBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.45), radius: 15, y: 12)
         .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
+    }
+}
+
+/// A caption cut to two lines, with "more" to read the rest.
+private struct ExpandableCaption: View {
+    let caption: String
+    let tags: String
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    @State private var expanded = false
+    @State private var fullHeight: CGFloat = 0
+    @State private var shortHeight: CGFloat = 0
+
+    private var text: Text {
+        Text("\(caption) \(Text(tags).font(theme.type.bodyStrong.font(dynamicType)))")
+    }
+
+    var body: some View {
+        let m = theme.media
+        let truncated = fullHeight > shortHeight + 1
+        VStack(alignment: .leading, spacing: 2) {
+            text
+                .textStyle(theme.type.body)
+                .lineLimit(expanded ? nil : 2)
+                .foregroundStyle(m.fg)
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !expanded { shortHeight = $0 } }
+                .background {
+                    // Measures the caption at full length to know whether it was cut.
+                    text.textStyle(theme.type.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .hidden()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                }
+            if truncated || expanded {
+                Button(expanded ? "less" : "more") {
+                    withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() }
+                }
+                .textStyle(theme.type.labelStrong)
+                .foregroundStyle(m.fg)
+                .buttonStyle(.plain)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

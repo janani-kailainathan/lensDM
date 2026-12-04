@@ -56,6 +56,7 @@ struct OnboardingFlow: View {
             }
         }
         .frame(height: 44)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 }
 
@@ -83,6 +84,7 @@ private struct WelcomeStep: View {
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 226)
+                .dynamicTypeSize(...DynamicTypeSize.large)
 
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Meet your match, then meet the family.")
@@ -193,18 +195,23 @@ private struct InterestsStep: View {
         let c = theme.colors
         let ready = app.interests.count >= 3
         VStack(alignment: .leading, spacing: 10) {
-            Text("What do you like watching?").textStyle(theme.type.h1).foregroundStyle(c.fg)
-            Text("Pick at least three. You can change these later.").textStyle(theme.type.body).foregroundStyle(c.mut)
-            FlowLayout(spacing: 10) {
-                ForEach(MockData.interests, id: \.self) { interest in
-                    let on = app.interests.contains(interest)
-                    Chip(label: interest, isOn: on, showsCheck: true) {
-                        if on { app.interests.remove(interest) } else { app.interests.insert(interest) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("What do you like watching?").textStyle(theme.type.h1).foregroundStyle(c.fg)
+                    Text("Pick at least three. You can change these later.").textStyle(theme.type.body).foregroundStyle(c.mut)
+                    FlowLayout(spacing: 10) {
+                        ForEach(MockData.interests, id: \.self) { interest in
+                            let on = app.interests.contains(interest)
+                            Chip(label: interest, isOn: on, showsCheck: true) {
+                                if on { app.interests.remove(interest) } else { app.interests.insert(interest) }
+                            }
+                        }
                     }
+                    .padding(.top, 16)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.top, 16)
-            Spacer()
+            .scrollBounceBehavior(.basedOnSize)
             Button(ready ? "Continue" : "Pick \(3 - app.interests.count) more") {
                 guard ready else { return }
                 withAnimation(.smooth(duration: 0.3)) { app.onboardingStep = 2 }
@@ -368,6 +375,8 @@ private struct LanguageStep: View {
     var body: some View {
         let c = theme.colors
         VStack(alignment: .leading, spacing: 10) {
+          ScrollView {
+           VStack(alignment: .leading, spacing: 10) {
             Text("Choose your language").textStyle(theme.type.h1).foregroundStyle(c.fg)
             Text("Captions, menus and suggestions will follow this.").textStyle(theme.type.body).foregroundStyle(c.mut)
             VStack(spacing: 10) {
@@ -396,7 +405,10 @@ private struct LanguageStep: View {
                 }
             }
             .padding(.top, 16)
-            Spacer()
+           }
+           .frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .scrollBounceBehavior(.basedOnSize)
             Button("Find my matches") { app.finishOnboarding() }
                 .buttonStyle(.ld(.primary, size: .large))
         }

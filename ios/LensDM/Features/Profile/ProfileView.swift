@@ -91,6 +91,15 @@ struct ProfileView: View {
         Stripes(a: Color(hex: tint.a), b: Color(hex: tint.b), width: 14)
             .frame(height: 184)
             .overlay { PlaceholderLabel(text: "cover photo") }
+            .overlay(alignment: .top) {
+                // In light mode the status bar text is dark: soften the top
+                // of the cover so it stays readable over any photo.
+                if theme.scheme == .light {
+                    LinearGradient(colors: [theme.colors.bg.opacity(0.85), theme.colors.bg.opacity(0)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: top)
+                }
+            }
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [theme.colors.bg.opacity(0), theme.colors.bg], startPoint: .top, endPoint: .bottom)
                     .frame(height: 72)
@@ -102,46 +111,23 @@ struct ProfileView: View {
         let c = theme.colors
         let featured = creator?.isFeatured ?? false
         let verified = creator?.isVerified ?? (app.verification.status == .verified)
-        let following = creator.map(app.isFollowing) ?? false
         return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .bottom, spacing: 12) {
-                Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92)
-                    .padding(4).background(Circle().fill(c.bg))
-                    .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2) } }
-                Spacer()
-                HStack(spacing: 8) {
-                    Button {
-                        if let creator { app.toggleFollow(creator) } else { tab = .details }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(isMe ? .edit : (following ? .check : .personAdd)).font(.system(size: 15))
-                            Text(isMe ? "Edit profile" : (following ? "Following" : "Follow"))
-                        }
-                    }
-                    .buttonStyle(.ld(isMe || following ? .secondary : .primary, size: .compact, shape: .capsule, fullWidth: false))
-
-                    IconButton(icon: isMe ? .iosShare : .mail, label: isMe ? "Share profile" : "Message", size: 40,
-                               iconSize: 17, background: c.card, border: c.bd) {
-                        if let creator {
-                            app.showToast("Opening chat with \(creator.firstName)")
-                        } else {
-                            UIPasteboard.general.string = "https://lensdm.com/@\(app.me.handle)"
-                            app.showToast("Copied lensdm.com/@\(app.me.handle)")
-                        }
-                    }
-                }
-                .padding(.bottom, 4)
-            }
+            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92)
+                .padding(4).background(Circle().fill(c.bg))
+                .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2).padding(2) } }
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(creator?.name ?? app.me.name).textStyle(theme.type.name).foregroundStyle(c.fg)
                     if verified { Image(.verified).font(.system(size: 19)).foregroundStyle(c.ok).accessibilityLabel("Verified") }
                 }
-                HStack(spacing: 8) {
+                if !details.isEmpty {
+                    Text(details).textStyle(theme.type.body).foregroundStyle(c.fg)
+                }
+                FlowLayout(spacing: 8) {
                     Text("@\(creator?.handle ?? app.me.handle)")
                     if featured {
-                        Circle().fill(c.mut).frame(width: 3, height: 3)
+                        Text("·")
                         HStack(spacing: 4) {
                             Image(.star).font(.system(size: 13)).foregroundStyle(c.gold)
                             Text("Featured creator")
@@ -152,10 +138,9 @@ struct ProfileView: View {
                 .foregroundStyle(c.mut)
             }
 
-            if !details.isEmpty {
-                Text(details).textStyle(theme.type.body).foregroundStyle(c.fg)
-            }
             Text(creator?.bio ?? app.me.bio).textStyle(theme.type.bodyLarge).foregroundStyle(c.fg)
+
+            actions
 
             if let creator, let report = app.feed.report(for: creator) {
                 Button { onMatch?(creator) } label: {
@@ -164,6 +149,7 @@ struct ProfileView: View {
                          trailing: .chevronRight) {
                         MatchRing(fraction: Double(report.percent) / 100, size: 58, thickness: 5, hole: c.card) {
                             Text("\(report.percent)%").textStyle(theme.type.labelStrong).monospacedDigit().foregroundStyle(c.fg)
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                         }
                     }
                 }
@@ -192,9 +178,92 @@ struct ProfileView: View {
         }
     }
 
+    // MARK: Actions
+
+    /// The row of buttons under the bio. For someone who fits the user's
+    /// preference, the interest is the main action and Follow is secondary.
+    @ViewBuilder
+    private var actions: some View {
+        let c = theme.colors
+        if let creator {
+            let following = app.isFollowing(creator)
+            HStack(spacing: 8) {
+                if app.fitsPreference(creator) {
+                    interestButton(creator)
+                    Button { app.toggleFollow(creator) } label: {
+                        Text(following ? "Following" : "Follow")
+                    }
+                    .buttonStyle(.ld(.secondary, size: .compact, shape: .capsule, fullWidth: false))
+                } else {
+                    Button { app.toggleFollow(creator) } label: {
+                        HStack(spacing: 6) {
+                            Image(following ? .check : .personAdd).font(.system(size: 15))
+                            Text(following ? "Following" : "Follow")
+                        }
+                    }
+                    .buttonStyle(.ld(following ? .secondary : .primary, size: .compact, shape: .capsule))
+                    IconButton(icon: .mail, label: "Message", size: 40, iconSize: 17, background: c.card, border: c.bd) {
+                        app.showToast("Opening chat with \(creator.firstName)")
+                    }
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                Button { tab = .details } label: {
+                    HStack(spacing: 6) {
+                        Image(.edit).font(.system(size: 15))
+                        Text("Edit profile")
+                    }
+                }
+                .buttonStyle(.ld(.secondary, size: .compact, shape: .capsule))
+                Button {
+                    UIPasteboard.general.string = "https://lensdm.com/@\(app.me.handle)"
+                    app.showToast("Copied lensdm.com/@\(app.me.handle)")
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(.iosShare).font(.system(size: 15))
+                        Text("Share profile")
+                    }
+                }
+                .buttonStyle(.ld(.secondary, size: .compact, shape: .capsule))
+            }
+        }
+    }
+
+    /// Send interest → Interest sent; Accept for one received; Message once accepted.
+    @ViewBuilder
+    private func interestButton(_ creator: Creator) -> some View {
+        let interest = app.inbox.interest(with: creator)
+        switch (interest?.direction, interest?.status) {
+        case (_, .accepted?):
+            Button { app.openChat(with: creator) } label: {
+                HStack(spacing: 6) { Image(.send).font(.system(size: 15)); Text("Message") }
+            }
+            .buttonStyle(.ld(.primary, size: .compact, shape: .capsule))
+        case (.received?, .pending?):
+            Button {
+                if let interest { Task { _ = await app.accept(interest) } }
+            } label: {
+                HStack(spacing: 6) { Image(.favorite).font(.system(size: 15)); Text("Accept interest") }
+            }
+            .buttonStyle(.ld(.primary, size: .compact, shape: .capsule))
+        case (.sent?, .pending?):
+            Button { app.toggleInterest(creator) } label: {
+                HStack(spacing: 6) { Image(.check).font(.system(size: 15)); Text("Interest sent") }
+            }
+            .buttonStyle(.ld(.secondary, size: .compact, shape: .capsule))
+            .accessibilityHint("Tap to withdraw")
+        default:
+            Button { app.toggleInterest(creator) } label: {
+                HStack(spacing: 6) { Image(.favorite).font(.system(size: 15)); Text("Send interest") }
+            }
+            .buttonStyle(.ld(.primary, size: .compact, shape: .capsule))
+        }
+    }
+
     private var details: String {
         if let creator {
-            guard let f = app.feed.report(for: creator)?.facts else { return "" }
+            guard let f = app.feed.facts(for: creator) else { return "" }
             return "\(f.summary) · \(f.community)"
         }
         return "\(app.me.community) · \(app.me.city) · \(app.me.job)"
@@ -335,6 +404,10 @@ struct MeView: View {
                 TypeSpecimenView().themed(themeStore.theme)
             }
             .onAppear {
+                if let t = app.pendingMeTab {
+                    app.pendingMeTab = nil
+                    initialTab = t
+                }
                 switch app.debugJump {
                 case .medetails: initialTab = "details"
                 case .mehoroscope: initialTab = "horoscope"

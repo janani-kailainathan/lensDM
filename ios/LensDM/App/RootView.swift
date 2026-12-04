@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -18,8 +19,23 @@ struct RootView: View {
             }
         }
         .toastHost()
+        // Text grows with the user's setting up to the second accessibility
+        // size; compact chrome sets lower ceilings of its own.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .overlay {
+            if let celebration = app.celebration {
+                CelebrationView(name: celebration.name) {
+                    withAnimation(.easeOut(duration: 0.25)) { app.celebration = nil }
+                }
+                .themed(themeStore.theme)
+                .transition(.opacity)
+            }
+        }
         .preferredColorScheme(statusBarScheme)
         .task { await app.load() }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { themeStore.systemScheme = ThemeStore.currentSystemScheme() }
+        }
     }
 
     /// The feed and camera are always dark, so the status bar stays light
@@ -27,7 +43,7 @@ struct RootView: View {
     private var statusBarScheme: ColorScheme {
         if app.phase == .onboarding { return .light }
         if app.mediaOnScreen { return .dark }
-        return themeStore.appearance.scheme
+        return themeStore.scheme
     }
 }
 

@@ -10,6 +10,27 @@ struct DiscoverView: View {
     @State private var query = ""
     @State private var tags: [String] = []
     @State private var sounds: [(sound: Sound, uses: String)] = []
+    @State private var age: AgeRange = .any
+    @State private var city = Self.any
+    @State private var community = Self.any
+
+    private static let any = "Any"
+
+    enum AgeRange: String, CaseIterable, Identifiable {
+        case any = "Any", early = "18–24", mid = "25–29", late = "30–34", over = "35+"
+        var id: String { rawValue }
+        func contains(_ n: Int) -> Bool {
+            switch self {
+            case .any: true
+            case .early: (18...24).contains(n)
+            case .mid: (25...29).contains(n)
+            case .late: (30...34).contains(n)
+            case .over: n >= 35
+            }
+        }
+    }
+
+    private var filtering: Bool { age != .any || city != Self.any || community != Self.any }
 
     var body: some View {
         let c = theme.colors
@@ -38,6 +59,8 @@ struct DiscoverView: View {
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.pop))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
 
+                filterBar
+
                 FlowLayout(spacing: 8) {
                     ForEach(tags, id: \.self) { tag in
                         Chip(label: tag, isOn: q == tag, height: 36) { query = q == tag ? "" : tag }
@@ -61,14 +84,20 @@ struct DiscoverView: View {
                                 Spacer()
                                 Button("Use") { app.startCreate(.normal, source: nil) }
                                     .buttonStyle(.ld(.secondary, size: .compact, fullWidth: false))
+                                    .fixedSize()
                             }
                         }
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(q.isEmpty ? "Popular this week" : "Results").textStyle(theme.type.h2).foregroundStyle(c.fg)
-                    if !q.isEmpty && results.isEmpty {
+                    Text(filtering ? "Matches for you" : (q.isEmpty ? "Popular this week" : "Results"))
+                        .textStyle(theme.type.h2).foregroundStyle(c.fg)
+                    if filtering && results.isEmpty {
+                        EmptyState(icon: .search, title: "No matches",
+                                   message: "Nobody fits all of these filters yet. Try a wider age range or another city.",
+                                   action: ("Clear filters", { age = .any; city = Self.any; community = Self.any }))
+                    } else if !q.isEmpty && results.isEmpty {
                         Text("No videos match “\(query)”. Try a creator name or a hashtag.")
                             .textStyle(theme.type.body).foregroundStyle(c.mut)
                     }
@@ -105,8 +134,33 @@ struct DiscoverView: View {
         }
     }
 
+    /// Age, city and community filters for finding matches.
+    private var filterBar: some View {
+        let cities = Set(app.feed.facts.values.map(\.city)).sorted()
+        return ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                FilterMenu(title: "Age", value: age.rawValue, isOn: age != .any,
+                           options: AgeRange.allCases.map(\.rawValue)) { age = AgeRange(rawValue: $0) ?? .any }
+                FilterMenu(title: "City", value: city, isOn: city != Self.any,
+                           options: [Self.any] + cities) { city = $0 }
+                FilterMenu(title: "Community", value: community, isOn: community != Self.any,
+                           options: [Self.any] + MyProfile.communities) { community = $0 }
+            }
+        }
+        .scrollIndicators(.hidden)
+    }
+
     private func filtered(_ q: String) -> [Post] {
-        let posts = app.feed.posts
+        let feed = app.feed
+        if filtering {
+            return feed.posts.filter { post in
+                guard app.fitsPreference(post.creator), let f = feed.facts(for: post.creator) else { return false }
+                return age.contains(f.age)
+                    && (city == Self.any || f.city == city)
+                    && (community == Self.any || f.community == community)
+            }
+        }
+        let posts = feed.posts
         guard !q.isEmpty else { return posts + posts.prefix(4) }
         let needle = q.hasPrefix("#") ? String(q.dropFirst()) : q
         return posts.filter {
@@ -154,5 +208,41 @@ struct FlowLayout: Layout {
         }
         if !row.items.isEmpty { rows.append(row) }
         return rows
+    }
+}
+
+/// A filter chip that opens a menu of options.
+private struct FilterMenu: View {
+    let title: String
+    let value: String
+    let isOn: Bool
+    let options: [String]
+    let select: (String) -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let c = theme.colors
+        Menu {
+            ForEach(options, id: \.self) { option in
+                Button {
+                    Haptics.tap()
+                    select(option)
+                } label: {
+                    if option == value { Label(option, systemImage: Icon.check.rawValue) } else { Text(option) }
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(isOn ? "\(title): \(value)" : title)
+                Image(.expandMore).font(.system(size: 11, weight: .semibold))
+            }
+            .textStyle(theme.type.label)
+            .foregroundStyle(isOn ? c.pfg : c.fg)
+            .padding(.horizontal, 13)
+            .frame(height: 36)
+            .background(Capsule().fill(isOn ? c.pri : c.card))
+            .overlay(Capsule().strokeBorder(isOn ? c.pri : c.bd, lineWidth: 1))
+        }
+        .accessibilityLabel("\(title) filter, \(value)")
     }
 }

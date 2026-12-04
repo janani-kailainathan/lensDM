@@ -42,7 +42,10 @@ struct FeedPager: View {
             ZStack(alignment: .topLeading) {
                 theme.media.base
 
-                if posts.isEmpty {
+                if posts.isEmpty && feed.isLoading {
+                    FeedSkeleton()
+                        .frame(width: size.width, height: size.height)
+                } else if posts.isEmpty {
                     EmptyFollowing { feed.select(.forYou) }
                         .frame(width: size.width, height: size.height)
                 } else {
@@ -233,6 +236,7 @@ struct FeedPager: View {
     }
 
     private func addBurst(at point: CGPoint) {
+        Haptics.pop()
         let burst = Burst(point: point, rotation: Double.random(in: -15...15))
         bursts.append(burst)
         Task {

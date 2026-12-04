@@ -102,7 +102,8 @@ final class FeedGestureTests: XCTestCase {
     func testTabsAndChat() {
         let app = launch()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Let's DM"].waitForExistence(timeout: 2))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Messages'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Amma"].waitForExistence(timeout: 3))
         app.staticTexts["Amma"].tap()
         let field = app.descendants(matching: .any).matching(identifier: "composer").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 2))
@@ -115,7 +116,7 @@ final class FeedGestureTests: XCTestCase {
 
     func testAssistantReplies() {
         let app = launch()
-        app.buttons["LDM"].tap()
+        app.buttons["Ask"].tap()
         let field = app.textFields["Type or hold to talk"]
         XCTAssertTrue(field.waitForExistence(timeout: 2))
         field.tap()
@@ -124,6 +125,36 @@ final class FeedGestureTests: XCTestCase {
         let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nethmi is your strongest match'")).firstMatch
         XCTAssertTrue(reply.waitForExistence(timeout: 4), "assistant did not reply")
         snap(app, "assistant-reply")
+    }
+
+    func testAcceptInterestOpensChat() {
+        let app = launch()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Waiting for you"].waitForExistence(timeout: 3), "Interests should open first")
+        app.buttons["Accept"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Interest accepted"].waitForExistence(timeout: 2), "no celebration")
+        snap(app, "celebration")
+        XCTAssertTrue(app.staticTexts["Say hello"].waitForExistence(timeout: 5), "accepting should open the chat")
+        snap(app, "new-chat")
+    }
+
+    func testProfileSendInterest() {
+        let app = launch("profile")
+        let send = app.buttons["Send interest"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 3))
+        send.tap()
+        XCTAssertTrue(app.buttons["Interest sent"].firstMatch.waitForExistence(timeout: 2))
+    }
+
+    func testOnlyPreferredPeopleGetMatchChips() {
+        let app = launch()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'")).firstMatch.exists,
+                      "Amaya (a bride) should have a chip")
+        surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
+        XCTAssertTrue(app.buttons["@ruwan.lens"].waitForHittable())
+        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'"))
+        XCTAssertFalse(chip.allElementsBoundByIndex.contains { $0.isHittable },
+                       "Ruwan (a groom) should have no chip for someone looking for a bride")
     }
 
     func testOnboardingToFeed() {

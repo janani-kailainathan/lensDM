@@ -62,12 +62,13 @@ private struct LDButtonBody: View {
 
         configuration.label
             .textStyle(textStyle)
-            .lineLimit(1)
+            .lineLimit(1...2)
+            .multilineTextAlignment(.center)
             .minimumScaleFactor(0.8)
             .foregroundStyle(fg)
             .padding(.horizontal, style.fullWidth ? 12 : (style.size == .compact ? 16 : 18))
-            .frame(maxWidth: style.fullWidth ? .infinity : nil, minHeight: min(height, theme.metrics.tapTarget * 1.25))
-            .frame(height: height)
+            .padding(.vertical, 8)
+            .frame(maxWidth: style.fullWidth ? .infinity : nil, minHeight: height)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(bg))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))

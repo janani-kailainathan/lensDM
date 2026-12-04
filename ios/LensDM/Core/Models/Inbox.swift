@@ -1,7 +1,7 @@
 import Foundation
 
 struct ActivityItem: Identifiable, Hashable, Sendable {
-    enum Kind: Sendable { case interest, follow, like, comment, remix }
+    enum Kind: Sendable { case follow, like, comment, remix }
     let id: String
     let name: String
     let text: String
@@ -10,7 +10,7 @@ struct ActivityItem: Identifiable, Hashable, Sendable {
 
     var initial: String { String(name.prefix(1)) }
     /// Follows and interests get a button; the rest show the post thumbnail.
-    var hasAction: Bool { kind == .follow || kind == .interest }
+    var hasAction: Bool { kind == .follow }
 }
 
 struct ChatMessage: Identifiable, Hashable, Sendable {
@@ -43,4 +43,18 @@ struct AssistantMessage: Identifiable, Hashable, Sendable {
     let id: String
     let mine: Bool
     let text: String
+}
+
+/// A marriage interest: sent → accepted → chat unlocked.
+struct Interest: Identifiable, Hashable, Sendable {
+    enum Direction: Sendable { case received, sent }
+    enum Status: Sendable { case pending, accepted, declined }
+
+    let id: String
+    let person: Creator
+    let direction: Direction
+    var status: Status
+    /// Short compatibility note, e.g. "19/20 porondam".
+    let note: String
+    let time: String
 }

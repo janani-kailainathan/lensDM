@@ -1,15 +1,12 @@
 import SwiftUI
 
-/// Follows, likes, comments, remixes and interests.
+/// Activity opened from the bell on Home: the same list as Inbox › Activity.
 struct ActivityView: View {
-    @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicType
 
     var body: some View {
         let c = theme.colors
-        let inbox = app.inbox
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 IconButton(icon: .back, label: "Back") { dismiss() }
@@ -19,7 +16,29 @@ struct ActivityView: View {
             .padding(.horizontal, 8)
             .frame(height: 50)
 
-            ScrollView {
+            ScrollView { ActivityList() }
+        }
+        .background(c.bg.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+/// Follows, likes, comments and remixes. Interests have their own section.
+struct ActivityList: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicType
+
+    var body: some View {
+        let c = theme.colors
+        let inbox = app.inbox
+        Group {
+            if inbox.isLoading {
+                SkeletonRows()
+            } else if inbox.activity.isEmpty {
+                EmptyState(icon: .notifications, title: "Nothing yet",
+                           message: "Likes, comments and new followers will show up here.")
+            } else {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(inbox.activity.enumerated()), id: \.element.id) { i, item in
                         HStack(spacing: 12) {
@@ -30,7 +49,8 @@ struct ActivityView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if item.hasAction {
                                 let done = inbox.accepted.contains(item.id)
-                                Button(item.kind == .interest ? (done ? "Accepted" : "Accept") : (done ? "Friends" : "Follow back")) {
+                                Button(done ? "Friends" : "Follow back") {
+                                    Haptics.tap()
                                     if done { inbox.accepted.remove(item.id) } else { inbox.accepted.insert(item.id) }
                                 }
                                 .buttonStyle(.ld(done ? .secondary : .primary, size: .compact, fullWidth: false))
@@ -46,7 +66,6 @@ struct ActivityView: View {
                 }
             }
         }
-        .background(c.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .onAppear { inbox.activitySeen = true }
     }
 }

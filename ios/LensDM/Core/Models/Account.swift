@@ -3,7 +3,6 @@ import Foundation
 /// The signed-in user's biodata (Me › Profile).
 struct MyProfile: Hashable, Sendable {
     enum Gender: String, CaseIterable, Sendable { case male = "Male", female = "Female" }
-    enum Seeking: String, CaseIterable, Sendable { case bride = "Bride", groom = "Groom" }
     enum Tongue: String, CaseIterable, Sendable { case sinhala = "Sinhala", tamil = "Tamil", english = "English" }
 
     static let communities = [
@@ -21,7 +20,8 @@ struct MyProfile: Hashable, Sendable {
     var job: String
     var city: String
     var bio: String
-    var seeking: Seeking
+    /// Who they want to meet. Match chips and scores follow this.
+    var seeking: PartnerRole
     var followers: Int
     var following: Int
     var totalLikes: Int

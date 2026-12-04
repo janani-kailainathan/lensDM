@@ -45,7 +45,7 @@ struct MyDetailsForm: View {
             }
             LabeledField(label: "About me", text: $app.me.bio, axis: .vertical)
             FieldLabel(label: "Looking for") {
-                SegmentedChoice(options: MyProfile.Seeking.allCases.map { ($0, $0.rawValue) }, selection: $app.me.seeking,
+                SegmentedChoice(options: PartnerRole.allCases.map { ($0, $0.rawValue) }, selection: $app.me.seeking,
                                 accessibilityLabel: "Looking for")
             }
             Button("Save profile") {

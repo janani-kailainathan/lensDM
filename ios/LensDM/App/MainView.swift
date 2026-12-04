@@ -44,7 +44,7 @@ struct TabBar: View {
 
     private let items: [Item] = [
         Item(tab: .home, icon: .home, selectedIcon: .homeFill, label: "Home"),
-        Item(tab: .ask, icon: .sparkles, selectedIcon: .sparkles, label: "LDM"),
+        Item(tab: .ask, icon: .sparkles, selectedIcon: .sparkles, label: "Ask"),
         Item(tab: .create, icon: .add, selectedIcon: .add, label: "Create"),
         Item(tab: .inbox, icon: .forum, selectedIcon: .forumFill, label: "Inbox"),
         Item(tab: .me, icon: .person, selectedIcon: .personFill, label: "Me"),
@@ -69,8 +69,8 @@ struct TabBar: View {
                                 .font(.system(size: 22))
                                 .frame(height: 28)
                                 .overlay(alignment: .topTrailing) {
-                                    if item.tab == .inbox, app.inbox.unreadCount > 0 {
-                                        CountBadge(text: "\(app.inbox.unreadCount)")
+                                    if item.tab == .inbox, app.inbox.badgeCount > 0 {
+                                        CountBadge(text: "\(app.inbox.badgeCount)")
                                             .offset(x: 12, y: -3)
                                     }
                                 }
@@ -81,14 +81,16 @@ struct TabBar: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(item.tab == .inbox && app.inbox.unreadCount > 0
-                    ? "\(item.label), \(app.inbox.unreadCount) unread" : item.label)
+                .accessibilityLabel(item.tab == .inbox && app.inbox.badgeCount > 0
+                    ? "\(item.label), \(app.inbox.badgeCount) new" : item.label)
                 .accessibilityAddTraits(selected ? [.isSelected] : [])
             }
         }
         .padding(.horizontal, 6)
         .padding(.top, 6)
         .frame(height: theme.metrics.tabBar)
+        // Like iOS's own tab bar: labels stay compact at large text sizes.
+        .dynamicTypeSize(...DynamicTypeSize.large)
         .background(c.bg.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(c.pop).frame(height: 1) }
     }

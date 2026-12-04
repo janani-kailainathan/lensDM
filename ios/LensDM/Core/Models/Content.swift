@@ -13,7 +13,13 @@ enum MediaSource: Hashable, Sendable {
     case remote(URL)
 }
 
-/// Someone who posts videos and photos.
+/// Which side of a marriage someone is: what they are, and who they want to meet.
+enum PartnerRole: String, CaseIterable, Identifiable, Sendable {
+    case bride = "Bride", groom = "Groom"
+    var id: String { rawValue }
+}
+
+/// Someone on LensDM. Everyone on the app is looking to get married.
 struct Creator: Identifiable, Hashable, Sendable {
     var id: String { handle }
     let handle: String
@@ -26,6 +32,7 @@ struct Creator: Identifiable, Hashable, Sendable {
     let bio: String
     /// Colours for the avatar and cover until real photos exist.
     let tint: PlaceholderTint
+    let role: PartnerRole
 
     var initial: String { String(name.prefix(1)) }
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }

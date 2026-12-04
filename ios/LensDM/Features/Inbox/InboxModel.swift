@@ -7,8 +7,11 @@ final class InboxModel {
 
     private(set) var activity: [ActivityItem] = []
     private(set) var conversations: [Conversation] = []
+    private(set) var interests: [Interest] = []
+    /// True until activity and chats first arrive.
+    private(set) var isLoading = true
     var activitySeen = false
-    /// Activity rows whose button was tapped (Follow back / Accept).
+    /// Activity rows whose Follow back button was tapped.
     var accepted: Set<String> = []
     /// Conversation currently waiting for a reply.
     private(set) var typingIn: String?
@@ -18,11 +21,61 @@ final class InboxModel {
     }
 
     func load() async {
+        interests = (try? await services.inbox.interests()) ?? []
         activity = (try? await services.inbox.activity()) ?? []
         conversations = (try? await services.inbox.conversations()) ?? []
+        isLoading = false
     }
 
     var unreadCount: Int { conversations.filter(\.unread).count }
+    /// Received interests waiting for an answer.
+    var pendingInterests: [Interest] { interests.filter { $0.direction == .received && $0.status == .pending } }
+    var acceptedInterests: [Interest] { interests.filter { $0.status == .accepted } }
+    var sentPending: [Interest] { interests.filter { $0.direction == .sent && $0.status == .pending } }
+    /// What the Inbox tab badge counts: unread chats and interests to answer.
+    var badgeCount: Int { unreadCount + pendingInterests.count }
+
+    // MARK: Interests
+
+    func sentInterest(to creator: Creator) -> Interest? {
+        interests.first { $0.direction == .sent && $0.person.handle == creator.handle && $0.status != .declined }
+    }
+
+    func interest(with creator: Creator) -> Interest? {
+        interests.first { $0.person.handle == creator.handle && $0.status != .declined }
+    }
+
+    func send(to creator: Creator, note: String) async {
+        guard interest(with: creator) == nil,
+              let sent = try? await services.inbox.sendInterest(to: creator, note: note) else { return }
+        interests.insert(sent, at: 0)
+    }
+
+    func withdraw(from creator: Creator) async {
+        guard let sent = sentInterest(to: creator), sent.status == .pending else { return }
+        try? await services.inbox.withdraw(sent)
+        interests.removeAll { $0.id == sent.id }
+    }
+
+    /// Accepts or declines a received interest. Accepting opens a chat with
+    /// that person and returns its id.
+    @discardableResult
+    func respond(to interest: Interest, accept: Bool) async -> String? {
+        guard let updated = try? await services.inbox.respond(to: interest, accept: accept),
+              let i = interests.firstIndex(where: { $0.id == interest.id }) else { return nil }
+        interests[i] = updated
+        guard accept else { return nil }
+        return openChat(with: interest.person)
+    }
+
+    /// The chat with someone, created if it doesn't exist yet.
+    func openChat(with person: Creator) -> String {
+        let id = "chat-\(person.handle)"
+        if conversation(id) == nil {
+            conversations.insert(Conversation(id: id, name: person.name, time: "now", unread: false, messages: []), at: 0)
+        }
+        return id
+    }
     var newActivityCount: Int { activitySeen ? 0 : activity.count }
 
     func conversation(_ id: String) -> Conversation? {

@@ -4,9 +4,13 @@ import Foundation
 // loading and typing states can be seen.
 
 struct MockFeedService: FeedService {
-    func posts() async throws -> [Post] { MockData.posts }
+    func posts() async throws -> [Post] {
+        try await Task.sleep(for: .milliseconds(600))
+        return MockData.posts
+    }
 
     func comments(for post: Post) async throws -> [Comment] {
+        try await Task.sleep(for: .milliseconds(400))
         var list: [Comment] = []
         if let top = MockData.topComments[post.id] {
             list.append(Comment(id: post.id + "t", author: top.name, text: top.text, time: "1h", likes: post.likeCount / 40))
@@ -27,6 +31,8 @@ struct MockFeedService: FeedService {
 }
 
 struct MockMatchService: MatchService {
+    func facts(for handle: String) async throws -> MatchFacts? { MockData.facts[handle]?.facts }
+
     func report(for handle: String, myChart: MyChart) async throws -> MatchReport? {
         guard let entry = MockData.facts[handle] else { return nil }
         let facts = entry.facts
@@ -64,8 +70,29 @@ struct MockMatchService: MatchService {
 }
 
 struct MockInboxService: InboxService {
-    func activity() async throws -> [ActivityItem] { MockData.activity }
-    func conversations() async throws -> [Conversation] { MockData.conversations }
+    func activity() async throws -> [ActivityItem] {
+        try await Task.sleep(for: .milliseconds(500))
+        return MockData.activity
+    }
+
+    func conversations() async throws -> [Conversation] {
+        try await Task.sleep(for: .milliseconds(500))
+        return MockData.conversations
+    }
+
+    func interests() async throws -> [Interest] { MockData.sampleInterests }
+
+    func sendInterest(to creator: Creator, note: String) async throws -> Interest {
+        Interest(id: UUID().uuidString, person: creator, direction: .sent, status: .pending, note: note, time: "now")
+    }
+
+    func withdraw(_ interest: Interest) async throws {}
+
+    func respond(to interest: Interest, accept: Bool) async throws -> Interest {
+        var updated = interest
+        updated.status = accept ? .accepted : .declined
+        return updated
+    }
 
     func send(_ text: String, in conversation: Conversation) async throws -> ChatMessage? {
         try await Task.sleep(for: .seconds(1.6))

@@ -5,7 +5,7 @@ import Foundation
 /// editor or `xcrun simctl launch`. Ignored in release builds.
 enum DebugJump: String, CaseIterable {
     case welcome, interests, horoscope, idcheck, language
-    case feed, comments, match, profile, discover, activity, remix, share
+    case feed, comments, match, profile, profile2, discover, activity, remix, share
     case create, duet, post
     case ask, inbox, chat
     case me, medetails, mehoroscope, settings

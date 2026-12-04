@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import UIKit
 
 /// Everything a screen needs to draw itself. Read it with
 /// `@Environment(\.theme) private var theme`.
@@ -33,10 +34,16 @@ extension EnvironmentValues {
 @Observable
 final class ThemeStore {
     enum Appearance: String, CaseIterable, Identifiable {
-        case dark, light
+        /// Follows the phone's light/dark setting.
+        case system, dark, light
         var id: String { rawValue }
-        var scheme: ColorScheme { self == .dark ? .dark : .light }
-        var label: String { self == .dark ? "Dark" : "Light" }
+        var label: String {
+            switch self {
+            case .system: "Automatic"
+            case .dark: "Dark"
+            case .light: "Light"
+            }
+        }
     }
 
     var paletteID: String {
@@ -49,13 +56,33 @@ final class ThemeStore {
     init() {
         let defaults = UserDefaults.standard
         paletteID = defaults.string(forKey: Keys.palette) ?? PaletteSet.warmHeritage.id
-        appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .dark
+        appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
+    }
+
+    /// The phone's own light/dark setting. Kept up to date by RootView.
+    var systemScheme: ColorScheme = ThemeStore.currentSystemScheme()
+
+    /// The scheme the app draws in: the user's choice, or the phone's.
+    var scheme: ColorScheme {
+        switch appearance {
+        case .system: systemScheme
+        case .dark: .dark
+        case .light: .light
+        }
+    }
+
+    /// Reads the device setting, which the app's own light/dark override
+    /// (used to keep the status bar readable over video) doesn't change.
+    static func currentSystemScheme() -> ColorScheme {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let style = scene?.screen.traitCollection.userInterfaceStyle ?? UITraitCollection.current.userInterfaceStyle
+        return style == .dark ? .dark : .light
     }
 
     var paletteSet: PaletteSet { .named(paletteID) }
 
     /// The theme for the app's chosen appearance.
-    var theme: Theme { Theme(palette: paletteSet, scheme: appearance.scheme) }
+    var theme: Theme { Theme(palette: paletteSet, scheme: scheme) }
 
     /// The theme for a fixed appearance, for screens that are always light
     /// (onboarding, the sound picker) whatever the user chose.

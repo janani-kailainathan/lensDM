@@ -40,7 +40,6 @@ final class AppModel {
     var language: AppLanguage = .english
     var interests: Set<String> = ["Cooking", "Music"]
     var follows: Set<String> = []
-    var sentInterests: Set<String> = []
     var myPostCount = 2
     var lastPostIsNew = false
 
@@ -78,7 +77,7 @@ final class AppModel {
     /// details change.
     func refreshChart() async {
         if let chart = try? await services.match.chart(for: horoscope) { myChart = chart }
-        await feed.load(myChart: myChart)
+        await feed.load(myChart: myChart, seeking: me.seeking)
     }
 
     // MARK: Toast
@@ -104,14 +103,62 @@ final class AppModel {
         }
     }
 
-    func hasSentInterest(_ creator: Creator) -> Bool { sentInterests.contains(creator.handle) }
+    func hasSentInterest(_ creator: Creator) -> Bool { inbox.sentInterest(to: creator) != nil }
 
+    /// Whether someone fits the user's preference, so gets a match chip,
+    /// a score and the Send interest button.
+    func fitsPreference(_ creator: Creator) -> Bool { creator.role == me.seeking }
+
+    /// Sends an interest, or withdraws one still waiting for an answer.
     func toggleInterest(_ creator: Creator) {
-        if sentInterests.remove(creator.handle) == nil {
-            sentInterests.insert(creator.handle)
-            showToast("Interest sent to \(creator.firstName)")
+        Task {
+            if hasSentInterest(creator) {
+                await inbox.withdraw(from: creator)
+            } else {
+                let report = feed.report(for: creator)
+                let note = report.map { "\($0.porondamTotal)/20 porondam" } ?? ""
+                await inbox.send(to: creator, note: note)
+                Haptics.success()
+                showToast("Interest sent to \(creator.firstName)")
+            }
         }
     }
+
+    /// Accepts a received interest: celebrates, and opens the chat.
+    func accept(_ interest: Interest) async -> String? {
+        let chat = await inbox.respond(to: interest, accept: true)
+        Haptics.success()
+        withAnimation(.spring(duration: 0.4)) { celebration = Celebration(name: interest.person.firstName) }
+        return chat
+    }
+
+    /// A Me tab section to open next (e.g. "details" from an empty state).
+    var pendingMeTab: String?
+
+    func openMyProfile(tab: String) {
+        pendingMeTab = tab
+        self.tab = .me
+    }
+
+    /// A chat to open when the Inbox tab next appears.
+    var pendingChat: String?
+
+    /// Switches to Inbox and opens the chat with someone (once an interest
+    /// is accepted).
+    func openChat(with creator: Creator) {
+        pendingChat = inbox.openChat(with: creator)
+        tab = .inbox
+    }
+
+    // MARK: Celebration
+
+    struct Celebration: Identifiable, Equatable {
+        let id = UUID()
+        let name: String
+    }
+
+    /// "You and Nethmi can now chat", shown briefly after accepting.
+    var celebration: Celebration?
 
     // MARK: Navigation
 

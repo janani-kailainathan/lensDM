@@ -11,6 +11,10 @@ final class FeedModel {
 
     private(set) var posts: [Post] = []
     private(set) var reports: [String: MatchReport] = [:]
+    /// Public facts (age, city, job) for everyone, matched or not.
+    private(set) var facts: [String: MatchFacts] = [:]
+    /// True until the first page of posts arrives.
+    private(set) var isLoading = true
     private(set) var comments: [String: [Comment]] = [:]
 
     var tab: FeedTab = .forYou
@@ -32,20 +36,32 @@ final class FeedModel {
         self.services = services
     }
 
-    func load(myChart: MyChart) async {
+    /// Loads posts, everyone's public facts, and compatibility scores for the
+    /// people who fit the user's preference (`seeking`). Everyone stays in
+    /// the feed; only preferred people get a match chip and score.
+    func load(myChart: MyChart, seeking: PartnerRole) async {
         if posts.isEmpty, let loaded = try? await services.feed.posts() {
-            posts = loaded
+            withAnimation(.easeOut(duration: 0.25)) { posts = loaded }
         }
-        var next: [String: MatchReport] = [:]
-        for handle in Set(posts.map(\.creator.handle)) {
+        isLoading = false
+        let creators = Dictionary(posts.map { ($0.creator.handle, $0.creator) }, uniquingKeysWith: { a, _ in a })
+        var nextFacts: [String: MatchFacts] = [:]
+        var nextReports: [String: MatchReport] = [:]
+        for (handle, creator) in creators {
+            if let f = try? await services.match.facts(for: handle) { nextFacts[handle] = f }
+            guard creator.role == seeking else { continue }
             if let report = try? await services.match.report(for: handle, myChart: myChart) {
-                next[handle] = report
+                nextReports[handle] = report
             }
         }
-        reports = next
+        facts = nextFacts
+        reports = nextReports
     }
 
+    /// Compatibility, only for people who fit the user's preference.
     func report(for creator: Creator) -> MatchReport? { reports[creator.handle] }
+
+    func facts(for creator: Creator) -> MatchFacts? { facts[creator.handle] }
 
     /// Posts shown in the current tab.
     func list(follows: Set<String>) -> [Post] {

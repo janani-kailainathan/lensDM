@@ -154,7 +154,7 @@ struct HomeView: View {
 
     private func handleDebugJump() {
         guard let jump = app.debugJump,
-              [.comments, .match, .remix, .share, .profile, .activity].contains(jump) else { return }
+              [.comments, .match, .remix, .share, .profile, .profile2, .activity].contains(jump) else { return }
         app.debugJump = nil
         let first = app.feed.posts.first ?? MockData.posts[0]
         switch jump {
@@ -163,6 +163,7 @@ struct HomeView: View {
         case .remix: sheet = .remix(first)
         case .share: sheet = .share(first)
         case .profile: profile = first.creator
+        case .profile2: profile = MockData.ruwan
         case .activity: openActivity()
         default: break
         }
@@ -235,6 +236,7 @@ private struct HomeTopBar: View {
         .frame(height: 44)
         .padding(.top, 4)
         .padding(.bottom, onMedia ? 0 : 10)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .background {
             if !onMedia {
                 theme.colors.bg

@@ -60,35 +60,40 @@ struct CountBadge: View {
     }
 }
 
-/// Filled pie showing a percentage, with a hole in the middle for the label.
+/// A ring showing a percentage, with the label in the middle. Fills from
+/// zero when it first appears.
 struct MatchRing<Label: View>: View {
     let fraction: Double
     var size: CGFloat = 58
     var thickness: CGFloat = 5
     var hole: Color
+    var animated = true
     @ViewBuilder var label: Label
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Double = 0
 
     var body: some View {
         let f = min(max(fraction, 0), 1)
-        Circle()
-            .fill(AngularGradient(
-                stops: [
-                    .init(color: theme.colors.pri, location: 0),
-                    .init(color: theme.colors.pri, location: f),
-                    .init(color: theme.colors.pop, location: f),
-                    .init(color: theme.colors.pop, location: 1),
-                ],
-                center: .center,
-                startAngle: .degrees(-90),
-                endAngle: .degrees(270)
-            ))
-            .frame(width: size, height: size)
-            .overlay {
-                Circle().fill(hole)
-                    .frame(width: size - thickness * 2, height: size - thickness * 2)
-                    .overlay { label }
+        ZStack {
+            Circle().fill(hole)
+            Circle().stroke(theme.colors.pop, lineWidth: thickness)
+            Circle()
+                .trim(from: 0, to: shown)
+                .stroke(theme.colors.pri, style: StrokeStyle(lineWidth: thickness, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            label
+        }
+        .padding(thickness / 2)
+        .frame(width: size, height: size)
+        .onAppear {
+            if animated && !reduceMotion {
+                withAnimation(.easeOut(duration: 0.9).delay(0.15)) { shown = f }
+            } else {
+                shown = f
             }
+        }
+        .onChange(of: f) { _, new in withAnimation(.easeOut(duration: 0.4)) { shown = new } }
     }
 }
 

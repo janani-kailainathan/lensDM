@@ -5,8 +5,10 @@ struct MatchSheet: View {
     let creator: Creator
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicType
     private enum Section: Hashable { case porondam, porutham, numerology }
     @State private var section: Section = .porondam
+    @State private var showAllFactors = false
 
     var body: some View {
         let c = theme.colors
@@ -52,12 +54,16 @@ struct MatchSheet: View {
 
     private func summary(_ r: MatchReport) -> some View {
         let c = theme.colors
-        return HStack(spacing: 16) {
+        let layout = dynamicType.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
             MatchRing(fraction: Double(r.percent) / 100, size: 92, thickness: 7, hole: c.card) {
                 VStack(spacing: 2) {
                     Text("\(r.percent)%").textStyle(theme.type.bigStat).monospacedDigit().foregroundStyle(c.fg)
                     Text("overall").textStyle(theme.type.badge).foregroundStyle(c.mut)
                 }
+                .dynamicTypeSize(...DynamicTypeSize.large)
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(r.label).textStyle(theme.type.verdict).foregroundStyle(c.fg)
@@ -83,7 +89,7 @@ struct MatchSheet: View {
         return HStack(spacing: 0) {
             ForEach(tabs, id: \.0) { key, label, score in
                 let on = section == key
-                Button { section = key } label: {
+                Button { section = key; showAllFactors = false } label: {
                     VStack(spacing: 4) {
                         Text(label).textStyle(theme.type.labelStrong).foregroundStyle(on ? c.fg : c.mut)
                         Text(score).textStyle(theme.type.label).monospacedDigit().foregroundStyle(c.mut)
@@ -100,6 +106,7 @@ struct MatchSheet: View {
         .padding(4)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.bg))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private func factorRow<Trailing: View>(_ f: MatchReport.Factor, @ViewBuilder trailing: () -> Trailing) -> some View {
@@ -116,10 +123,17 @@ struct MatchSheet: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Leads with the total and the factors that fell short; all ten behind
+    /// "See all".
     private func porondamList(_ r: MatchReport) -> some View {
         let c = theme.colors
-        return VStack(spacing: 0) {
-            ForEach(r.porondam, id: \.factor.name) { item in
+        let weaker = r.porondam.filter { $0.points < 2 }
+        let shown = showAllFactors ? r.porondam : weaker
+        return VStack(alignment: .leading, spacing: 0) {
+            factorSummary(title: "\(r.porondamTotal) of 20 points",
+                          detail: weaker.isEmpty ? "Every factor scores in full."
+                                                 : "\(10 - weaker.count) of 10 factors in full. Weaker:")
+            ForEach(shown, id: \.factor.name) { item in
                 factorRow(item.factor) {
                     HStack(spacing: 4) {
                         Circle().fill(item.points >= 1 ? c.pri : c.bd).frame(width: 10, height: 10)
@@ -130,13 +144,18 @@ struct MatchSheet: View {
                         .foregroundStyle(c.fg).frame(width: 30, alignment: .trailing)
                 }
             }
+            seeAllButton
         }
     }
 
     private func poruthamList(_ r: MatchReport) -> some View {
         let c = theme.colors
-        return VStack(spacing: 0) {
-            ForEach(r.porutham, id: \.factor.name) { item in
+        let missed = r.porutham.filter { !$0.matched }
+        let shown = showAllFactors ? r.porutham : missed
+        return VStack(alignment: .leading, spacing: 0) {
+            factorSummary(title: "\(r.poruthamTotal) of 10 matched",
+                          detail: missed.isEmpty ? "Every porutham matched." : "Not matched:")
+            ForEach(shown, id: \.factor.name) { item in
                 factorRow(item.factor) {
                     HStack(spacing: 4) {
                         Image(item.matched ? .checkCircle : .cancelCircle).font(.system(size: 17))
@@ -145,7 +164,32 @@ struct MatchSheet: View {
                     .foregroundStyle(item.matched ? c.ok : c.gold)
                 }
             }
+            seeAllButton
         }
+    }
+
+    private func factorSummary(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).textStyle(theme.type.bodyStrong).monospacedDigit().foregroundStyle(theme.colors.fg)
+            Text(detail).textStyle(theme.type.body).foregroundStyle(theme.colors.mut)
+        }
+        .padding(.bottom, 6)
+    }
+
+    private var seeAllButton: some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.2)) { showAllFactors.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(showAllFactors ? "Show less" : "See all 10")
+                Image(showAllFactors ? .expandMore : .chevronRight).font(.system(size: 12, weight: .semibold))
+                    .rotationEffect(.degrees(showAllFactors ? 180 : 0))
+            }
+            .textStyle(theme.type.labelStrong)
+            .foregroundStyle(theme.colors.pri)
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
     }
 
     private func numerology(_ r: MatchReport) -> some View {
@@ -187,7 +231,10 @@ struct MatchSheet: View {
     private var footer: some View {
         let c = theme.colors
         let sent = app.hasSentInterest(creator)
-        return HStack(spacing: 10) {
+        let layout = dynamicType.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
             Button("Ask an astrologer") { app.showToast("Astrologer chat is not built yet") }
                 .buttonStyle(.ld(.tonal, fullWidth: false))
             Button { app.toggleInterest(creator) } label: {

@@ -14,6 +14,7 @@ private struct LDSheetStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             .presentationDetents(height.map { [.height($0)] } ?? [.large])
             .presentationBackground(background ?? theme.colors.card)
             .presentationCornerRadius(theme.metrics.radiusSheet)
@@ -30,6 +31,7 @@ struct SheetHeader: View {
     var body: some View {
         ZStack {
             Text(title).textStyle(theme.type.bodyMedium).monospacedDigit().foregroundStyle(theme.colors.fg)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             HStack {
                 Spacer()
                 IconButton(icon: .close, label: "Close", iconSize: 18) { dismiss() }
@@ -56,6 +58,11 @@ struct CommentsSheet: View {
         VStack(spacing: 0) {
             SheetHeader(title: "\(feed.commentCount(post).formatted()) comments")
             ScrollView {
+                if feed.comments[post.id] == nil {
+                    SkeletonRows(count: 4, avatar: 38).padding(.vertical, 8)
+                } else if feed.comments[post.id]?.isEmpty == true {
+                    EmptyState(icon: .chatBubble, title: "No comments yet", message: "Start the conversation.")
+                }
                 LazyVStack(spacing: 0) {
                     ForEach(Array((feed.comments[post.id] ?? []).enumerated()), id: \.element.id) { i, comment in
                         HStack(alignment: .top, spacing: 12) {
