@@ -91,6 +91,12 @@ struct Chip: View {
 }
 
 /// A labelled text field in the app's style.
+extension EnvironmentValues {
+    /// Fill of text fields and `FieldBox`es. `nil` uses the card colour; a
+    /// card full of fields sets the screen background instead.
+    @Entry var fieldFill: Color? = nil
+}
+
 struct LabeledField: View {
     let label: String
     @Binding var text: String
@@ -101,6 +107,7 @@ struct LabeledField: View {
     /// Label in the main text colour (onboarding) rather than muted.
     var strong = false
     @Environment(\.theme) private var theme
+    @Environment(\.fieldFill) private var fieldFill
 
     var body: some View {
         let c = theme.colors
@@ -115,7 +122,7 @@ struct LabeledField: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, axis == .vertical ? 12 : 0)
                 .frame(minHeight: theme.metrics.field)
-                .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(c.card))
+                .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(fieldFill ?? c.card))
                 .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
         }
     }
@@ -142,12 +149,13 @@ struct FieldLabel<Content: View>: View {
 struct FieldBox<Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.theme) private var theme
+    @Environment(\.fieldFill) private var fieldFill
 
     var body: some View {
         content
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: theme.metrics.field, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(theme.colors.card))
+            .background(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).fill(fieldFill ?? theme.colors.card))
             .overlay(RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous).strokeBorder(theme.colors.bd, lineWidth: 1))
     }
 }
@@ -168,16 +176,78 @@ struct LDSwitch: View {
 /// brand tint, a brand border and a check. Used for "I am", "Mother
 /// tongue" and "Looking for".
 struct ChoiceCards<Value: Hashable>: View {
+    typealias Option = ChoiceOption<Value>
+
+    let options: [Option]
+    @Binding var selection: Value
+    var arrangement: ChoiceCard.Arrangement = .spread
+    var accessibilityLabel = ""
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(options, id: \.value) { option in
+                let on = option.value == selection
+                ChoiceCard(option: option.content, on: on, arrangement: arrangement) {
+                    guard !on else { return }
+                    Haptics.tap()
+                    selection = option.value
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .animation(.easeOut(duration: 0.16), value: selection)
+    }
+}
+
+/// Pill cards where any number can be on, in a two-column grid. At least
+/// one always stays on.
+struct MultiChoiceCards<Value: Hashable>: View {
+    let options: [ChoiceOption<Value>]
+    @Binding var selection: Set<Value>
+    var accessibilityLabel = ""
+    @Environment(\.dynamicTypeSize) private var dynamicType
+
+    var body: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
+                            count: dynamicType.isAccessibilitySize ? 1 : 2)
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(options, id: \.value) { option in
+                let on = selection.contains(option.value)
+                ChoiceCard(option: option.content, on: on, arrangement: .spread) {
+                    if on {
+                        guard selection.count > 1 else { Haptics.warning(); return }
+                        selection.remove(option.value)
+                    } else {
+                        selection.insert(option.value)
+                    }
+                    Haptics.tap()
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .animation(.easeOut(duration: 0.16), value: selection)
+    }
+}
+
+/// One option of `ChoiceCards` or `MultiChoiceCards`.
+struct ChoiceOption<Value: Hashable> {
+    let value: Value
+    let label: String
+    /// A second line under the label, such as "Sinhala".
+    var detail: String? = nil
+    var mark: ChoiceCard.Mark? = nil
+
+    var content: ChoiceCard.Content { .init(label: label, detail: detail, mark: mark) }
+}
+
+/// A pill card: a soft brand tint, brand border and check when on.
+struct ChoiceCard: View {
     enum Mark {
         case symbol(Icon)
         /// A text glyph, for marks SF Symbols doesn't have (♂, ♀).
         case glyph(String)
-    }
-
-    struct Option {
-        let value: Value
-        let label: String
-        var mark: Mark? = nil
     }
 
     enum Arrangement {
@@ -187,41 +257,38 @@ struct ChoiceCards<Value: Hashable>: View {
         case centered
     }
 
-    let options: [Option]
-    @Binding var selection: Value
+    struct Content {
+        let label: String
+        var detail: String?
+        var mark: Mark?
+    }
+
+    let option: Content
+    let on: Bool
     var arrangement: Arrangement = .spread
-    var accessibilityLabel = ""
+    let action: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(options, id: \.value) { option in
-                card(option, on: option.value == selection)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityLabel)
-        .animation(.easeOut(duration: 0.16), value: selection)
-    }
-
-    private func card(_ option: Option, on: Bool) -> some View {
         let c = theme.colors
         let shape = RoundedRectangle(cornerRadius: theme.metrics.radiusField, style: .continuous)
-        return Button {
-            guard !on else { return }
-            Haptics.tap()
-            selection = option.value
-        } label: {
+        Button(action: action) {
             Group {
                 switch arrangement {
                 case .spread:
                     HStack(spacing: 8) {
-                        if let mark = option.mark { markView(mark, on: on) }
-                        Text(option.label).textStyle(theme.type.labelStrong)
+                        if let mark = option.mark { markView(mark) }
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(option.label).textStyle(theme.type.labelStrong)
+                            if let detail = option.detail {
+                                Text(detail).textStyle(theme.type.caption).foregroundStyle(on ? c.pri : c.mut)
+                            }
+                        }
                         Spacer(minLength: 4)
                         Image(.checkCircle).font(.system(size: 17)).foregroundStyle(c.pri).opacity(on ? 1 : 0)
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, option.detail == nil ? 0 : 10)
                 case .centered:
                     HStack(spacing: 5) {
                         if on { Image(.checkCircle).font(.system(size: 15)).foregroundStyle(c.pri) }
@@ -242,11 +309,12 @@ struct ChoiceCards<Value: Hashable>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.label)
+        .accessibilityValue(option.detail ?? "")
         .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
     @ViewBuilder
-    private func markView(_ mark: Mark, on: Bool) -> some View {
+    private func markView(_ mark: Mark) -> some View {
         let color = on ? theme.colors.pri : theme.colors.mut
         switch mark {
         case let .symbol(icon): Image(icon).font(.system(size: 16)).foregroundStyle(color)

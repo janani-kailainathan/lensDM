@@ -129,7 +129,48 @@ enum MockData {
         followers: 1_204, following: 386, totalLikes: 9_870, tint: rose
     )
 
-    static let myChart = MyChart(star: "Rohini", rasi: "Vrishabha", lifePath: 9)
+    /// Sahan's chart: 14 May 1997, 06:42, Negombo. Sample values; the
+    /// backend's chart engine works these out.
+    static var myChart: MyChart {
+        let h = horoscope
+        let lifePath = Numerology.lifePath(h.dateOfBirth)
+        return MyChart(
+            star: "Rohini", rasi: "Vrishabha", lifePath: lifePath,
+            porondam: PorondamChart(
+                nakath: "Rohini", lagna: .taurus, ganaya: "Manushya",
+                chart: SignChart(ascendant: .taurus, planets: [
+                    .pisces: ["Sa"], .aries: ["Su", "Me"], .taurus: ["Mo", "Ve"],
+                    .cancer: ["Ma"], .leo: ["Ra"], .aquarius: ["Ke"], .capricorn: ["Ju"],
+                ]),
+                attributes: [("Yoni", "Sarpa"), ("Nadi", "Antya"), ("Vriksha", "Jambu"), ("Pakshi", "Bherunda")]
+            ),
+            tamil: TamilChart(
+                nakshatram: "Rohini", padam: 4, rasi: .taurus, dosham: "None",
+                rasiChart: SignChart(ascendant: .taurus, planets: [
+                    .pisces: ["Sa"], .aries: ["Su", "Bu"], .taurus: ["Ch", "Sk"],
+                    .cancer: ["Se"], .leo: ["Ra"], .capricorn: ["Gu"], .aquarius: ["Ke"],
+                ]),
+                navamsam: SignChart(ascendant: .cancer, planets: [
+                    .aries: ["Gu"], .taurus: ["Su", "Se"], .gemini: ["Ra"], .cancer: ["Ch"],
+                    .aquarius: ["Sk"], .capricorn: ["Sa"], .sagittarius: ["Ke"], .libra: ["Bu"],
+                ]),
+                dasa: "Chandra dasa · 4y 2m 18d"
+            ),
+            western: WesternChart(
+                sun: .taurus, moon: .taurus, rising: .taurus,
+                chart: SignChart(ascendant: .taurus, planets: [
+                    .taurus: ["Sun", "Moo"], .gemini: ["Mer", "Ven"], .virgo: ["Mar"],
+                    .pisces: ["Sat"], .aquarius: ["Jup", "Ura"], .capricorn: ["Nep"], .sagittarius: ["Plu"],
+                ]),
+                attributes: [("Venus", "Gemini"), ("Mars", "Virgo"), ("Element", "Earth"), ("Modality", "Fixed")]
+            ),
+            numerology: NumerologyChart(
+                lifePath: lifePath,
+                destiny: Numerology.destiny(h.nameAtBirth),
+                soulUrge: Numerology.soulUrge(h.nameAtBirth)
+            )
+        )
+    }
 
     static var horoscope: Horoscope {
         var c = DateComponents()

@@ -30,6 +30,8 @@ struct Palette: Sendable {
     var onPriContainer: Color
     /// Soft gold tint behind horoscope icons.
     var goldContainer: Color
+    /// Text on `goldContainer`.
+    var onGoldContainer: Color
     /// Success: verified badges, "Match".
     var ok: Color
     /// Background behind success messages.

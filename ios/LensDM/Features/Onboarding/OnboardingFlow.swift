@@ -242,10 +242,9 @@ private struct HoroscopeStep: View {
                             .padding(.horizontal, 9).padding(.vertical, 4)
                             .background(Capsule().fill(c.pop))
                     }
-                    Text("Add it now or later from Me › Horoscope. With it, every match shows porondam, porutham and numerology. Your chart is only shown to people you accept.")
+                    Text("Add it now or later from Me › Horoscope. Pick the systems you go by and every match shows them. Your chart is only shown to people you accept.")
                         .textStyle(theme.type.body).foregroundStyle(c.mut)
-                    SegmentedChoice(options: MatchingStyle.allCases.map { ($0, $0.label) }, selection: $app.horoscope.style,
-                                    look: .raised, accessibilityLabel: "Matching style")
+                    HoroscopeSystemPicker(selection: $app.horoscope.systems)
                     LabeledField(label: "Full name at birth", text: $app.horoscope.nameAtBirth, strong: true)
                     HStack(alignment: .top, spacing: 10) {
                         FieldLabel(label: "Date of birth", strong: true) {
@@ -267,7 +266,7 @@ private struct HoroscopeStep: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
-                    ChartUploadButton(fileName: $app.horoscope.uploadedChart, dashed: c.bdStrong, filled: c.pri)
+                    ChartUploadButton(fileName: $app.horoscope.uploadedChart)
                 }
                 .padding(.top, 24).padding(.bottom, 16).padding(.horizontal, 2)
             }

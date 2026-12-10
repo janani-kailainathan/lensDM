@@ -64,8 +64,13 @@ struct MockMatchService: MatchService {
     }
 
     func chart(for horoscope: Horoscope) async throws -> MyChart {
-        MyChart(star: MockData.myChart.star, rasi: MockData.myChart.rasi,
-                lifePath: Numerology.lifePath(horoscope.dateOfBirth))
+        var chart = MockData.myChart
+        let lifePath = Numerology.lifePath(horoscope.dateOfBirth)
+        chart.lifePath = lifePath
+        chart.numerology = NumerologyChart(lifePath: lifePath,
+                                           destiny: Numerology.destiny(horoscope.nameAtBirth),
+                                           soulUrge: Numerology.soulUrge(horoscope.nameAtBirth))
+        return chart
     }
 }
 

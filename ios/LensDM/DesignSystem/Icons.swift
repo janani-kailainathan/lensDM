@@ -108,6 +108,7 @@ enum Icon: String {
     case shieldWarning = "exclamationmark.shield"
     case settings = "gearshape"
     case unfold = "chevron.up.chevron.down"
+    case clock = "clock"
 }
 
 extension Image {

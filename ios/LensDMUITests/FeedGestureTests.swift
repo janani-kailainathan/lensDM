@@ -159,14 +159,34 @@ final class FeedGestureTests: XCTestCase {
                        "Ruwan (a groom) should have no chip for someone looking for a bride")
     }
 
+    func testHoroscopeSystemsShowTheirSections() {
+        let app = launch("mehoroscope", waitForFeed: false)
+        XCTAssertTrue(app.staticTexts["Birth details"].waitForExistence(timeout: 3))
+        snap(app, "horo-1")
+        for i in 2...7 {
+            app.swipeUp()
+            snap(app, "horo-\(i)")
+        }
+        let tamil = app.buttons["Thirukanitham"]
+        for _ in 0..<8 where !(tamil.exists && tamil.isHittable) { app.swipeDown() }
+        XCTAssertTrue(tamil.waitForHittable(), "system cards missing")
+        XCTAssertTrue(tamil.isSelected)
+        XCTAssertTrue(app.staticTexts["Rasi & navamsam"].exists, "Tamil section missing")
+        tamil.tap()
+        XCTAssertFalse(tamil.isSelected)
+        XCTAssertFalse(app.staticTexts["Rasi & navamsam"].waitForExistence(timeout: 1), "Tamil section should hide")
+        for name in ["Porondam", "Astrology", "Numerology"] { app.buttons[name].tap() }
+        XCTAssertTrue(app.buttons["Numerology"].isSelected, "the last system stays on")
+    }
+
     func testLookingForGroomMovesMatchChips() {
         let app = launch("medetails", waitForFeed: false)
         XCTAssertTrue(app.staticTexts["Not verified yet"].waitForExistence(timeout: 3))
         snap(app, "form-top")
         app.swipeUp()
         snap(app, "form-middle")
-        app.swipeUp()
         let groom = app.buttons["Groom"]
+        for _ in 0..<6 where !(groom.exists && groom.isHittable) { app.swipeUp() }
         XCTAssertTrue(groom.waitForHittable(), "Looking for choices missing")
         snap(app, "form-bottom")
         groom.tap()

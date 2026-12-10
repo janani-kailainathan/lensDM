@@ -197,12 +197,8 @@ final class AppModel {
             phase = .app
             tab = .home
         }
-        let order = switch horoscope.style {
-        case .porondam: "porondam"
-        case .porutham: "porutham"
-        case .both: "porondam and porutham"
-        }
-        showToast("Matches are sorted by \(order)")
+        let names = HoroscopeSystem.allCases.filter(horoscope.systems.contains).map(\.name)
+        showToast("Matches show \(names.formatted(.list(type: .and)))")
     }
 
     func skipOnboarding() {

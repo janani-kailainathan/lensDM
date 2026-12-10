@@ -37,7 +37,8 @@ struct Horoscope: Hashable, Sendable {
         case verified = "All verified"
     }
 
-    var style: MatchingStyle = .porondam
+    /// Systems shown in Me › Horoscope and on matches. Never empty.
+    var systems: Set<HoroscopeSystem> = Set(HoroscopeSystem.allCases)
     var nameAtBirth: String
     var dateOfBirth: Date
     var timeOfBirth: Date
