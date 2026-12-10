@@ -44,6 +44,8 @@ enum Icon: String {
     case forumFill = "bubble.left.fill"
     case person = "person"
     case personFill = "person.fill"
+    case moonStars = "moon.stars"
+    case moonStarsFill = "moon.stars.fill"
 
     // Profile
     case edit = "pencil"
@@ -78,7 +80,8 @@ enum Icon: String {
     case send = "paperplane"
     case download = "arrow.down.to.line"
     case notForMe = "heart.slash"
-    case flag = "flag"
+    case flag = "flag.fill"
+    case snowflake = "snowflake"
 
     // Remix
     case stitch = "scissors"

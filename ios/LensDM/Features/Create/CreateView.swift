@@ -19,12 +19,16 @@ struct CreateView: View {
     @State private var recorded: Double = 0
     @State private var photosTaken = 0
     @State private var flash = false
-    @State private var micOff = false
-    @State private var beauty = true
+    @State private var timer = false
     @State private var frontCamera = false
     @State private var sound: Sound?
     @State private var showSounds = false
     @State private var showPost = false
+    @State private var filter: CameraFilter = .normal
+    @State private var showFilters = false
+    @State private var text: CameraText?
+    @State private var editingText = false
+    @State private var textDrag: CGSize = .zero
 
     private var limit: Double { if case let .seconds(s) = length { Double(s) } else { 0 } }
     private var hasTake: Bool { recorded > 0.5 || photosTaken > 0 }
@@ -32,22 +36,24 @@ struct CreateView: View {
     var body: some View {
         let m = theme.media
         NavigationStack {
-            ZStack(alignment: .bottom) {
+            ZStack {
                 Color.black.ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    ZStack {
-                        viewfinder
-                        if flash {
-                            RadialGradient(colors: [Color(hex: 0xFFFAF0, opacity: 0.28), .clear],
-                                           center: UnitPoint(x: 0.5, y: 0.58), startRadius: 0, endRadius: 260)
-                                .allowsHitTesting(false)
-                        }
-                        overlays
+                ZStack {
+                    viewfinder
+                    if flash {
+                        RadialGradient(colors: [Color(hex: 0xFFFAF0, opacity: 0.28), .clear],
+                                       center: UnitPoint(x: 0.5, y: 0.58), startRadius: 0, endRadius: 260)
+                            .allowsHitTesting(false)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                }
+                .modifier(filter)
+                .ignoresSafeArea()
 
-                    bottomBar.frame(height: 72)
+                if let text, !editingText { placedText(text) }
+                overlays
+                if editingText {
+                    TextEditorOverlay(text: $text, isPresented: $editingText)
+                        .transition(.opacity)
                 }
             }
             .foregroundStyle(m.fg)
@@ -57,7 +63,7 @@ struct CreateView: View {
             }
             .sheet(isPresented: $showSounds) {
                 SoundPickerSheet(selection: $sound)
-                    .themed(themeStore.theme(.light))
+                    .themed(themeStore.theme(.dark))
             }
             .task(id: recording) { await record() }
             .task {
@@ -94,7 +100,7 @@ struct CreateView: View {
                             .multilineTextAlignment(.center).foregroundStyle(theme.media.fg.opacity(0.65))
                     }
                 }
-                .padding(.top, 80).padding(.bottom, 200)
+                .padding(.top, 120).padding(.bottom, 220)
             }
         case .stitch:
             Stripes(a: Color(hex: 0x1F1A18), b: Color(hex: 0x1A1614))
@@ -112,7 +118,7 @@ struct CreateView: View {
                     .padding(10)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.media.panel.opacity(0.92)))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.media.panelBorder, lineWidth: 1))
-                    .padding(.leading, 16).padding(.trailing, 76).padding(.top, 80)
+                    .padding(.leading, 16).padding(.trailing, 76).padding(.top, 130)
                 }
         case .green:
             Stripes(a: srcTint, b: srcTintB)
@@ -133,60 +139,47 @@ struct CreateView: View {
 
     private var overlays: some View {
         let m = theme.media
-        return ZStack {
-            // Close
-            VStack {
-                HStack {
-                    Button { app.createRequest = nil } label: {
-                        Image(.close).font(.system(size: 26)).frame(width: 48, height: 48)
-                            .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Close camera")
-                    Spacer()
-                }
-                .padding(.leading, 10).padding(.top, 14)
-                if let badge = modeBadge {
-                    Text(badge).textStyle(theme.type.badge)
-                        .foregroundStyle(m.onAccent)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(Capsule().fill(m.accent))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 16).padding(.top, 8)
-                }
+        return VStack(spacing: 0) {
+            HStack {
+                GlassCircleButton(icon: .close, label: "Close camera", iconSize: 18) { app.createRequest = nil }
                 Spacer()
+                soundPill
+                Spacer()
+                Color.clear.frame(width: 44, height: 44)
             }
-
-            // Sound pill
-            VStack {
-                soundPill.padding(.top, 18)
-                Spacer()
+            .padding(.horizontal, 16)
+            if let badge = modeBadge {
+                Text(badge).textStyle(theme.type.badge)
+                    .foregroundStyle(m.onAccent)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Capsule().fill(m.accent))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 16).padding(.top, 10)
             }
-
-            // Tools
-            VStack {
-                tools.padding(.top, 14).padding(.trailing, 6)
+            HStack {
                 Spacer()
+                tools
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-
-            // Capture
-            VStack(spacing: 16) {
-                Spacer()
+            .padding(.trailing, 16)
+            .padding(.top, 14)
+            Spacer()
+            VStack(spacing: 18) {
                 if recording {
                     HStack(spacing: 6) {
-                        Circle().fill(m.danger).frame(width: 8, height: 8)
+                        Circle().fill(.white).frame(width: 7, height: 7)
                             .phaseAnimator([1.0, 0.35]) { $0.opacity($1) } animation: { _ in .easeInOut(duration: 0.5) }
-                        Text("\(Format.clock(recorded)) / \(Format.clock(limit))").textStyle(theme.type.bodyMedium).monospacedDigit()
+                        Text("\(Format.clock(recorded)) / \(Format.clock(limit))").font(.system(size: 15, weight: .semibold)).monospacedDigit()
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(Capsule().fill(m.base.opacity(0.6)))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Capsule().fill(Color(hex: 0xFF3B30)))
                 }
+                if showFilters { filterStrip.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 lengthPicker
-                captureRow.frame(height: 92)
+                captureRow.frame(height: 84)
             }
-            .padding(.bottom, 22)
+            .padding(.bottom, 12)
         }
+        .animation(.easeOut(duration: 0.2), value: showFilters)
     }
 
     private var modeBadge: String? {
@@ -204,68 +197,99 @@ struct CreateView: View {
             Button { recording = false; showSounds = true } label: {
                 HStack(spacing: 6) {
                     Image(.musicNote).font(.system(size: 15))
-                    Text(label).textStyle(theme.type.labelStrong).lineLimit(1)
+                    Text(label).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                 }
-                .padding(.leading, 16).padding(.trailing, sound == nil ? 18 : 12)
-                .frame(maxWidth: 190, minHeight: 42)
+                .padding(.leading, 14).padding(.trailing, sound == nil ? 16 : 8)
+                .frame(maxWidth: 200, minHeight: 40)
             }
             .buttonStyle(.plain)
             if sound != nil {
-                Rectangle().fill(theme.media.fg.opacity(0.3)).frame(width: 1, height: 20)
                 Button { sound = nil } label: {
-                    Image(.close).font(.system(size: 16)).frame(width: 42, height: 42)
+                    Image(.close).font(.system(size: 13, weight: .semibold)).frame(width: 36, height: 40)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Remove sound")
             }
         }
-        .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(theme.media.base.opacity(0.35))))
+        .foregroundStyle(.white)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .environment(\.colorScheme, .dark)
     }
 
+    /// Two glass groups: camera (flip, flash, timer) and edits (text, filters).
     private var tools: some View {
-        let m = theme.media
-        let items: [(Icon, String, Bool, Bool, () -> Void)] = [
-            (.flipCamera, "Flip camera", false, false, { withAnimation { frontCamera.toggle() } }),
-            (flash ? .flashOn : .flashOff, flash ? "Flash on" : "Flash off", false, false, { flash.toggle() }),
-            (.timer, "Timer", false, true, { app.showToast("3 second countdown on") }),
-            (.gridView, "Layout", false, false, { app.showToast("Layouts are not built yet") }),
-            (micOff ? .micOff : .mic, micOff ? "Microphone off" : "Microphone on", false, false, { micOff.toggle() }),
-            (.beauty, "Beauty", beauty, false, { beauty.toggle() }),
-            (.expandMore, "More tools", false, false, { app.showToast("Speed, filters and more are not built yet") }),
-        ]
-        return VStack(spacing: 10) {
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                let (icon, label, on, divider, action) = item
-                if divider {
-                    Rectangle().fill(m.fg.opacity(0.45)).frame(width: 28, height: 1).padding(.vertical, 2)
-                }
-                Button(action: action) {
-                    Image(icon)
-                        .font(.system(size: 24, weight: .light))
-                        .rotationEffect(.degrees(icon == .flipCamera && frontCamera ? 180 : 0))
-                        .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                        .frame(width: 48, height: 48)
-                        .overlay(alignment: .bottomTrailing) {
-                            if on {
-                                Image(.check).font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(m.onAccent)
-                                    .frame(width: 16, height: 16)
-                                    .background(Circle().fill(m.accent))
-                                    .offset(x: -6, y: -6)
-                            }
-                        }
+        let on = Color(hex: 0xFFD60A)
+        return VStack(spacing: 12) {
+            VStack(spacing: 0) {
+                toolButton(Icon.flipCamera.rawValue, "Flip camera") { withAnimation { frontCamera.toggle() } }
+                    .rotationEffect(.degrees(frontCamera ? 180 : 0))
+                toolButton(flash ? Icon.flashOn.rawValue : Icon.flashOff.rawValue, flash ? "Flash on" : "Flash off",
+                           tint: flash ? on : .white) { flash.toggle() }
+                toolButton(Icon.timer.rawValue, timer ? "Timer, 3 seconds" : "Timer off", tint: timer ? on : .white) { timer.toggle() }
+                    .overlay(alignment: .bottomTrailing) {
+                        if timer { Text("3").font(.system(size: 10, weight: .bold)).foregroundStyle(on).padding(.trailing, 5).padding(.bottom, 7) }
+                    }
+            }
+            .glassEffect(.regular, in: .capsule)
+            VStack(spacing: 0) {
+                Button { editingText = true; showFilters = false } label: {
+                    Text("Aa").font(.system(size: 21, weight: .semibold)).tracking(-0.4)
+                        .foregroundStyle(text == nil ? .white : on)
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(label)
+                .accessibilityLabel("Add text")
+                toolButton("camera.filters", filter == .normal ? "Filters" : "Filters, \(filter.label)",
+                           tint: showFilters || filter != .normal ? on : .white) { showFilters.toggle() }
             }
+            .glassEffect(.regular, in: .capsule)
         }
-        .frame(width: 56)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func toolButton(_ symbol: String, _ label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var filterStrip: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 12) {
+                ForEach(CameraFilter.allCases) { f in
+                    let on = f == filter
+                    Button { filter = f } label: {
+                        VStack(spacing: 6) {
+                            Stripes(a: Color(hex: 0x6D4B3A), b: Color(hex: 0x2B3A55), width: 6)
+                                .modifier(f)
+                                .frame(width: 54, height: 54)
+                                .clipShape(Circle())
+                                .overlay(Circle().stroke(on ? .white : .white.opacity(0.25), lineWidth: on ? 2 : 0.5).padding(on ? -3 : 0))
+                            Text(f.label).font(.system(size: 12, weight: on ? .bold : .medium))
+                                .foregroundStyle(on ? .white : .white.opacity(0.8))
+                                .shadow(color: .black.opacity(0.5), radius: 2)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(f.label)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 4)
+        }
+        .scrollIndicators(.hidden)
     }
 
     private var lengthPicker: some View {
-        let m = theme.media
-        let options: [(Length, String)] = [(.seconds(60), "60s"), (.seconds(30), "30s"), (.seconds(15), "15s"), (.photo, "PHOTO")]
-        return HStack(spacing: 10) {
+        let options: [(Length, String)] = [(.photo, "Photo"), (.seconds(15), "15s"), (.seconds(30), "30s"), (.seconds(60), "60s")]
+        return HStack(spacing: 2) {
             ForEach(options, id: \.1) { value, label in
                 let on = length == value
                 Button {
@@ -274,16 +298,21 @@ struct CreateView: View {
                     if value == .photo { recorded = 0 } else { photosTaken = 0; recorded = min(recorded, limit) }
                 } label: {
                     Text(label)
-                        .textStyle(theme.type.bodyStrong)
-                        .foregroundStyle(on ? m.base : m.fg)
-                        .padding(.horizontal, 16).padding(.vertical, 9)
-                        .background(Capsule().fill(on ? m.fg : .clear))
-                        .shadow(color: on ? .clear : .black.opacity(0.45), radius: 2, y: 1)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(on ? .black : .white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 32)
+                        .background(Capsule().fill(on ? .white : .clear))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
+        .padding(3)
+        .glassEffect(.regular, in: .capsule)
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Capture mode")
     }
 
     private var captureRow: some View {
@@ -293,17 +322,16 @@ struct CreateView: View {
         return ZStack {
             Button(action: capture) {
                 ZStack {
-                    Circle().fill(photo ? AnyShapeStyle(m.fg) : AnyShapeStyle(AngularGradient(
-                        stops: [.init(color: m.accent, location: 0), .init(color: m.accent, location: fraction),
-                                .init(color: m.fg.opacity(0.92), location: fraction), .init(color: m.fg.opacity(0.92), location: 1)],
-                        center: .center, startAngle: .degrees(-90), endAngle: .degrees(270))))
-                    Circle().fill(Color(hex: 0x0F0D0C)).frame(width: 80, height: 80)
-                    RoundedRectangle(cornerRadius: photo ? 34 : (recording ? 8 : 34), style: .continuous)
-                        .fill(photo ? m.fg : m.accent)
-                        .frame(width: photo || !recording ? 68 : 30, height: photo || !recording ? 68 : 30)
+                    Circle().stroke(.white.opacity(0.35), lineWidth: 5)
+                    Circle().trim(from: 0, to: fraction)
+                        .stroke(m.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    RoundedRectangle(cornerRadius: recording ? 8 : 34, style: .continuous)
+                        .fill(photo ? .white : m.accent)
+                        .frame(width: recording ? 30 : 64, height: recording ? 30 : 64)
                         .animation(.smooth(duration: 0.22), value: recording)
                 }
-                .frame(width: 92, height: 92)
+                .frame(width: 80, height: 80)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(photo ? "Take photo" : (recording ? "Stop recording" : "Start recording"))
@@ -311,60 +339,59 @@ struct CreateView: View {
             HStack {
                 if hasTake && !recording {
                     Button { recorded = 0; photosTaken = 0 } label: {
-                        Image(.backspace).font(.system(size: 20)).frame(width: 52, height: 52)
-                            .background(Circle().fill(m.panel.opacity(0.85)))
+                        Image(.backspace).font(.system(size: 20)).frame(width: 48, height: 48)
                     }
                     .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
                     .accessibilityLabel("Discard")
-                    .padding(.leading, 40)
+                } else if !recording {
+                    Button { app.showToast("Gallery upload is not built yet") } label: {
+                        LinearGradient(colors: [Color(hex: 0xFF9F0A), Color(hex: 0xFF375F), Color(hex: 0x0A84FF)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .frame(width: 44, height: 44)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white, lineWidth: 2))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Upload from gallery")
                 }
                 Spacer()
                 if hasTake && !recording {
                     Button { showPost = true } label: {
-                        HStack(spacing: 4) {
-                            Text("Next")
-                            Image(.chevronRight).font(.system(size: 14, weight: .semibold))
-                        }
-                        .textStyle(theme.type.bodyMedium)
-                        .foregroundStyle(m.onAccent)
-                        .padding(.horizontal, 16)
-                        .frame(height: 46)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(m.accent))
+                        Image(.check).font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 52, height: 52)
+                            .background(Circle().fill(m.accent))
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, 24)
+                    .accessibilityLabel("Next")
                 }
             }
+            .padding(.horizontal, 40)
+            .environment(\.colorScheme, .dark)
         }
     }
 
-    private var bottomBar: some View {
-        let m = theme.media
-        return HStack(spacing: 14) {
-            Button { app.showToast("Gallery upload is not built yet") } label: {
-                LinearGradient(stops: [.init(color: m.gold, location: 0.3), .init(color: m.accent, location: 0.3),
-                                       .init(color: m.accent, location: 0.62), .init(color: Color(hex: 0x8B1E3F), location: 0.62)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(m.fg, lineWidth: 2))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Upload from gallery")
+    // MARK: Text
 
-            Button { app.showToast("Effects are not built yet") } label: {
-                HStack(spacing: 10) {
-                    Image(.bookmarkFill).font(.system(size: 18)).foregroundStyle(m.gold)
-                    Text("Favorite effects").textStyle(theme.type.bodyStrong)
-                }
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Capsule().fill(m.panel))
-            }
-            .buttonStyle(.plain)
-
-            Color.clear.frame(width: 44, height: 44)
+    private func placedText(_ t: CameraText) -> some View {
+        GeometryReader { geo in
+            CameraTextLabel(text: t)
+                .position(x: geo.size.width * t.x + textDrag.width, y: geo.size.height * t.y + textDrag.height)
+                .gesture(
+                    DragGesture()
+                        .onChanged { textDrag = $0.translation }
+                        .onEnded { v in
+                            var moved = t
+                            moved.x = min(max(t.x + v.translation.width / geo.size.width, 0.08), 0.92)
+                            moved.y = min(max(t.y + v.translation.height / geo.size.height, 0.12), 0.82)
+                            text = moved
+                            textDrag = .zero
+                        }
+                )
+                .onTapGesture { editingText = true }
+                .accessibilityLabel("Text: \(t.text). Tap to edit, drag to move")
+                .accessibilityAddTraits(.isButton)
         }
-        .padding(.horizontal, 16)
     }
 
     // MARK: Actions

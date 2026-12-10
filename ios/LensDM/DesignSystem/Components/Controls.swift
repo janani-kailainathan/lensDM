@@ -64,24 +64,25 @@ struct Chip: View {
     let label: String
     var isOn: Bool
     var showsCheck = false
-    var height: CGFloat = 44
+    var height: CGFloat = 36
     let action: () -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
         let c = theme.colors
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 if showsCheck && isOn {
                     Image(.check).font(.system(size: 14, weight: .semibold))
                 }
-                Text(label).textStyle(height < 44 ? theme.type.label : theme.type.bodyMedium)
+                Text(label)
+                    .textStyle(isOn ? theme.type.labelStrong : theme.type.label)
+                    .fontWeight(isOn ? .semibold : .medium)
             }
-            .foregroundStyle(isOn ? c.pfg : c.fg)
-            .padding(.horizontal, height < 44 ? 13 : 16)
+            .foregroundStyle(isOn ? c.onPriContainer : c.fg)
+            .padding(.horizontal, 14)
             .frame(height: height)
-            .background(Capsule().fill(isOn ? c.pri : c.card))
-            .overlay(Capsule().strokeBorder(isOn ? c.pri : c.bd, lineWidth: 1))
+            .background(Capsule().fill(isOn ? c.priContainer : c.fill))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

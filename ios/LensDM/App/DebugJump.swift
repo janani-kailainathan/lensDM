@@ -4,11 +4,11 @@ import Foundation
 /// Pass it as a launch argument, e.g. `-ldScreen match`, from Xcode's scheme
 /// editor or `xcrun simctl launch`. Ignored in release builds.
 enum DebugJump: String, CaseIterable {
-    case welcome, interests, horoscope, idcheck, language
-    case feed, comments, match, profile, profile2, discover, activity, remix, share
+    case welcome, signup, language, aboutyou, horoscope, idcheck, interests
+    case feed, comments, match, profile, profile2, discover, blinddate, blindcall, activity, remix, share
     case create, duet, post
-    case ask, inbox, chat
-    case me, medetails, mehoroscope, settings
+    case ask, inbox, chat, horotab
+    case me, medetails, mehoroscope, settings, people
     case type
 
     static func fromLaunchArguments() -> DebugJump? {
@@ -21,7 +21,7 @@ enum DebugJump: String, CaseIterable {
 
     var startsInApp: Bool {
         switch self {
-        case .welcome, .interests, .horoscope, .idcheck, .language: false
+        case .welcome, .signup, .language, .aboutyou, .horoscope, .idcheck, .interests: false
         default: true
         }
     }
@@ -30,14 +30,18 @@ enum DebugJump: String, CaseIterable {
         app.debugJump = self
         switch self {
         case .welcome: app.onboardingStep = 0
-        case .interests: app.onboardingStep = 1
-        case .horoscope: app.onboardingStep = 2
-        case .idcheck: app.onboardingStep = 3
-        case .language: app.onboardingStep = 4
-        case .discover: app.feed.tab = .discover
-        case .ask: app.tab = .ask
+        case .signup: app.signUpStage = .phone
+        case .language: app.onboardingStep = 1
+        case .aboutyou: app.onboardingStep = 2
+        case .horoscope: app.onboardingStep = 3
+        case .idcheck: app.onboardingStep = 4
+        case .interests: app.onboardingStep = 5
+        case .blinddate, .blindcall: app.feed.tab = .blindDate
+        case .ask: app.assistantOpen = true
+        case .horotab: app.tab = .horoscope
         case .inbox, .chat: app.tab = .inbox
-        case .me, .medetails, .mehoroscope, .settings, .type: app.tab = .me
+        case .me, .medetails, .settings, .people, .type: app.tab = .me
+        case .mehoroscope: app.tab = .horoscope
         case .create: app.startCreate(.normal, source: nil)
         case .duet: app.startCreate(.duet, source: MockData.posts[1])
         case .post: app.startCreate(.normal, source: nil)

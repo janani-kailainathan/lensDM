@@ -24,6 +24,12 @@ final class AssistantModel {
         return hour < 12 ? "Morning ideas" : hour < 17 ? "Afternoon plans" : "Evening thoughts"
     }
 
+    /// Starts a new chat.
+    func reset() {
+        messages = []
+        thinking = false
+    }
+
     func send(_ text: String) async {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, !thinking else { return }

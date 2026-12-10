@@ -75,10 +75,18 @@ final class FeedGestureTests: XCTestCase {
         XCTAssertFalse(app.buttons["Back"].isHittable, "a photo swipe should not open the profile")
     }
 
-    func testMatchChipOpensReport() {
+    /// The match button on the rail, for people who fit the preference.
+    private func matchButtons(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Match' AND label CONTAINS 'percent'"))
+    }
+
+    func testMatchButtonOpensReport() {
         let app = launch()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'")).firstMatch.tap()
+        matchButtons(app).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["You & Amaya"].waitForExistence(timeout: 2))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Porondam'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["All 10 factors"].waitForExistence(timeout: 2), "system detail did not open")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["Send interest"].tap()
         XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 2))
     }
@@ -94,17 +102,30 @@ final class FeedGestureTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1,205 comments"].exists)
     }
 
-    func testFollowThenFollowingTabShowsCreator() {
+    func testBlindDateCall() {
         let app = launch()
-        app.buttons["Follow"].firstMatch.tap()
-        app.buttons["Following"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["@amaya.cooks"].firstMatch.waitForHittable(), "followed creator missing from Following")
+        app.buttons["Blind date"].tap()
+        app.buttons["Start a blind date"].tap()
+        XCTAssertTrue(app.staticTexts["Finding a good match…"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons["Next person"].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '% match'")).firstMatch
+                        .waitForExistence(timeout: 4), "call did not connect")
+        snap(app, "blind-date-call")
+        app.buttons["End blind date"].tap()
+        XCTAssertTrue(app.staticTexts["Blind date ended"].waitForExistence(timeout: 2))
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Start a blind date"].waitForExistence(timeout: 2))
+    }
+
+    func testCaptionOpensOnTap() {
+        let app = launch()
+        app.buttons["@amaya.cooks"].tap()
+        XCTAssertTrue(app.staticTexts["#srilankanfood"].waitForExistence(timeout: 2), "caption did not open")
     }
 
     func testTabsAndChat() {
         let app = launch()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Messages'")).firstMatch.tap()
+        app.tabBars.buttons["Inbox"].tap()
         XCTAssertTrue(app.staticTexts["Amma"].waitForExistence(timeout: 3))
         app.staticTexts["Amma"].tap()
         let field = app.descendants(matching: .any).matching(identifier: "composer").firstMatch
@@ -118,8 +139,8 @@ final class FeedGestureTests: XCTestCase {
 
     func testAssistantReplies() {
         let app = launch()
-        app.buttons["Ask"].tap()
-        let field = app.textFields["Type or hold to talk"]
+        app.tabBars.buttons["LDM"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "ldm-composer").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 2))
         field.tap()
         field.typeText("Who is my best match?\n")
@@ -131,12 +152,12 @@ final class FeedGestureTests: XCTestCase {
 
     func testAcceptInterestOpensChat() {
         let app = launch()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inbox'")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Waiting for you"].waitForExistence(timeout: 3), "Interests should open first")
+        app.tabBars.buttons["Inbox"].tap()
+        XCTAssertTrue(app.buttons["Accept"].firstMatch.waitForExistence(timeout: 3), "interests should be at the top")
         app.buttons["Accept"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Interest accepted"].waitForExistence(timeout: 2), "no celebration")
         snap(app, "celebration")
-        XCTAssertTrue(app.staticTexts["Say hello"].waitForExistence(timeout: 5), "accepting should open the chat")
+        XCTAssertTrue(app.buttons["Say hello 👋"].waitForExistence(timeout: 5), "accepting should open the chat")
         snap(app, "new-chat")
     }
 
@@ -148,15 +169,13 @@ final class FeedGestureTests: XCTestCase {
         XCTAssertTrue(app.buttons["Interest sent"].firstMatch.waitForExistence(timeout: 2))
     }
 
-    func testOnlyPreferredPeopleGetMatchChips() {
+    func testOnlyPreferredPeopleGetMatchScores() {
         let app = launch()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'")).firstMatch.exists,
-                      "Amaya (a bride) should have a chip")
+        XCTAssertTrue(matchButtons(app).firstMatch.exists, "Amaya (a bride) should have a score")
         surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
         XCTAssertTrue(app.buttons["@ruwan.lens"].waitForHittable())
-        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'"))
-        XCTAssertFalse(chip.allElementsBoundByIndex.contains { $0.isHittable },
-                       "Ruwan (a groom) should have no chip for someone looking for a bride")
+        XCTAssertFalse(matchButtons(app).allElementsBoundByIndex.contains { $0.isHittable },
+                       "Ruwan (a groom) should have no score for someone looking for a bride")
     }
 
     func testHoroscopeSystemsShowTheirSections() {
@@ -191,12 +210,43 @@ final class FeedGestureTests: XCTestCase {
         snap(app, "form-bottom")
         groom.tap()
         XCTAssertTrue(groom.isSelected, "Groom should be selected")
-        app.buttons["Home"].tap()
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].waitForHittable())
         surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))
         XCTAssertTrue(app.buttons["@ruwan.lens"].waitForHittable())
-        let chips = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility'"))
-        XCTAssertTrue(chips.allElementsBoundByIndex.contains { $0.isHittable },
-                      "Ruwan (a groom) should get a chip when looking for a groom")
+        XCTAssertTrue(matchButtons(app).allElementsBoundByIndex.contains { $0.isHittable },
+                      "Ruwan (a groom) should get a score when looking for a groom")
+    }
+
+    func testInterestedInMeList() {
+        let app = launch("me", waitForFeed: false)
+        let stat = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Interested in me'")).firstMatch
+        XCTAssertTrue(stat.waitForExistence(timeout: 3))
+        stat.tap()
+        XCTAssertTrue(app.buttons["Accept"].firstMatch.waitForExistence(timeout: 2), "interests list did not open")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My interests'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Send an interest from someone's profile or the feed."].waitForExistence(timeout: 2))
+    }
+
+    func testCameraTextTool() {
+        let app = launch("create", waitForFeed: false)
+        let aa = app.buttons["Add text"]
+        XCTAssertTrue(aa.waitForExistence(timeout: 3))
+        aa.tap()
+        app.typeText("Sunday")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Text: Sunday'"))
+                        .firstMatch.waitForExistence(timeout: 2), "text was not placed")
+        app.buttons["Filters"].tap()
+        app.buttons["Mono"].tap()
+        XCTAssertTrue(app.buttons["Filters, Mono"].waitForExistence(timeout: 2))
+    }
+
+    func testDiscoverShowsMatches() {
+        let app = launch("discover", waitForFeed: false)
+        XCTAssertTrue(app.staticTexts["Matches for you"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'percent match'")).firstMatch.exists)
+        snap(app, "discover")
     }
 
     func testOnboardingToFeed() {
@@ -205,15 +255,24 @@ final class FeedGestureTests: XCTestCase {
         app.launchArguments = ["-ldScreen", "welcome"]
         app.launch()
         app.buttons["Continue with phone number"].tap()
-        XCTAssertTrue(app.staticTexts["What do you like watching?"].waitForExistence(timeout: 2))
-        app.buttons["Dance"].tap()
+        let phone = app.textFields["Phone number"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 2))
+        phone.typeText("771234567")
+        app.buttons["Send code"].tap()
+        let code = app.textFields["6-digit code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 2))
+        code.typeText("123456")
+        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 3), "code did not sign in")
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 2))
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["Your horoscope"].waitForExistence(timeout: 2))
-        app.buttons["Skip for now"].tap()
-        XCTAssertTrue(app.staticTexts["Verify your identity"].waitForExistence(timeout: 2))
-        app.buttons["Skip for now · verify later"].tap()
-        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 2))
-        app.buttons["Find my matches"].tap()
+        app.buttons["Add later"].tap()
+        XCTAssertTrue(app.staticTexts["Get verified"].waitForExistence(timeout: 2))
+        app.buttons["Do this later"].tap()
+        XCTAssertTrue(app.staticTexts["What do you enjoy?"].waitForExistence(timeout: 2))
+        app.buttons["Dance"].tap()
+        app.buttons["Start exploring"].tap()
         XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 3))
     }
 }

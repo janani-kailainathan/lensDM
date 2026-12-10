@@ -14,10 +14,11 @@ enum FeedSheet: Identifiable {
     }
 }
 
-enum HomeRoute: Hashable { case activity }
+enum HomeRoute: Hashable { case activity, discover, people(Creator, PeopleListView.Kind) }
 
-/// Home tab: Following / For You / Discover, the activity bell, and a
-/// creator's profile that slides in from the right.
+/// Home tab: Blind date / For You over full-screen media, search (Discover)
+/// on the left, + (Create) on the right, and a creator's profile that slides
+/// in from the right.
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
@@ -37,36 +38,38 @@ struct HomeView: View {
                 let feed = app.feed
                 let posts = feed.list(follows: app.follows)
                 ZStack(alignment: .top) {
-                    if feed.tab == .discover {
-                        theme.colors.bg.ignoresSafeArea()
-                        DiscoverView(topInset: 60) { post in
-                            feed.select(.forYou)
-                            feed.go(to: feed.posts.firstIndex(of: post) ?? 0, in: feed.posts)
-                        }
+                    if feed.tab == .blindDate {
+                        BlindDateView()
                     } else {
                         FeedPager(
                             posts: posts,
                             topInset: geo.safeAreaInsets.top,
+                            bottomInset: geo.safeAreaInsets.bottom,
                             reveal: $reveal,
                             revealCreator: $revealCreator,
                             pickerOpen: $pickerOpen,
                             onOpenProfile: openProfile,
                             onSheet: { sheet = $0 }
                         )
-                        .ignoresSafeArea(edges: .top)
-
-                        LinearGradient(colors: [theme.media.base.opacity(0.55), theme.media.base.opacity(0)],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: 120)
-                            .ignoresSafeArea(edges: .top)
-                            .allowsHitTesting(false)
+                        .ignoresSafeArea()
                     }
 
-                    HomeTopBar(onActivity: openActivity)
+                    LinearGradient(colors: [theme.media.base.opacity(0.5), theme.media.base.opacity(0)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: 130)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+
+                    if !app.blindDateInCall {
+                        HomeTopBar(onSearch: { path.append(.discover) },
+                                   onCreate: { app.startCreate(.normal, source: nil) })
+                    }
 
                     if let creator = profile ?? revealCreator {
                         ProfileView(subject: .creator(creator), onClose: closeProfile,
-                                    onMatch: { sheet = .match($0) })
+                                    onMatch: { sheet = .match($0) },
+                                    onPeople: { path.append(.people(creator, $0)) },
+                                    isTopmost: path.isEmpty)
                             .offset(x: profile != nil ? 0 : geo.size.width + reveal)
                             .transition(.move(edge: .trailing))
                             .overlay(alignment: .leading) {
@@ -80,7 +83,28 @@ struct HomeView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: HomeRoute.self) { _ in ActivityView() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .activity: ActivityView()
+                case let .people(owner, kind):
+                    PeopleListView(owner: owner, kind: kind) { creator in
+                        path.removeAll()
+                        openProfile(creator)
+                    }
+                case .discover:
+                    DiscoverView { post in
+                        path.removeAll()
+                        app.feed.select(.forYou)
+                        app.feed.go(to: app.feed.posts.firstIndex(of: post) ?? 0, in: app.feed.posts)
+                    } openProfile: { creator in
+                        path.removeAll()
+                        openProfile(creator)
+                    }
+                    .navigationTitle("Discover")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .background(theme.colors.bg.ignoresSafeArea())
+                }
+            }
         }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
@@ -97,8 +121,8 @@ struct HomeView: View {
     private var overlayOpen: Bool { profile != nil || !path.isEmpty }
 
     private var tickerKey: Bool {
-        app.tab == .home && app.feed.tab != .discover && sheet == nil && profile == nil
-            && !pickerOpen && path.isEmpty && app.createRequest == nil
+        app.tab == .home && app.feed.tab == .forYou && sheet == nil && profile == nil
+            && !pickerOpen && path.isEmpty && app.createRequest == nil && !app.assistantOpen
     }
 
     private func runTicker() async {
@@ -147,14 +171,14 @@ struct HomeView: View {
                 self.sheet = nil
                 app.startCreate(mode, source: post)
             }
-        case let .share(post): ShareSheet(post: post)
+        case let .share(post): ShareSheet(post: post) { self.sheet = .remix(post) }
         case let .match(creator): MatchSheet(creator: creator)
         }
     }
 
     private func handleDebugJump() {
         guard let jump = app.debugJump,
-              [.comments, .match, .remix, .share, .profile, .profile2, .activity].contains(jump) else { return }
+              [.comments, .match, .remix, .share, .profile, .profile2, .activity, .discover].contains(jump) else { return }
         app.debugJump = nil
         let first = app.feed.posts.first ?? MockData.posts[0]
         switch jump {
@@ -165,84 +189,57 @@ struct HomeView: View {
         case .profile: profile = first.creator
         case .profile2: profile = MockData.ruwan
         case .activity: openActivity()
+        case .discover: path.append(.discover)
         default: break
         }
     }
 }
 
-/// Bell, feed tabs and search across the top of Home.
+/// Search, the Blind date / For You segments and + across the top of Home,
+/// in Liquid Glass over the media.
 private struct HomeTopBar: View {
-    let onActivity: () -> Void
+    let onSearch: () -> Void
+    let onCreate: () -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @Namespace private var selection
 
     var body: some View {
         let feed = app.feed
-        let onMedia = feed.tab != .discover
-        let fg = onMedia ? theme.media.fg : theme.colors.fg
-        ZStack {
-            HStack(spacing: 22) {
-                ForEach(FeedTab.allCases) { tab in
+        let fg = theme.media.fg
+        HStack {
+            GlassCircleButton(icon: .search, label: "Discover", action: onSearch)
+            Spacer()
+            HStack(spacing: 2) {
+                ForEach(FeedTab.segments) { tab in
                     let on = feed.tab == tab
-                    Button { withAnimation(.easeOut(duration: 0.2)) { feed.select(tab) } } label: {
-                        VStack(spacing: 5) {
-                            // The bold width is reserved so tabs don't shift on selection.
-                            Text(tab.label)
-                                .textStyle(theme.type.feedTabSelected)
-                                .hidden()
-                                .overlay {
-                                    Text(tab.label)
-                                        .textStyle(on ? theme.type.feedTabSelected : theme.type.feedTab)
-                                        .foregroundStyle(on ? fg : (onMedia ? theme.media.fgMuted : theme.colors.mut))
-                                        .fixedSize()
+                    Button { withAnimation(.snappy(duration: 0.25)) { feed.select(tab) } } label: {
+                        Text(tab.label)
+                            .textStyle(on ? theme.type.feedTabSelected : theme.type.feedTab)
+                            .foregroundStyle(fg)
+                            .padding(.horizontal, 14)
+                            .frame(height: 34)
+                            .background {
+                                if on {
+                                    Capsule().fill(fg.opacity(0.22))
+                                        .matchedGeometryEffect(id: "segment", in: selection)
                                 }
-                            Capsule().fill(on ? fg : .clear).frame(width: 22, height: 3)
-                        }
-                        .padding(.vertical, 6)
-                        .shadow(color: onMedia ? .black.opacity(0.35) : .clear, radius: 2, y: 1)
+                            }
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }
-
-            HStack {
-                Button(action: onActivity) {
-                    Image(.notifications)
-                        .font(.system(size: 22))
-                        .foregroundStyle(fg)
-                        .overlay(alignment: .topTrailing) {
-                            if app.inbox.newActivityCount > 0 {
-                                CountBadge(text: "\(app.inbox.newActivityCount)").offset(x: 9, y: -6)
-                            }
-                        }
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Activity")
-
-                Spacer()
-
-                if onMedia {
-                    Button { withAnimation { feed.select(.discover) } } label: {
-                        Image(.search).font(.system(size: 22)).foregroundStyle(fg).frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Search")
-                }
-            }
-            .padding(.horizontal, 10)
+            .padding(3)
+            .glassEffect(.regular, in: .capsule)
+            .environment(\.colorScheme, .dark)
+            Spacer()
+            GlassCircleButton(icon: .add, label: "Create a post", action: onCreate)
         }
+        .padding(.horizontal, 16)
         .frame(height: 44)
         .padding(.top, 4)
-        .padding(.bottom, onMedia ? 0 : 10)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .background {
-            if !onMedia {
-                theme.colors.bg
-                    .ignoresSafeArea(edges: .top)
-                    .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.bd).frame(height: 1) }
-            }
-        }
     }
 }

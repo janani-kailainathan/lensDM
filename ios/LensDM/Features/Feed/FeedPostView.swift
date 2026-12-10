@@ -5,6 +5,8 @@ struct FeedPostView: View {
     let post: Post
     let isCurrent: Bool
     let topInset: CGFloat
+    /// Height of the tab bar and home indicator over the bottom of the media.
+    let bottomInset: CGFloat
     /// Sideways drag applied to the photo carousel.
     let photoDrag: CGFloat
     let showsProgress: Bool
@@ -23,9 +25,20 @@ struct FeedPostView: View {
             media
 
             LinearGradient(colors: [m.base.opacity(0), m.base.opacity(0.85)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 320)
+                .frame(height: 420)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
+
+            if captionOpen {
+                LinearGradient(stops: [.init(color: m.base.opacity(0), location: 0),
+                                       .init(color: m.base.opacity(0.55), location: 0.55),
+                                       .init(color: m.base.opacity(0.82), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .containerRelativeFrame(.vertical) { h, _ in h * 0.62 }
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
 
             if isCurrent && feed.paused {
                 Image(.play)
@@ -41,11 +54,11 @@ struct FeedPostView: View {
             caption
                 .padding(.leading, 14)
                 .padding(.trailing, 84)
-                .padding(.bottom, post.media.isPhotos ? 34 : 24)
+                .padding(.bottom, bottomInset + (post.media.isPhotos ? 44 : 22))
 
             rail
                 .padding(.trailing, 8)
-                .padding(.bottom, 118)
+                .padding(.bottom, bottomInset + 14)
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
             if showsProgress { progressIndicator }
@@ -61,7 +74,7 @@ struct FeedPostView: View {
                     pickerOpen = false
                 }
                 .padding(.trailing, 74)
-                .padding(.bottom, 430)
+                .padding(.bottom, bottomInset + 330)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
@@ -109,71 +122,71 @@ struct FeedPostView: View {
 
     // MARK: Caption
 
+    private var captionOpen: Bool { feed.openCaptions.contains(post.id) }
+
+    /// The handle; tap it to read the caption, tags and sound.
     private var caption: some View {
         let m = theme.media
-        let report = feed.report(for: post.creator)
-        let facts = feed.facts(for: post.creator)
         return VStack(alignment: .leading, spacing: 8) {
-            Button { onOpenProfile(post.creator) } label: {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { feed.toggleCaption(post) }
+            } label: {
                 HStack(spacing: 5) {
                     Text("@\(post.creator.handle)")
                         .textStyle(theme.type.h3)
                         .lineLimit(1)
                     if post.creator.isVerified {
                         Image(.verified)
-                            .font(.system(size: 15))
+                            .font(.system(size: 16))
                             .foregroundStyle(m.verified)
                             .accessibilityLabel("Verified")
                     }
                 }
                 .foregroundStyle(m.fg)
                 .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                .frame(minHeight: 32)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("@\(post.creator.handle)")
             .accessibilityValue(post.creator.isVerified ? "Verified" : "")
+            .accessibilityHint(captionOpen ? "Hides the caption" : "Shows the caption")
 
-            if report != nil || facts != nil {
-                HStack(spacing: 8) {
-                    if let report {
-                        Button {
-                            Haptics.tap()
-                            onSheet(.match(post.creator))
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(.favorite).font(.system(size: 13))
-                                Text("\(report.percent)% match")
-                                    .textStyle(theme.type.labelStrong)
-                                    .monospacedDigit()
-                            }
-                            .foregroundStyle(m.onAccent)
-                            .padding(.leading, 8).padding(.trailing, 10)
-                            .frame(height: 28)
-                            .background(Capsule().fill(m.accent))
-                            .shadow(color: .black.opacity(0.25), radius: 5, y: 2)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Compatibility \(report.percent) percent. See details")
-                    }
-                    if let facts {
-                        Text(facts.summary)
+            if captionOpen {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(post.caption)
                             .textStyle(theme.type.label)
                             .foregroundStyle(m.fg)
-                            .lineLimit(1)
-                            .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
-                            .allowsHitTesting(false)
+                            .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
+                            .onTapGesture { withAnimation(.easeOut(duration: 0.2)) { feed.toggleCaption(post) } }
+                        if !post.tagList.isEmpty {
+                            FlowLayout(spacing: 6) {
+                                ForEach(post.tagList, id: \.self) { tag in
+                                    Text(tag)
+                                        .textStyle(theme.type.footnote)
+                                        .fontWeight(.semibold)
+                                        .foregroundStyle(m.fg)
+                                        .padding(.horizontal, 10)
+                                        .frame(height: 28)
+                                        .glassEffect(.regular, in: .capsule)
+                                }
+                            }
+                            .environment(\.colorScheme, .dark)
+                        }
+                        HStack(spacing: 5) {
+                            Image(.musicNote).font(.system(size: 13))
+                            Text(post.sound).textStyle(theme.type.footnote).lineLimit(1)
+                        }
+                        .foregroundStyle(m.fg.opacity(0.75))
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: 260)
+                .fixedSize(horizontal: false, vertical: true)
+                .scrollBounceBehavior(.basedOnSize)
+                .transition(.opacity)
             }
-
-            ExpandableCaption(caption: post.caption, tags: post.tags)
-
-            HStack(spacing: 5) {
-                Image(.musicNote).font(.system(size: 11))
-                Text(post.sound).textStyle(theme.type.caption).lineLimit(1)
-            }
-            .foregroundStyle(m.fgMuted)
-            .allowsHitTesting(false)
         }
     }
 
@@ -209,7 +222,7 @@ struct FeedPostView: View {
             railButton(icon: .chatBubble, text: Format.compact(feed.commentCount(post)), label: "Comments") {
                 onSheet(.comments(post))
             }
-            railButton(icon: .remix, text: "Remix", label: "Remix") { onSheet(.remix(post)) }
+            matchButton
             railButton(icon: .share, text: Format.compact(post.shareCount), label: "Share") { onSheet(.share(post)) }
 
             Stripes(a: Color(hex: post.creator.tint.a), b: m.base, width: 4)
@@ -223,6 +236,36 @@ struct FeedPostView: View {
         .frame(width: 64)
     }
 
+    /// Compatibility with this person, for people who fit the user's
+    /// preference; others just say "Match".
+    private var matchButton: some View {
+        let m = theme.media
+        let report = feed.report(for: post.creator)
+        let fits = app.fitsPreference(post.creator)
+        return Button {
+            if fits, report != nil {
+                Haptics.tap()
+                onSheet(.match(post.creator))
+            } else {
+                app.showToast("\(post.creator.firstName) isn't a \(app.me.seeking.rawValue.lowercased()), so there is no match score")
+            }
+        } label: {
+            VStack(spacing: 4) {
+                VennGlyph(lineWidth: 2.4)
+                    .frame(width: 34, height: 22)
+                    .frame(width: 36, height: 34)
+                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                Text(fits && report != nil ? "\(report!.percent)%" : "Match")
+                    .textStyle(theme.type.railCount)
+                    .monospacedDigit()
+                    .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+            }
+            .foregroundStyle(m.fg)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(fits && report != nil ? "Match \(report!.percent) percent. See details" : "Match")
+    }
+
     private func likeButton(_ reaction: Reaction?) -> some View {
         let m = theme.media
         let color: Color = switch reaction?.tone {
@@ -233,7 +276,7 @@ struct FeedPostView: View {
         return VStack(spacing: 4) {
             Group {
                 if let reaction, reaction != .love {
-                    Text(reaction.glyph).font(.custom(FontFace.name(.sans, .regular), size: 30))
+                    Text(reaction.glyph).font(.system(size: 30))
                 } else {
                     Image(.favorite).font(.system(size: 30))
                 }
@@ -242,7 +285,7 @@ struct FeedPostView: View {
             .frame(width: 36, height: 36)
             .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
             Text(Format.compact(feed.likeCount(post)))
-                .textStyle(theme.type.label)
+                .textStyle(theme.type.railCount)
                 .monospacedDigit()
                 .foregroundStyle(m.fg)
                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
@@ -267,7 +310,7 @@ struct FeedPostView: View {
                     .frame(width: 36, height: 34)
                     .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 Text(text)
-                    .textStyle(theme.type.label)
+                    .textStyle(theme.type.railCount)
                     .monospacedDigit()
                     .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
             }
@@ -299,17 +342,7 @@ struct FeedPostView: View {
             }
             .animation(.easeOut(duration: 0.25), value: i)
             .frame(maxWidth: .infinity)
-            .padding(.bottom, 6)
-        } else {
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(m.fg.opacity(0.18))
-                    Rectangle().fill(m.fg).frame(width: g.size.width * (feed.progress[post.id] ?? 0))
-                }
-            }
-            .frame(height: 3)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
+            .padding(.bottom, bottomInset + 4)
         }
     }
 }
@@ -331,7 +364,7 @@ struct ReactionPicker: View {
                 }
                 Button { pick(reaction) } label: {
                     VStack(spacing: 4) {
-                        Text(reaction.glyph).font(.custom(FontFace.name(.sans, .regular), size: 28)).foregroundStyle(color)
+                        Text(reaction.glyph).font(.system(size: 28)).foregroundStyle(color)
                         Text(reaction.label).textStyle(theme.type.caption).foregroundStyle(m.fg)
                     }
                     .frame(width: 52)
@@ -348,49 +381,5 @@ struct ReactionPicker: View {
         .overlay(Capsule().strokeBorder(m.panelBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.45), radius: 15, y: 12)
         .transition(.scale(scale: 0.8, anchor: .trailing).combined(with: .opacity))
-    }
-}
-
-/// A caption cut to two lines, with "more" to read the rest.
-private struct ExpandableCaption: View {
-    let caption: String
-    let tags: String
-    @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicType
-    @State private var expanded = false
-    @State private var fullHeight: CGFloat = 0
-    @State private var shortHeight: CGFloat = 0
-
-    private var text: Text {
-        Text("\(caption) \(Text(tags).font(theme.type.bodyStrong.font(dynamicType)))")
-    }
-
-    var body: some View {
-        let m = theme.media
-        let truncated = fullHeight > shortHeight + 1
-        VStack(alignment: .leading, spacing: 2) {
-            text
-                .textStyle(theme.type.body)
-                .lineLimit(expanded ? nil : 2)
-                .foregroundStyle(m.fg)
-                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !expanded { shortHeight = $0 } }
-                .background {
-                    // Measures the caption at full length to know whether it was cut.
-                    text.textStyle(theme.type.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
-                }
-            if truncated || expanded {
-                Button(expanded ? "less" : "more") {
-                    withAnimation(.easeOut(duration: 0.2)) { expanded.toggle() }
-                }
-                .textStyle(theme.type.labelStrong)
-                .foregroundStyle(m.fg)
-                .buttonStyle(.plain)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }

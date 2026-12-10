@@ -1,8 +1,14 @@
 # LensDM for iOS
 
-Native SwiftUI app built from the Claude Design prototype
-("lensdm mobile app"). It runs on mock data; the backend (`../backend`) is
-not wired in yet.
+Native SwiftUI app built from the Claude Design prototype ("Tala App",
+10 Dec 2026 redesign). It aims for a native iOS feel: SF Pro, iOS system
+colours, Liquid Glass bars and sheets, SF Symbols. It runs on mock data; the
+backend (`../backend`) is not wired in yet.
+
+Tabs: **Home** (Blind date / For You, search → Discover, + → Create),
+**Inbox**, **LDM** (opens the assistant as a sheet over any tab),
+**Horoscope** (Forecast, Matches, My chart) and **Me** (profile, Edit
+Profile, Settings).
 
 - iOS 26+, Swift 6, SwiftUI, no third-party dependencies
 - Open `LensDM.xcodeproj` in Xcode 27 and run the **LensDM** scheme
@@ -16,17 +22,18 @@ LensDM/
 ├── App/            entry point, app state (AppModel), tab bar, debug jumps
 ├── DesignSystem/   ← every colour, font, size and icon lives here
 │   ├── Palette.swift          colour roles (bg, card, pop, bd, fg, mut, pri, …)
-│   ├── Palettes/              WarmHeritage.swift (the design), Monsoon.swift (example)
-│   ├── Typography.swift       type scale; fonts in Resources/Fonts
+│   ├── Palettes/              IOSSystem.swift (default), WarmHeritage.swift, Monsoon.swift (example)
+│   ├── Typography.swift       type scale on the system font (SF Pro)
 │   ├── Metrics.swift          spacing, radii, control heights
 │   ├── Icons.swift            all icons, mapped to SF Symbols
 │   ├── Theme.swift            Theme + ThemeStore (saved choice of palette/appearance)
-│   └── Components/            buttons, chips, segmented choice, avatar, match ring, toast…
+│   └── Components/            buttons, glass buttons, chips, grouped sections, avatar, toast…
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)
 │   └── Mock/       the prototype's sample data behind those protocols
-├── Features/       Onboarding, Feed, Match, Discover, Profile, Create, Inbox, Assistant
+├── Features/       Onboarding, Feed (incl. Blind date), Match, Discover, Horoscope,
+│                   Profile (incl. Edit Profile, Settings), Create, Inbox, Assistant
 └── Resources/      fonts (OFL), asset catalog
 LensDMUITests/      UI tests that drive the feed gestures and main flows
 ```
@@ -36,18 +43,17 @@ LensDMUITests/      UI tests that drive the feed gestures and main flows
 Screens never use hex values or font names directly; they read
 `@Environment(\.theme)`.
 
-- **Colours:** copy `DesignSystem/Palettes/WarmHeritage.swift`, change the
-  values, add it to `PaletteSet.all` in `Palette.swift`. Pick it in the app
-  under Me › ☰ › Colour palette. Each palette has a light set, a dark set, and
-  `media` colours used over photos and video (the feed and camera stay dark).
-- **Fonts:** the type scale follows `design_system.md` §3 (serif Display, Name and
-  Verdict for brand moments; sans H1, H2,
-  H3, Body Large, Body, Label/Meta, Badge) and lives in `Typography.swift`.
-  Readable text is never below 16pt. Sinhala and Tamil characters fall back
-  to Noto Sans Sinhala / Tamil automatically, and body text gets 1.75 line
-  height when the app language is Sinhala or Tamil. To change a typeface,
-  drop its .ttf files in `Resources/Fonts` (registered at launch) and change
-  the names in `FontFace`.
+- **Colours (swappable):** copy `DesignSystem/Palettes/IOSSystem.swift`,
+  change the values, add it to `PaletteSet.all` in `Palette.swift`. Pick it in
+  the app under Me › Settings › Colour palette. Each palette has a light set, a
+  dark set, and `media` colours used over photos and video (the feed and
+  camera stay dark). Warm Heritage (the earlier maroon and gold look) is kept
+  as an option.
+- **Fonts (fixed):** the system font (SF Pro) on the iOS type ramp, in
+  `Typography.swift`. Fonts are deliberately not part of a palette. Sinhala
+  and Tamil characters fall back to the bundled Noto Sans Sinhala / Tamil,
+  and body text gets 1.75 line height when the app language is Sinhala or
+  Tamil.
 - **Icons:** change the SF Symbol name in `Icons.swift`.
 
 ## Opening a screen directly
@@ -55,9 +61,9 @@ Screens never use hex values or font names directly; they read
 Debug builds accept `-ldScreen <name>` (Xcode: Product › Scheme › Edit Scheme ›
 Arguments), like the prototype's "Jump to" buttons:
 
-`welcome interests horoscope idcheck language feed comments match profile
-discover activity remix share create duet post ask inbox chat me medetails
-mehoroscope settings`
+`welcome signup language aboutyou horoscope idcheck interests feed comments
+match profile discover blinddate blindcall activity remix share create duet
+post ask inbox chat horotab me medetails mehoroscope settings people type`
 
 ## Tests
 
@@ -67,18 +73,32 @@ xcodebuild test -project LensDM.xcodeproj -scheme LensDM \
 ```
 
 They check: swipe up/down, tap to pause, double-tap to like, hold the heart
-for reactions, swipe left to a profile, photo carousel paging, the match
-sheet, comments, follow → Following tab, chat with a reply, and onboarding
-through to the feed.
+for reactions, swipe left to a profile, photo carousel paging, tapping the
+handle to read the caption, the match button and compatibility sheet,
+comments, a blind date call, accepting an interest, chat with a reply, LDM,
+Discover's matches, the Interested in me list, the camera's text tool and
+filters,
+Looking for moving match scores, and phone sign-in through onboarding to the
+feed.
 
 ## Not built yet
 
 Placeholders show a toast saying so.
 
-- Real video/photo playback (AVPlayer) and the camera (AVFoundation + filters);
-  media and viewfinder are striped placeholders
-- Network layer for the Go backend (`AppConfig.services` is `.mock`)
-- Sign-in, ID upload, horoscope file picker
-- Settings beyond appearance, profile editing for others, astrologer chat,
-  new message, attachments, voice, sound search/trim, effects, gallery upload
+- Real video/photo playback (AVPlayer) and the camera (AVFoundation);
+  media and viewfinder are striped placeholders. Camera filters and text are
+  drawn as SwiftUI effects for now (`Create/CameraEffects.swift`)
+- Network layer for the Go backend (`AppConfig.services` is `.mock`). The
+  screens already call service protocols for this, including sign-in codes
+  (`AccountService.requestCode/verifyCode`) and the daily reading
+  (`HoroscopeService`).
+- Blind date video (calls are simulated: the camera and the other person are
+  placeholders); picking who to call is mock data
+- Settings rows marked "not built yet" (phone number, security, linked
+  sign-ins, match preferences, blocked accounts, hidden words, drafts, saved
+  posts, help pages, delete account)
+- Real sign-in (Apple, Google, Facebook, Instagram), ID upload, horoscope
+  file picker
+- Astrologer chat, new chat, attachments, voice, sound search/trim, effects,
+  gallery upload
 - Localisation into Tamil and Sinhala (the language choice is stored only)

@@ -10,7 +10,7 @@ struct RootView: View {
             switch app.phase {
             case .onboarding:
                 OnboardingFlow()
-                    .themed(themeStore.theme(.light))
+                    .themed(themeStore.theme(.dark))
                     .transition(.opacity)
             case .app:
                 MainView()
@@ -41,7 +41,7 @@ struct RootView: View {
     /// The feed and camera are always dark, so the status bar stays light
     /// over them even in the light appearance.
     private var statusBarScheme: ColorScheme {
-        if app.phase == .onboarding { return .light }
+        if app.phase == .onboarding { return .dark }
         if app.mediaOnScreen || app.coverUnderStatusBar { return .dark }
         return themeStore.scheme
     }

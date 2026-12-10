@@ -23,7 +23,7 @@ struct Theme: Sendable {
         avatarTints[abs(index) % max(avatarTints.count, 1)]
     }
 
-    static let `default` = Theme(palette: .warmHeritage, scheme: .dark)
+    static let `default` = Theme(palette: .iosSystem, scheme: .dark)
 }
 
 extension EnvironmentValues {
@@ -55,7 +55,7 @@ final class ThemeStore {
 
     init() {
         let defaults = UserDefaults.standard
-        paletteID = defaults.string(forKey: Keys.palette) ?? PaletteSet.warmHeritage.id
+        paletteID = defaults.string(forKey: Keys.palette) ?? PaletteSet.iosSystem.id
         appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
     }
 

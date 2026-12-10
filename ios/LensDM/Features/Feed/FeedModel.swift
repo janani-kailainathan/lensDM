@@ -29,6 +29,8 @@ final class FeedModel {
     var holding = false
     var scrubbing = false
     var reactions: [String: Reaction] = [:]
+    /// Posts whose caption is showing (the feed shows only the handle until tapped).
+    var openCaptions: Set<String> = []
     /// Moves to the next post when one finishes (off in the prototype).
     var autoAdvance = false
 
@@ -63,10 +65,8 @@ final class FeedModel {
 
     func facts(for creator: Creator) -> MatchFacts? { facts[creator.handle] }
 
-    /// Posts shown in the current tab.
-    func list(follows: Set<String>) -> [Post] {
-        tab == .following ? posts.filter { follows.contains($0.creator.handle) } : posts
-    }
+    /// Posts shown in the feed.
+    func list(follows: Set<String>) -> [Post] { posts }
 
     func select(_ tab: FeedTab) {
         self.tab = tab
@@ -155,5 +155,9 @@ final class FeedModel {
 
     func likeCount(_ post: Post) -> Int {
         post.likeCount + (reactions[post.id] == nil ? 0 : 1)
+    }
+
+    func toggleCaption(_ post: Post) {
+        if openCaptions.remove(post.id) == nil { openCaptions.insert(post.id) }
     }
 }

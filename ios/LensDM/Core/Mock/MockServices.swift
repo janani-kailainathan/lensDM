@@ -116,6 +116,9 @@ struct MockAssistantService: AssistantService {
 }
 
 struct MockAccountService: AccountService {
+    func requestCode(phone: String) async throws {}
+    /// Any six digits sign in.
+    func verifyCode(_ code: String, phone: String) async throws -> Bool { code.count == 6 }
     func currentUser() async throws -> MyProfile { MockData.me }
     func save(_ profile: MyProfile) async throws {}
     func save(_ horoscope: Horoscope) async throws {}

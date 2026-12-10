@@ -1,5 +1,11 @@
 # Design System: Sri Lankan Matrimony Platform
 
+> **iOS app (since 10 Dec 2026):** the iOS app follows Apple's defaults for a
+> native feel: SF Pro on the iOS type ramp, iOS system colours (system blue,
+> pure-black dark mode) and Liquid Glass. Warm Heritage below stays available
+> there as a swappable colour palette (Me › Settings › Colour palette); fonts
+> are fixed to the system font. See `ios/README.md`.
+
 ## 1. Visual Direction & Cultural Context
 Designed specifically for the **Sri Lankan matrimony market**, this system balances cultural reverence, family trust, and modern usability. It serves both young urban professionals and older parents/guardians who frequently browse profiles, compare biodata, and verify family details on desktop and mobile.
 

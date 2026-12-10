@@ -40,6 +40,16 @@ struct Palette: Sendable {
     var gold: Color
     /// Errors and destructive actions.
     var err: Color
+    /// iOS "tertiary fill": unselected chips, segmented tracks, disabled
+    /// buttons, the clear button in text fields.
+    var fill: Color = Color(.sRGB, red: 118 / 255, green: 118 / 255, blue: 128 / 255, opacity: 0.18)
+    /// Gold or orange text on light backgrounds (gold itself is too pale for text).
+    var goldText: Color? = nil
+    /// Incoming chat bubble.
+    var bubble: Color? = nil
+
+    var goldForText: Color { goldText ?? gold }
+    var bubbleIn: Color { bubble ?? pop }
 }
 
 /// Colours drawn on top of photos and videos. The feed and camera stay dark in
@@ -73,9 +83,10 @@ struct MediaPalette: Sendable {
 /// A complete, switchable colour scheme: a light palette, a dark palette and
 /// the colours used over media.
 ///
-/// To try a different look, copy `Palettes/WarmHeritage.swift`, change the
+/// To try a different look, copy `Palettes/IOSSystem.swift`, change the
 /// values, and add the new set to `PaletteSet.all`. It then appears in
-/// Me › Settings › Appearance.
+/// Me › Settings › Appearance. Fonts are not part of a palette: the app always
+/// uses the system font (SF Pro).
 struct PaletteSet: Identifiable, Sendable {
     let id: String
     let name: String
@@ -89,10 +100,10 @@ struct PaletteSet: Identifiable, Sendable {
         scheme == .dark ? dark : light
     }
 
-    static let all: [PaletteSet] = [.warmHeritage, .monsoon]
+    static let all: [PaletteSet] = [.iosSystem, .warmHeritage, .monsoon]
 
     static func named(_ id: String) -> PaletteSet {
-        all.first { $0.id == id } ?? .warmHeritage
+        all.first { $0.id == id } ?? .iosSystem
     }
 }
 

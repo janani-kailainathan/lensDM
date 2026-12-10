@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Search, trending hashtags and sounds, and a grid of popular posts.
+/// Home › Discover: search, trending tags, matches for you (with filters)
+/// and popular videos.
 struct DiscoverView: View {
-    let topInset: CGFloat
     let open: (Post) -> Void
+    var openProfile: ((Creator) -> Void)? = nil
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @State private var query = ""
     @State private var tags: [String] = []
-    @State private var sounds: [(sound: Sound, uses: String)] = []
     @State private var age: AgeRange = .any
     @State private var city = Self.any
     @State private var community = Self.any
@@ -30,138 +30,182 @@ struct DiscoverView: View {
         }
     }
 
-    private var filtering: Bool { age != .any || city != Self.any || community != Self.any }
-
     var body: some View {
         let c = theme.colors
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let results = filtered(q)
+        let results = posts(matching: q)
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                HStack(spacing: 10) {
-                    Image(.search).font(.system(size: 18)).foregroundStyle(c.mut)
-                    TextField("Search videos, creators, sounds", text: $query)
-                        .textStyle(theme.type.body)
-                        .foregroundStyle(c.fg)
-                        .submitLabel(.search)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
-                    if !query.isEmpty {
-                        Button { query = "" } label: {
-                            Image(.cancel).font(.system(size: 17)).foregroundStyle(c.mut)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Clear search")
-                    }
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 46)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.pop))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
-
-                filterBar
-
-                FlowLayout(spacing: 8) {
-                    ForEach(tags, id: \.self) { tag in
-                        Chip(label: tag, isOn: q == tag, height: 36) { query = q == tag ? "" : tag }
-                    }
-                }
-
-                if q.isEmpty {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Trending sounds").textStyle(theme.type.h2).foregroundStyle(c.fg)
-                        ForEach(sounds, id: \.sound.id) { item in
-                            HStack(spacing: 12) {
-                                Image(.musicNote)
-                                    .font(.system(size: 20))
-                                    .foregroundStyle(theme.media.fg)
-                                    .frame(width: 52, height: 52)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(hex: item.sound.tint.a)))
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(item.sound.title).textStyle(theme.type.bodyMedium).foregroundStyle(c.fg)
-                                    Text("\(item.sound.artist) · \(item.uses)").textStyle(theme.type.label).foregroundStyle(c.mut)
-                                }
-                                Spacer()
-                                Button("Use") { app.startCreate(.normal, source: nil) }
-                                    .buttonStyle(.ld(.secondary, size: .compact, fullWidth: false))
-                                    .fixedSize()
-                            }
+            VStack(alignment: .leading, spacing: 0) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(tags, id: \.self) { tag in
+                            Chip(label: tag, isOn: q == tag) { query = q == tag ? "" : tag }
                         }
                     }
+                    .padding(.horizontal, 16)
                 }
+                .scrollIndicators(.hidden)
+                .padding(.top, 2)
+                .padding(.bottom, 22)
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(filtering ? "Matches for you" : (q.isEmpty ? "Popular this week" : "Results"))
-                        .textStyle(theme.type.h2).foregroundStyle(c.fg)
-                    if filtering && results.isEmpty {
-                        EmptyState(icon: .search, title: "No matches",
-                                   message: "Nobody fits all of these filters yet. Try a wider age range or another city.",
-                                   action: ("Clear filters", { age = .any; city = Self.any; community = Self.any }))
-                    } else if !q.isEmpty && results.isEmpty {
-                        Text("No videos match “\(query)”. Try a creator name or a hashtag.")
-                            .textStyle(theme.type.body).foregroundStyle(c.mut)
-                    }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
-                        ForEach(Array(results.enumerated()), id: \.offset) { i, post in
-                            Button { open(post) } label: {
-                                Stripes(a: Color(hex: i % 2 == 1 ? post.creator.tint.a : post.creator.tint.b),
-                                        b: theme.media.base, width: CGFloat(10 + (i % 3) * 4))
-                                    .aspectRatio(3 / 4, contentMode: .fill)
-                                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                                    .overlay(alignment: .bottomLeading) {
-                                        HStack(spacing: 2) {
-                                            Image(.play).font(.system(size: 11))
-                                            Text(Format.compact(post.likeCount * (4 + i % 3))).textStyle(theme.type.caption).monospacedDigit()
-                                        }
-                                        .foregroundStyle(.white)
-                                        .padding(6)
-                                    }
-                            }
+                if q.isEmpty { matchesForYou.padding(.bottom, 26) }
+
+                Text(q.isEmpty ? "Popular this week" : "Results")
+                    .textStyle(theme.type.h2).foregroundStyle(c.fg)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+                if !q.isEmpty && results.isEmpty {
+                    Text("No videos for “\(query)”. Try one of the tags above.")
+                        .textStyle(theme.type.body).foregroundStyle(c.mut)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 32).padding(.vertical, 24)
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
+                    ForEach(Array(results.enumerated()), id: \.offset) { i, post in
+                        Button { open(post) } label: { tile(post, index: i) }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("\(post.caption), by \(post.creator.name)")
-                        }
+                            .accessibilityLabel("Play video by \(post.creator.handle)")
                     }
                 }
+                .padding(.horizontal, 16)
+            }
+            .padding(.bottom, 40)
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "People, videos, #tags")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .scrollDismissesKeyboard(.interactively)
+        .background(c.bg.ignoresSafeArea())
+        .task { tags = (try? await app.services.feed.trendingTags()) ?? [] }
+    }
+
+    // MARK: Matches for you
+
+    /// People who fit the user's preference and the filters, best match first.
+    private var people: [(creator: Creator, report: MatchReport)] {
+        app.horoscopeMatches.filter { item in
+            let f = item.report.facts
+            return age.contains(f.age)
+                && (city == Self.any || f.city == city)
+                && (community == Self.any || f.community == community)
+        }
+    }
+
+    private var matchesForYou: some View {
+        let c = theme.colors
+        let people = self.people
+        let cities = Set(app.feed.facts.values.map(\.city)).sorted()
+        let communities = Set(app.feed.facts.values.map(\.community)).sorted()
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Matches for you").textStyle(theme.type.h2).foregroundStyle(c.fg)
+                Spacer()
+                Text("\(people.count) \(people.count == 1 ? "person" : "people")")
+                    .textStyle(theme.type.label).foregroundStyle(c.mut)
             }
             .padding(.horizontal, 16)
-            .padding(.top, topInset)
-            .padding(.bottom, 24)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .task {
-            tags = (try? await app.services.feed.trendingTags()) ?? []
-            sounds = (try? await app.services.feed.trendingSounds()) ?? []
+            .padding(.bottom, 10)
+
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    FilterMenu(title: "Any age", value: age == .any ? "Any age" : age.rawValue,
+                               options: AgeRange.allCases.map(\.rawValue)) { age = AgeRange(rawValue: $0) ?? .any }
+                    FilterMenu(title: "Any city", value: city == Self.any ? "Any city" : city,
+                               options: [Self.any] + cities) { city = $0 }
+                    FilterMenu(title: "Any community", value: community == Self.any ? "Any community" : community,
+                               options: [Self.any] + communities) { community = $0 }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.bottom, 12)
+
+            if people.isEmpty {
+                HStack {
+                    Text("No one fits these filters.").textStyle(theme.type.label).foregroundStyle(c.mut)
+                    Spacer()
+                    Button("Reset") { age = .any; city = Self.any; community = Self.any }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(c.pri)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(c.card))
+                .padding(.horizontal, 16)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(people, id: \.creator.handle) { item in
+                            Button { openProfile?(item.creator) } label: { personCard(item.creator, item.report) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(item.creator.name), \(item.report.percent) percent match")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+                .scrollIndicators(.hidden)
+            }
         }
     }
 
-    /// Age, city and community filters for finding matches.
-    private var filterBar: some View {
-        let cities = Set(app.feed.facts.values.map(\.city)).sorted()
-        return ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                FilterMenu(title: "Age", value: age.rawValue, isOn: age != .any,
-                           options: AgeRange.allCases.map(\.rawValue)) { age = AgeRange(rawValue: $0) ?? .any }
-                FilterMenu(title: "City", value: city, isOn: city != Self.any,
-                           options: [Self.any] + cities) { city = $0 }
-                FilterMenu(title: "Community", value: community, isOn: community != Self.any,
-                           options: [Self.any] + MyProfile.communities) { community = $0 }
+    private func personCard(_ creator: Creator, _ r: MatchReport) -> some View {
+        let c = theme.colors
+        let strong = r.percent >= 75
+        return VStack(spacing: 8) {
+            Avatar(initial: creator.initial, tint: Color(hex: creator.tint.a), size: 72)
+                .overlay(alignment: .bottomTrailing) {
+                    if creator.isVerified {
+                        Image(.verified).font(.system(size: 18)).foregroundStyle(c.pri)
+                            .background(Circle().fill(c.card).padding(1))
+                            .accessibilityLabel("Verified")
+                    }
+                }
+            VStack(spacing: 1) {
+                Text(creator.firstName).font(.system(size: 15, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
+                Text("\(r.facts.age) · \(r.facts.city)").textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(1)
             }
+            Text("\(r.percent)% match")
+                .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(strong ? c.ok : c.fg)
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(Capsule().fill(strong ? c.okbg : c.fill))
         }
-        .scrollIndicators(.hidden)
+        .padding(.top, 16).padding(.horizontal, 12).padding(.bottom, 12)
+        .frame(width: 140)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(c.card))
     }
 
-    private func filtered(_ q: String) -> [Post] {
-        let feed = app.feed
-        if filtering {
-            return feed.posts.filter { post in
-                guard app.fitsPreference(post.creator), let f = feed.facts(for: post.creator) else { return false }
-                return age.contains(f.age)
-                    && (city == Self.any || f.city == city)
-                    && (community == Self.any || f.community == community)
+    // MARK: Grid
+
+    private func tile(_ post: Post, index i: Int) -> some View {
+        Stripes(a: Color(hex: i % 2 == 1 ? post.creator.tint.a : post.creator.tint.b),
+                b: theme.media.base, width: CGFloat(12 + (i % 3) * 4))
+            .aspectRatio(3 / 4, contentMode: .fill)
+            .overlay(alignment: .topLeading) {
+                HStack(spacing: 2) {
+                    Image(.play).font(.system(size: 11))
+                    Text(Format.compact(post.likeCount * (4 + i % 3))).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                }
+                .padding(.horizontal, 7).padding(.vertical, 4)
+                .background(Capsule().fill(.black.opacity(0.45)))
+                .padding(8)
             }
-        }
-        let posts = feed.posts
-        guard !q.isEmpty else { return posts + posts.prefix(4) }
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 6) {
+                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 22)
+                    Text("@\(post.creator.handle)").font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(10)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+            }
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func posts(matching q: String) -> [Post] {
+        let posts = app.feed.posts
+        guard !q.isEmpty else { return posts }
         let needle = q.hasPrefix("#") ? String(q.dropFirst()) : q
         return posts.filter {
             "\($0.caption) \($0.creator.handle) \($0.tags) \($0.creator.name)".lowercased().contains(needle)
@@ -212,36 +256,37 @@ struct FlowLayout: Layout {
 }
 
 /// A filter chip that opens a menu of options.
+/// A filter pill that opens a menu of options.
 private struct FilterMenu: View {
     let title: String
     let value: String
-    let isOn: Bool
     let options: [String]
     let select: (String) -> Void
     @Environment(\.theme) private var theme
 
     var body: some View {
         let c = theme.colors
+        let isOn = value != title
         Menu {
             ForEach(options, id: \.self) { option in
                 Button {
                     Haptics.tap()
                     select(option)
                 } label: {
-                    if option == value { Label(option, systemImage: Icon.check.rawValue) } else { Text(option) }
+                    let shown = option == "Any" ? title : option
+                    if shown == value { Label(shown, systemImage: Icon.check.rawValue) } else { Text(shown) }
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(isOn ? "\(title): \(value)" : title)
-                Image(.expandMore).font(.system(size: 11, weight: .semibold))
+            HStack(spacing: 4) {
+                Text(value)
+                Image(.expandMore).font(.system(size: 12, weight: .semibold))
             }
-            .textStyle(theme.type.label)
-            .foregroundStyle(isOn ? c.pfg : c.fg)
-            .padding(.horizontal, 13)
-            .frame(height: 36)
-            .background(Capsule().fill(isOn ? c.pri : c.card))
-            .overlay(Capsule().strokeBorder(isOn ? c.pri : c.bd, lineWidth: 1))
+            .font(.system(size: 15, weight: isOn ? .semibold : .medium))
+            .foregroundStyle(isOn ? c.onPriContainer : c.fg)
+            .padding(.leading, 14).padding(.trailing, 10)
+            .frame(height: 34)
+            .background(Capsule().fill(isOn ? c.priContainer : c.fill))
         }
         .accessibilityLabel("\(title) filter, \(value)")
     }

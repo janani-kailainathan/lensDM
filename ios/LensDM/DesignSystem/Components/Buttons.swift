@@ -5,9 +5,9 @@ struct LDButtonStyle: ButtonStyle {
     enum Kind {
         /// Filled with the brand colour.
         case primary
-        /// Card fill with a border.
+        /// Card fill.
         case secondary
-        /// Raised fill, no border.
+        /// iOS gray fill ("tertiary fill").
         case tonal
         /// Text only, in the brand colour.
         case link
@@ -29,7 +29,7 @@ struct LDButtonStyle: ButtonStyle {
 
     var kind: Kind
     var size: Size = .regular
-    var shape: Shape = .rounded
+    var shape: Shape = .capsule
     var fullWidth = true
     var enabled = true
 
@@ -46,11 +46,11 @@ private struct LDButtonBody: View {
     var body: some View {
         let c = theme.colors
         let (bg, fg, border): (Color, Color, Color) = {
-            if !style.enabled { return (c.bd, c.mut, .clear) }
+            if !style.enabled { return (c.fill, c.mut, .clear) }
             switch style.kind {
             case .primary: return (c.pri, c.pfg, .clear)
-            case .secondary: return (c.card, c.fg, c.bd)
-            case .tonal: return (c.pop, c.fg, c.bd)
+            case .secondary: return (c.card, c.fg, .clear)
+            case .tonal: return (c.fill, c.fg, .clear)
             case .link: return (.clear, c.pri, .clear)
             case .quiet: return (.clear, c.mut, .clear)
             }
@@ -66,7 +66,7 @@ private struct LDButtonBody: View {
         case .card: theme.metrics.radiusL
         case .rounded: theme.metrics.radiusM
         }
-        let textStyle = style.size == .compact ? theme.type.label : theme.type.bodyMedium
+        let textStyle = style.size == .compact ? theme.type.labelStrong : theme.type.bodyStrong
 
         configuration.label
             .textStyle(textStyle)
@@ -90,7 +90,7 @@ extension ButtonStyle where Self == LDButtonStyle {
     static func ld(
         _ kind: LDButtonStyle.Kind,
         size: LDButtonStyle.Size = .regular,
-        shape: LDButtonStyle.Shape = .rounded,
+        shape: LDButtonStyle.Shape = .capsule,
         fullWidth: Bool = true,
         enabled: Bool = true
     ) -> LDButtonStyle {
@@ -130,6 +130,31 @@ struct IconButton: View {
         }
         .buttonStyle(.plain)
         .frame(minWidth: theme.metrics.tapTarget, minHeight: theme.metrics.tapTarget)
+        .accessibilityLabel(label)
+    }
+}
+
+/// A round Liquid Glass button, used over media (feed header, camera).
+struct GlassCircleButton: View {
+    let icon: Icon
+    let label: String
+    var size: CGFloat = 44
+    var iconSize: CGFloat = 20
+    var tint: Color? = nil
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            Image(icon)
+                .font(.system(size: iconSize, weight: .medium))
+                .foregroundStyle(theme.media.fg)
+                .frame(width: size, height: size)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(tint.map { .regular.tint($0).interactive() } ?? .regular.interactive(), in: .circle)
+        .environment(\.colorScheme, .dark)
         .accessibilityLabel(label)
     }
 }

@@ -2,7 +2,9 @@ import SwiftUI
 import Observation
 
 enum AppTab: Hashable {
-    case home, ask, create, inbox, me
+    /// `ask` is the LDM tab: it opens the assistant sheet and is never the
+    /// selected tab itself.
+    case home, inbox, ask, horoscope, me
 }
 
 enum CreateMode: String, Identifiable {
@@ -27,9 +29,12 @@ final class AppModel {
     let feed: FeedModel
     let inbox: InboxModel
     let assistant: AssistantModel
+    let blindDate = BlindDateModel()
 
     var phase: Phase
     var onboardingStep = 0
+    /// Phone sign-up over the welcome screen (number, then code).
+    var signUpStage: SignUpStage?
     var tab: AppTab = .home
     var createRequest: CreateRequest?
 
@@ -37,6 +42,7 @@ final class AppModel {
     var horoscope: Horoscope = MockData.horoscope
     var myChart: MyChart = MockData.myChart
     var verification = Verification()
+    var prefs = SettingsPrefs()
     var language: AppLanguage = .english
     var interests: Set<String> = ["Cooking", "Music"]
     var follows: Set<String> = []
@@ -58,11 +64,19 @@ final class AppModel {
     /// Screen to open on launch (debug builds, see DebugJump).
     var debugJump: DebugJump?
 
-    /// True when dark media (feed or camera) fills the screen.
+    /// The LDM assistant sheet, opened from its tab over any screen.
+    var assistantOpen = false {
+        didSet { if tab == .home { feed.paused = assistantOpen } }
+    }
+
+    /// True when dark media (feed, blind date or camera) fills the screen.
     var mediaOnScreen: Bool {
         if createRequest != nil { return true }
-        return phase == .app && tab == .home && feed.tab != .discover && !homeOverlayOpen
+        return phase == .app && tab == .home && !homeOverlayOpen
     }
+
+    /// True during a blind date call (Home hides its top bar and tab bar).
+    var blindDateInCall = false
 
     private(set) var toast: String?
     private var toastTask: Task<Void, Never>?
@@ -132,6 +146,32 @@ final class AppModel {
         }
     }
 
+    /// Where things stand with someone, for the interest button on the
+    /// compatibility sheet and profiles.
+    enum InterestState { case none, sent, received, accepted }
+
+    func interestState(with creator: Creator) -> InterestState {
+        guard let interest = inbox.interest(with: creator) else { return .none }
+        switch (interest.status, interest.direction) {
+        case (.accepted, _): return .accepted
+        case (.pending, .received): return .received
+        case (.pending, .sent): return .sent
+        case (.declined, _): return .none
+        }
+    }
+
+    /// The interest button: send, accept, or message once both said yes.
+    func interestAction(_ creator: Creator) {
+        switch interestState(with: creator) {
+        case .none: toggleInterest(creator)
+        case .sent: showToast("Waiting for \(creator.firstName) to reply")
+        case .received:
+            guard let interest = inbox.interest(with: creator) else { return }
+            Task { if await accept(interest) != nil { openChat(with: creator) } }
+        case .accepted: openChat(with: creator)
+        }
+    }
+
     /// Accepts a received interest: celebrates, and opens the chat.
     func accept(_ interest: Interest) async -> String? {
         let chat = await inbox.respond(to: interest, accept: true)
@@ -171,9 +211,10 @@ final class AppModel {
     // MARK: Navigation
 
     func select(_ tab: AppTab) {
-        if tab == .create {
-            startCreate(.normal, source: nil)
+        if tab == .ask {
+            assistantOpen.toggle()
         } else {
+            assistantOpen = false
             self.tab = tab
         }
     }

@@ -2,23 +2,22 @@ import SwiftUI
 
 extension View {
     /// Presents sheet content in the app's style at a fixed height.
-    func ldSheet(height: CGFloat? = nil, background: Color? = nil) -> some View {
-        modifier(LDSheetStyle(height: height, background: background))
+    func ldSheet(height: CGFloat? = nil, detents: Set<PresentationDetent>? = nil, background: Color? = nil) -> some View {
+        modifier(LDSheetStyle(detents: detents ?? height.map { [.height($0)] } ?? [.large], background: background))
     }
 }
 
 private struct LDSheetStyle: ViewModifier {
-    let height: CGFloat?
+    let detents: Set<PresentationDetent>
     let background: Color?
     @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
         content
             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            .presentationDetents(height.map { [.height($0)] } ?? [.large])
+            .presentationDetents(detents)
             .presentationBackground(background ?? theme.colors.card)
-            .presentationCornerRadius(theme.metrics.radiusSheet)
-            .presentationDragIndicator(.hidden)
+            .presentationDragIndicator(.visible)
     }
 }
 
@@ -30,16 +29,16 @@ struct SheetHeader: View {
 
     var body: some View {
         ZStack {
-            Text(title).textStyle(theme.type.bodyMedium).monospacedDigit().foregroundStyle(theme.colors.fg)
+            Text(title).textStyle(theme.type.h3).monospacedDigit().foregroundStyle(theme.colors.fg)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             HStack {
                 Spacer()
-                IconButton(icon: .close, label: "Close", iconSize: 18) { dismiss() }
+                IconButton(icon: .close, label: "Close", size: 32, iconSize: 14,
+                           foreground: theme.colors.mut, background: theme.colors.fill) { dismiss() }
             }
-            .padding(.trailing, 8)
+            .padding(.trailing, 14)
         }
         .frame(height: 56)
-        .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.bd).frame(height: 1) }
     }
 }
 
@@ -78,7 +77,7 @@ struct CommentsSheet: View {
                                 VStack(spacing: 2) {
                                     Image(comment.liked ? .favorite : .favoriteOutline)
                                         .font(.system(size: 17))
-                                        .foregroundStyle(comment.liked ? c.pri : c.mut)
+                                        .foregroundStyle(comment.liked ? Color(hex: 0xFF375F) : c.mut)
                                     Text(Format.compact(comment.likes + (comment.liked ? 1 : 0)))
                                         .textStyle(theme.type.caption).monospacedDigit().foregroundStyle(c.mut)
                                 }
@@ -118,9 +117,8 @@ struct CommentsSheet: View {
                 .accessibilityLabel("Post comment")
             }
             .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 12)
-            .overlay(alignment: .top) { Rectangle().fill(c.bd).frame(height: 1) }
         }
-        .ldSheet(height: 580)
+        .ldSheet(detents: [.fraction(0.68), .large])
         .task { await feed.loadComments(for: post) }
     }
 
@@ -180,6 +178,8 @@ struct RemixSheet: View {
 
 struct ShareSheet: View {
     let post: Post
+    /// Opens Remix (duet, stitch, green screen). Nil where remixing isn't offered.
+    var onRemix: (() -> Void)? = nil
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
@@ -195,6 +195,27 @@ struct ShareSheet: View {
         ]
         VStack(alignment: .leading, spacing: 18) {
             Text("Share").textStyle(theme.type.h2).foregroundStyle(c.fg).padding(.horizontal, 4)
+            if let onRemix {
+                Button(action: onRemix) {
+                    HStack(spacing: 12) {
+                        Image(.remix)
+                            .font(.system(size: 17))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(c.pri))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Remix").textStyle(theme.type.body).foregroundStyle(c.fg)
+                            Text("Duet, stitch or green screen").textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                        }
+                        Spacer()
+                        Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(c.mut)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             HStack(alignment: .top, spacing: 4) {
                 ForEach(options, id: \.1) { icon, label, danger, message in
                     Button {
@@ -223,6 +244,6 @@ struct ShareSheet: View {
         }
         .padding(.horizontal, 16).padding(.top, 22)
         .frame(maxHeight: .infinity, alignment: .top)
-        .ldSheet(height: 260)
+        .ldSheet(height: onRemix == nil ? 260 : 330)
     }
 }

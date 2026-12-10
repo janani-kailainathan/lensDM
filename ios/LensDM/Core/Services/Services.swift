@@ -35,11 +35,23 @@ protocol InboxService {
     func respond(to interest: Interest, accept: Bool) async throws -> Interest
 }
 
+protocol HoroscopeService {
+    /// The reading for a period. `day` is 0 for today, 1 for tomorrow… (Day only).
+    func forecast(_ period: ForecastPeriod, day: Int, chart: MyChart) async throws -> Forecast
+    /// Days in the next month that are good (or best avoided) for meeting,
+    /// visiting family or sending interest.
+    func goodDays(from date: Date) async throws -> [GoodDay]
+}
+
 protocol AssistantService {
     func reply(to text: String, history: [AssistantMessage]) async throws -> String
 }
 
 protocol AccountService {
+    /// Texts a 6-digit sign-in code to a phone number (E.164, e.g. +94771234567).
+    func requestCode(phone: String) async throws
+    /// Checks the code. True when it matches and the user is signed in.
+    func verifyCode(_ code: String, phone: String) async throws -> Bool
     func currentUser() async throws -> MyProfile
     func save(_ profile: MyProfile) async throws
     func save(_ horoscope: Horoscope) async throws
@@ -53,12 +65,14 @@ struct AppServices {
     var inbox: any InboxService
     var assistant: any AssistantService
     var account: any AccountService
+    var horoscope: any HoroscopeService
 
     static let mock = AppServices(
         feed: MockFeedService(),
         match: MockMatchService(),
         inbox: MockInboxService(),
         assistant: MockAssistantService(),
-        account: MockAccountService()
+        account: MockAccountService(),
+        horoscope: MockHoroscopeService()
     )
 }

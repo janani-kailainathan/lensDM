@@ -1,144 +1,196 @@
 import SwiftUI
 
-/// The LDM tab: an assistant for match advice and video ideas.
+/// LDM, the matchmaking assistant. Opens as a sheet from its tab over any
+/// screen.
 struct AssistantView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicType
+    @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    private static let gradient = LinearGradient(colors: [Color(hex: 0x0A84FF), Color(hex: 0xAF52DE)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing)
+    private static let suggestions: [(String, UInt32, String)] = [
+        ("heart.fill", 0xFF375F, "Who should I talk to today?"),
+        ("moon.stars.fill", 0xAF52DE, "What does Rajju mean?"),
+        ("video.fill", 0x0A84FF, "Tips for my intro video"),
+    ]
 
     var body: some View {
         let c = theme.colors
         let model = app.assistant
         VStack(spacing: 0) {
-            HStack {
-                IconButton(icon: .notes, label: "Past chats", size: 48, iconSize: 20, background: c.pop, border: c.bd) {
-                    app.showToast("Past chats are not built yet")
-                }
-                Spacer()
-                IconButton(icon: model.incognito ? .incognitoFill : .incognito,
-                           label: model.incognito ? "Turn off incognito" : "Incognito chat",
-                           size: 48, iconSize: 20,
-                           foreground: model.incognito ? c.bg : c.fg,
-                           background: model.incognito ? c.fg : c.pop, border: c.bd) {
-                    model.incognito.toggle()
-                }
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 60)
-
-            if model.messages.isEmpty {
-                VStack(spacing: 18) {
-                    Text("✺").font(.custom(FontFace.name(.sans, .regular), size: 56)).foregroundStyle(c.pri).accessibilityHidden(true)
-                    Text(model.greeting).textStyle(theme.type.display).foregroundStyle(c.fg)
-                    if model.incognito {
-                        Text("This chat won't be saved to your history.").textStyle(theme.type.body).foregroundStyle(c.mut)
-                    }
-                    Button { app.showToast("Upgrades are not built yet") } label: {
-                        Text("LensDM Free · \(Text("Upgrade").font(theme.type.bodyStrong.font(dynamicType)).foregroundStyle(c.fg))")
-                            .textStyle(theme.type.body)
-                            .foregroundStyle(c.mut)
-                            .padding(.horizontal, 20)
-                            .frame(height: 40)
-                            .background(Capsule().fill(c.pop))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 12)
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-                .frame(maxHeight: .infinity)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 22) {
-                            ForEach(model.messages) { message in
-                                if message.mine {
-                                    HStack {
-                                        Spacer(minLength: 60)
-                                        Text(message.text)
-                                            .textStyle(theme.type.body)
-                                            .foregroundStyle(c.fg)
-                                            .padding(.horizontal, 16).padding(.vertical, 10)
-                                            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(c.pop))
-                                    }
-                                } else {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        Text(message.text).textStyle(theme.type.bodyLarge).foregroundStyle(c.fg)
-                                        HStack(spacing: 2) {
-                                            action(.copy, "Copy") {
-                                                UIPasteboard.general.string = message.text
-                                                app.showToast("Copied")
-                                            }
-                                            action(.videocam, "Record with this idea") { app.startCreate(.normal, source: nil) }
+            header
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        theirs("Hi \(app.me.name.split(separator: " ").first.map(String.init) ?? "there"), how can I help you today?")
+                        if model.messages.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Self.suggestions, id: \.2) { symbol, tint, text in
+                                    Button { ask(text) } label: {
+                                        Label {
+                                            Text(text).multilineTextAlignment(.leading)
+                                        } icon: {
+                                            Image(systemName: symbol).foregroundStyle(Color(hex: tint))
                                         }
-                                        .padding(.leading, -8)
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(c.fg)
+                                        .padding(.horizontal, 12).padding(.vertical, 8)
+                                        .overlay(Capsule().strokeBorder(c.bd, lineWidth: 1))
+                                        .contentShape(Capsule())
                                     }
+                                    .buttonStyle(.plain)
                                 }
                             }
-                            if model.thinking { Spinner(size: 24) }
-                            Color.clear.frame(height: 1).id("end")
+                            .padding(.leading, 32)
                         }
-                        .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+                        ForEach(model.messages) { m in
+                            if m.mine { mine(m.text) } else { theirs(m.text) }
+                        }
+                        if model.thinking { typing }
+                        Color.clear.frame(height: 1).id("end")
                     }
-                    .scrollDismissesKeyboard(.interactively)
-                    .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
-                    .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
+                .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
             }
-
             composer
         }
-        .background(c.bg.ignoresSafeArea())
+        .background(c.bg.opacity(0.001))
+        .presentationBackground(.regularMaterial)
     }
 
-    private func action(_ icon: Icon, _ label: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Image(icon).font(.system(size: 15)).foregroundStyle(theme.colors.mut).frame(width: 34, height: 34)
+    private var header: some View {
+        let c = theme.colors
+        let model = app.assistant
+        return HStack(spacing: 10) {
+            sparkle(size: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("LDM").font(.system(size: 16, weight: .semibold)).foregroundStyle(c.fg)
+                Text(model.thinking ? "Typing…" : "Your matchmaking assistant")
+                    .font(.system(size: 12)).foregroundStyle(c.mut)
+            }
+            Spacer()
+            if !model.messages.isEmpty {
+                circleButton("square.and.pencil", "New chat") { model.reset() }
+            }
+            circleButton("xmark", "Close chat") { dismiss() }
+        }
+        .padding(.leading, 14).padding(.trailing, 10)
+        .padding(.top, 14).padding(.bottom, 10)
+    }
+
+    private func circleButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.colors.mut)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(theme.colors.fill))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+
+    private func sparkle(size: CGFloat) -> some View {
+        Image(systemName: "sparkles")
+            .font(.system(size: size * 0.55))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Circle().fill(Self.gradient))
+            .accessibilityHidden(true)
+    }
+
+    private func theirs(_ text: String) -> some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            sparkle(size: 24)
+            Text(text)
+                .textStyle(theme.type.callout)
+                .foregroundStyle(theme.colors.fg)
+                .padding(.horizontal, 13).padding(.vertical, 9)
+                .background(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 6, bottomTrailingRadius: 18,
+                                                   topTrailingRadius: 18, style: .continuous).fill(theme.colors.fill))
+                .frame(maxWidth: 300, alignment: .leading)
+            Spacer(minLength: 0)
+        }
+        .textSelection(.enabled)
+    }
+
+    private func mine(_ text: String) -> some View {
+        HStack {
+            Spacer(minLength: 60)
+            Text(text)
+                .textStyle(theme.type.callout)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13).padding(.vertical, 9)
+                .background(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 6,
+                                                   topTrailingRadius: 18, style: .continuous).fill(theme.colors.pri))
+        }
+    }
+
+    private var typing: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            sparkle(size: 24)
+            HStack(spacing: 4) {
+                ForEach(0..<3, id: \.self) { i in
+                    Circle().fill(theme.colors.mut).frame(width: 7, height: 7)
+                        .phaseAnimator([0.35, 1.0]) { dot, o in dot.opacity(o) } animation: { _ in
+                            .easeInOut(duration: 0.5).delay(Double(i) * 0.15)
+                        }
+                }
+            }
+            .padding(.horizontal, 13)
+            .frame(height: 36)
+            .background(Capsule().fill(theme.colors.fill))
+            .accessibilityLabel("LDM is typing")
+        }
     }
 
     private var composer: some View {
         let c = theme.colors
-        let ready = !draft.trimmingCharacters(in: .whitespaces).isEmpty
-        return HStack(spacing: 8) {
-            circle(.add, "Add photos or videos", fill: c.pop, fg: c.fg) { app.showToast("Attachments are not built yet") }
-            TextField("Type or hold to talk", text: $draft)
-                .textStyle(theme.type.body)
+        let ready = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return HStack(spacing: 6) {
+            TextField("Ask about matches, horoscopes…", text: $draft, axis: .vertical)
+                .font(.system(size: 16))
                 .foregroundStyle(c.fg)
+                .lineLimit(1...4)
+                .focused($focused)
                 .submitLabel(.send)
-                .onSubmit(send)
-            if ready {
-                circle(.arrowUpward, "Send", fill: theme.media.fg, fg: theme.media.base, weight: .semibold, action: send)
-            } else {
-                circle(.mic, "Dictate", fill: c.pop, fg: c.fg) { app.showToast("Dictation is not built yet") }
-                circle(.voice, "Voice mode", fill: theme.media.fg, fg: theme.media.base) { app.showToast("Voice mode is not built yet") }
+                .onSubmit { ask(draft) }
+                // Return sends rather than adding a new line.
+                .onChange(of: draft) { _, text in
+                    if text.hasSuffix("\n") { ask(String(text.dropLast())) }
+                }
+                .accessibilityLabel("Message LDM")
+                .accessibilityIdentifier("ldm-composer")
+            Button {
+                if ready { ask(draft) } else { focused = true }
+            } label: {
+                Image(systemName: ready ? "arrow.up" : "mic")
+                    .font(.system(size: 18, weight: ready ? .semibold : .regular))
+                    .foregroundStyle(ready ? .white : c.mut)
+                    .frame(width: 38, height: 38)
+                    .background(Circle().fill(ready ? c.pri : .clear))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(ready ? "Send" : "Dictate")
         }
-        .padding(.horizontal, 7)
-        .frame(height: 62)
-        .background(Capsule().fill(c.card))
-        .overlay(Capsule().strokeBorder(c.bd, lineWidth: 1))
-        .shadow(color: .black.opacity(0.18), radius: 9, y: 4)
-        .padding(.horizontal, 16).padding(.bottom, 14)
+        .padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 4)
+        .frame(minHeight: 46)
+        .background(RoundedRectangle(cornerRadius: 23, style: .continuous).fill(c.fill))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 10)
     }
 
-    private func circle(_ icon: Icon, _ label: String, fill: Color, fg: Color, weight: Font.Weight = .regular,
-                        action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(icon).font(.system(size: 20, weight: weight)).foregroundStyle(fg)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(fill))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    private func send() {
-        let text = draft
+    private func ask(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
         draft = ""
-        Task { await app.assistant.send(text) }
+        Task { await app.assistant.send(t) }
     }
 }

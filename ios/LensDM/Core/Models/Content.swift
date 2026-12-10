@@ -59,6 +59,9 @@ struct Post: Identifiable, Hashable, Sendable {
     var commentCount: Int
     var shareCount: Int
 
+    /// "#galle #photography" as ["#galle", "#photography"].
+    var tagList: [String] { tags.split(separator: " ").map(String.init) }
+
     var duration: Double {
         switch media {
         case let .video(_, duration): duration
@@ -125,14 +128,19 @@ struct Sound: Identifiable, Hashable, Sendable {
     let isForYou: Bool
 }
 
+/// What Home shows. Blind date and For You are the segments at the top;
+/// Discover opens from the search button.
 enum FeedTab: String, CaseIterable, Identifiable, Sendable {
-    case following, forYou, discover
+    case blindDate, forYou, discover
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .following: "Following"
+        case .blindDate: "Blind date"
         case .forYou: "For You"
         case .discover: "Discover"
         }
     }
+
+    /// The segments in Home's top bar.
+    static let segments: [FeedTab] = [.blindDate, .forYou]
 }

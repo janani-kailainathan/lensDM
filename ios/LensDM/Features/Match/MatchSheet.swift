@@ -1,252 +1,357 @@
 import SwiftUI
 
-/// Porondam, porutham and numerology between the user and one person.
+/// Compatibility between the user and one person: a summary with a row for
+/// each scored system (porondam, thirukanitham, numerology), each opening the
+/// full breakdown.
 struct MatchSheet: View {
     let creator: Creator
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.dynamicTypeSize) private var dynamicType
-    private enum Section: Hashable { case porondam, porutham, numerology }
-    @State private var section: Section = .porondam
-    @State private var showAllFactors = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let c = theme.colors
-        VStack(spacing: 0) {
-            SheetHeader(title: "You & \(creator.firstName)")
-            if let report = app.feed.report(for: creator) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        summary(report)
-                        if report.rajjuFails {
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(.error).font(.system(size: 18)).foregroundStyle(c.gold)
-                                Text("Rajju isn't matched. Families often check this with an astrologer before going further.")
-                                    .textStyle(theme.type.body).foregroundStyle(c.fg)
+        NavigationStack {
+            Group {
+                if let report = app.feed.report(for: creator) {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            summaryCard(report)
+                            GroupedSection {
+                                ForEach(systems(report), id: \.system) { row in
+                                    NavigationLink(value: row.system) { systemRow(row) }
+                                        .buttonStyle(.plain)
+                                }
                             }
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.pop))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
+                            if report.rajjuFails {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .font(.system(size: 18)).foregroundStyle(c.gold)
+                                    Text("\(Text("Rajju isn't matched.").fontWeight(.semibold).foregroundStyle(c.fg)) Families often check this with an astrologer.")
+                                        .textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                                }
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
+                            }
+                            disclaimer
                         }
-                        sectionTabs(report)
-                        switch section {
-                        case .porondam: porondamList(report)
-                        case .porutham: poruthamList(report)
-                        case .numerology: numerology(report)
-                        }
-                        Text("Worked out from the birth details each of you shared. A guide for you and your family, not a final word.")
-                            .textStyle(theme.type.body)
-                            .foregroundStyle(c.mut)
+                        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
                     }
-                    .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 16)
+                    .navigationDestination(for: MatchSystem.self) { system in
+                        MatchSystemDetail(system: system, report: report, creator: creator)
+                    }
+                    .safeAreaInset(edge: .bottom) { footer }
+                } else {
+                    ContentUnavailableView("No chart yet", systemImage: Icon.horoscope.rawValue,
+                                           description: Text("\(creator.firstName) hasn't shared birth details."))
                 }
-                footer
-                    .onAppear { section = report.facts.isTamil ? .porutham : .porondam }
-            } else {
-                ContentUnavailableView("No chart yet", systemImage: Icon.horoscope.rawValue,
-                                       description: Text("\(creator.firstName) hasn't shared birth details."))
-                    .foregroundStyle(c.mut)
             }
+            .navigationTitle("Compatibility")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
+            .background(c.bg.ignoresSafeArea())
         }
-        .ldSheet(height: 690)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
-    private func summary(_ r: MatchReport) -> some View {
+    // MARK: Summary
+
+    private func summaryCard(_ r: MatchReport) -> some View {
         let c = theme.colors
-        let layout = dynamicType.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 16))
-        return layout {
-            MatchRing(fraction: Double(r.percent) / 100, size: 92, thickness: 7, hole: c.card) {
-                VStack(spacing: 2) {
-                    Text("\(r.percent)%").textStyle(theme.type.bigStat).monospacedDigit().foregroundStyle(c.fg)
-                    Text("overall").textStyle(theme.type.badge).foregroundStyle(c.mut)
+        let verdict = verdictColor(r.percent)
+        return HStack(spacing: 14) {
+            ZStack {
+                Circle().stroke(c.fill, lineWidth: 8)
+                Circle().trim(from: 0, to: CGFloat(r.percent) / 100)
+                    .stroke(verdict, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text("\(r.percent)").font(.system(size: 26, weight: .bold)).monospacedDigit()
+                    Text("%").font(.system(size: 15, weight: .bold))
                 }
-                .dynamicTypeSize(...DynamicTypeSize.large)
+                .foregroundStyle(c.fg)
             }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(r.label).textStyle(theme.type.verdict).foregroundStyle(c.fg)
-                HStack(spacing: 6) {
-                    Image(.star).font(.system(size: 13)).foregroundStyle(c.gold)
+            .frame(width: 80, height: 80)
+            .padding(4)
+            .accessibilityElement()
+            .accessibilityLabel("\(r.percent) percent")
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    HStack(spacing: -6) {
+                        Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 24)
+                            .overlay(Circle().stroke(c.card, lineWidth: 2))
+                        Avatar(initial: creator.initial, tint: Color(hex: creator.tint.a), size: 24)
+                            .overlay(Circle().stroke(c.card, lineWidth: 2))
+                    }
+                    .accessibilityHidden(true)
+                    Text("You & \(creator.firstName)").textStyle(theme.type.h3).foregroundStyle(c.fg).lineLimit(1)
+                }
+                Text(r.label)
+                    .textStyle(theme.type.footnote).fontWeight(.semibold)
+                    .foregroundStyle(verdict)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Capsule().fill(verdict.opacity(0.16)))
+                Text(r.facts.summary).textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(.star).font(.system(size: 12)).foregroundStyle(c.gold)
                     Text("\(app.myChart.star) × \(r.facts.star) · \(app.myChart.rasi) × \(r.facts.rasi)")
-                        .textStyle(theme.type.label).foregroundStyle(c.fg)
+                        .textStyle(theme.type.footnote).foregroundStyle(c.mut)
                 }
-                Text("\(r.facts.summary) · \(r.facts.community)")
-                    .textStyle(theme.type.label).foregroundStyle(c.mut)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
     }
 
-    private func sectionTabs(_ r: MatchReport) -> some View {
+    private func verdictColor(_ percent: Int) -> Color {
         let c = theme.colors
-        let tabs: [(Section, String, String)] = [
-            (.porondam, "Porondam", "\(r.porondamTotal)/20"),
-            (.porutham, "Porutham", "\(r.poruthamTotal)/10"),
-            (.numerology, "Numerology", "\(r.myLifePath) & \(r.theirLifePath)"),
-        ]
-        return HStack(spacing: 0) {
-            ForEach(tabs, id: \.0) { key, label, score in
-                let on = section == key
-                Button { section = key; showAllFactors = false } label: {
-                    VStack(spacing: 4) {
-                        Text(label).textStyle(theme.type.labelStrong).foregroundStyle(on ? c.fg : c.mut)
-                        Text(score).textStyle(theme.type.label).monospacedDigit().foregroundStyle(c.mut)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? c.pop : .clear))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? [.isSelected] : [])
+        return switch percent {
+        case 85...: c.ok
+        case 75...: c.pri
+        case 65...: c.gold
+        default: c.mut
+        }
+    }
+
+    // MARK: Systems
+
+    struct SystemRow {
+        let system: MatchSystem
+        let value: String
+        let fraction: Double
+    }
+
+    /// The scored systems the user picked (all three if none).
+    private func systems(_ r: MatchReport) -> [SystemRow] {
+        let picked = MatchSystem.allCases.filter { app.horoscope.systems.contains($0.horoscopeSystem) }
+        return (picked.isEmpty ? MatchSystem.allCases : picked).map { system in
+            switch system {
+            case .porondam: SystemRow(system: system, value: "\(r.porondamTotal)/20", fraction: Double(r.porondamTotal) / 20)
+            case .thirukanitham: SystemRow(system: system, value: "\(r.poruthamTotal)/10", fraction: Double(r.poruthamTotal) / 10)
+            case .numerology: SystemRow(system: system, value: "\(r.numerologyScore)/10", fraction: Double(r.numerologyScore) / 10)
             }
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.bg))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    private func systemRow(_ row: SystemRow) -> some View {
+        let c = theme.colors
+        return HStack(spacing: 12) {
+            SettingsIcon(systemName: row.system.symbol, tint: row.system.tint)
+            VStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(row.system.name).textStyle(theme.type.body).foregroundStyle(c.fg)
+                    Spacer()
+                    Text(row.value).textStyle(theme.type.bodyStrong).monospacedDigit().foregroundStyle(c.fg)
+                }
+                ProgressBar(fraction: row.fraction, tint: row.system.tint)
+            }
+            Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(c.mut)
+        }
+        .padding(.vertical, 9)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows every factor")
+    }
+
+    private var disclaimer: some View {
+        Text("A guide from your birth details, not a final word.")
+            .textStyle(theme.type.caption).fontWeight(.regular)
+            .foregroundStyle(theme.colors.mut)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            Button("Astrologer") { app.showToast("Astrologer chat is not built yet") }
+                .buttonStyle(.ld(.tonal, fullWidth: false))
+            InterestButton(creator: creator)
+        }
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+    }
+}
+
+/// Send interest / Interest sent / Accept interest / Message.
+struct InterestButton: View {
+    let creator: Creator
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let state = app.interestState(with: creator)
+        let (label, icon, prominent): (String, Icon, Bool) = switch state {
+        case .none: ("Send interest", .favorite, true)
+        case .sent: ("Interest sent", .check, false)
+        case .received: ("Accept interest", .favorite, true)
+        case .accepted: ("Message", .chatBubble, true)
+        }
+        Button { app.interestAction(creator) } label: {
+            HStack(spacing: 6) {
+                Image(icon).font(.system(size: 17))
+                Text(label)
+            }
+        }
+        .buttonStyle(.ld(prominent ? .primary : .tonal))
+        .animation(.easeOut(duration: 0.2), value: label)
+    }
+}
+
+/// The systems a match is scored in.
+enum MatchSystem: String, CaseIterable, Hashable {
+    case porondam, thirukanitham, numerology
+
+    var name: String { rawValue.capitalized }
+    var symbol: String {
+        switch self {
+        case .porondam: "sun.max.fill"
+        case .thirukanitham: "building.columns.fill"
+        case .numerology: "number"
+        }
+    }
+    var tint: Color {
+        switch self {
+        case .porondam: Color(hex: 0xFF9500)
+        case .thirukanitham: Color(hex: 0xAF52DE)
+        case .numerology: Color(hex: 0x007AFF)
+        }
+    }
+    var horoscopeSystem: HoroscopeSystem {
+        switch self {
+        case .porondam: .porondam
+        case .thirukanitham: .thirukanitham
+        case .numerology: .numerology
+        }
+    }
+}
+
+/// Every factor in one system.
+private struct MatchSystemDetail: View {
+    let system: MatchSystem
+    let report: MatchReport
+    let creator: Creator
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        let c = theme.colors
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: system.symbol)
+                        .font(.system(size: 26))
+                        .foregroundStyle(.white)
+                        .frame(width: 48, height: 48)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(system.tint))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(score).font(.system(size: 34, weight: .bold)).monospacedDigit().foregroundStyle(c.fg)
+                        Text(subtitle).textStyle(theme.type.label).foregroundStyle(c.mut)
+                    }
+                }
+                switch system {
+                case .porondam:
+                    GroupedSection(header: "All 10 factors") {
+                        ForEach(report.porondam, id: \.factor) { f in
+                            factorRow(f.factor) {
+                                HStack(spacing: 4) {
+                                    ForEach(0..<2, id: \.self) { i in
+                                        Circle().fill(f.points > i ? c.pri : c.fill).frame(width: 10, height: 10)
+                                    }
+                                }
+                                .accessibilityHidden(true)
+                                Text("\(f.points)/2")
+                                    .textStyle(theme.type.labelStrong).monospacedDigit()
+                                    .foregroundStyle(f.points < 2 ? c.gold : c.fg)
+                                    .frame(width: 34, alignment: .trailing)
+                            }
+                        }
+                    }
+                case .thirukanitham:
+                    GroupedSection(header: "All 10 factors") {
+                        ForEach(report.porutham, id: \.factor) { f in
+                            factorRow(f.factor) {
+                                Label(f.matched ? "Match" : "No match",
+                                      systemImage: f.matched ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                    .textStyle(theme.type.labelStrong)
+                                    .foregroundStyle(f.matched ? c.ok : c.gold)
+                            }
+                        }
+                    }
+                case .numerology:
+                    HStack(spacing: 10) {
+                        numberCard("You", report.myLifePath)
+                        numberCard(creator.firstName, report.theirLifePath)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(report.numerologyLabel).textStyle(theme.type.h3).foregroundStyle(c.fg)
+                        Text(report.numerologyText).textStyle(theme.type.label).foregroundStyle(c.mut)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
+                }
+                Text("A guide from your birth details, not a final word.")
+                    .textStyle(theme.type.caption).fontWeight(.regular)
+                    .foregroundStyle(c.mut)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 16)
+        }
+        .navigationTitle(system.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .background(c.bg.ignoresSafeArea())
+    }
+
+    private var score: String {
+        switch system {
+        case .porondam: "\(report.porondamTotal)/20"
+        case .thirukanitham: "\(report.poruthamTotal)/10"
+        case .numerology: "\(report.numerologyScore)/10"
+        }
+    }
+
+    private var subtitle: String {
+        switch system {
+        case .porondam:
+            let weak = report.porondam.filter { $0.points < 2 }.count
+            return weak == 0 ? "Every factor matches" : "\(weak) weaker factor\(weak == 1 ? "" : "s")"
+        case .thirukanitham:
+            let missed = report.porutham.filter { !$0.matched }.count
+            return missed == 0 ? "All 10 checks match" : "\(missed) check\(missed == 1 ? "" : "s") not matched"
+        case .numerology:
+            return "Life paths \(report.myLifePath) and \(report.theirLifePath)"
+        }
     }
 
     private func factorRow<Trailing: View>(_ f: MatchReport.Factor, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(f.name).textStyle(theme.type.bodyMedium).foregroundStyle(theme.colors.fg)
-                Text(f.meaning).textStyle(theme.type.body).foregroundStyle(theme.colors.mut)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(f.name).textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
+                Text(f.meaning).textStyle(theme.type.footnote).foregroundStyle(theme.colors.mut)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
         .padding(.vertical, 10)
-        .overlay(alignment: .bottom) { Rectangle().fill(theme.colors.bd).frame(height: 1) }
         .accessibilityElement(children: .combine)
     }
 
-    /// Leads with the total and the factors that fell short; all ten behind
-    /// "See all".
-    private func porondamList(_ r: MatchReport) -> some View {
+    private func numberCard(_ who: String, _ n: Int) -> some View {
         let c = theme.colors
-        let weaker = r.porondam.filter { $0.points < 2 }
-        let shown = showAllFactors ? r.porondam : weaker
-        return VStack(alignment: .leading, spacing: 0) {
-            factorSummary(title: "\(r.porondamTotal) of 20 points",
-                          detail: weaker.isEmpty ? "Every factor scores in full."
-                                                 : "\(10 - weaker.count) of 10 factors in full. Weaker:")
-            ForEach(shown, id: \.factor.name) { item in
-                factorRow(item.factor) {
-                    HStack(spacing: 4) {
-                        Circle().fill(item.points >= 1 ? c.pri : c.bd).frame(width: 10, height: 10)
-                        Circle().fill(item.points >= 2 ? c.pri : c.bd).frame(width: 10, height: 10)
-                    }
-                    .accessibilityHidden(true)
-                    Text("\(item.points)/2").textStyle(theme.type.labelStrong).monospacedDigit()
-                        .foregroundStyle(c.fg).frame(width: 30, alignment: .trailing)
-                }
-            }
-            seeAllButton
+        return VStack(spacing: 6) {
+            Text(who).textStyle(theme.type.badge).foregroundStyle(c.mut)
+            Text("\(n)").font(.system(size: 40, weight: .bold)).foregroundStyle(c.pri)
+            Text(Numerology.trait(n)).textStyle(theme.type.footnote).foregroundStyle(c.mut)
         }
-    }
-
-    private func poruthamList(_ r: MatchReport) -> some View {
-        let c = theme.colors
-        let missed = r.porutham.filter { !$0.matched }
-        let shown = showAllFactors ? r.porutham : missed
-        return VStack(alignment: .leading, spacing: 0) {
-            factorSummary(title: "\(r.poruthamTotal) of 10 matched",
-                          detail: missed.isEmpty ? "Every porutham matched." : "Not matched:")
-            ForEach(shown, id: \.factor.name) { item in
-                factorRow(item.factor) {
-                    HStack(spacing: 4) {
-                        Image(item.matched ? .checkCircle : .cancelCircle).font(.system(size: 17))
-                        Text(item.matched ? "Match" : "No match").textStyle(theme.type.label)
-                    }
-                    .foregroundStyle(item.matched ? c.ok : c.gold)
-                }
-            }
-            seeAllButton
-        }
-    }
-
-    private func factorSummary(title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).textStyle(theme.type.bodyStrong).monospacedDigit().foregroundStyle(theme.colors.fg)
-            Text(detail).textStyle(theme.type.body).foregroundStyle(theme.colors.mut)
-        }
-        .padding(.bottom, 6)
-    }
-
-    private var seeAllButton: some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.2)) { showAllFactors.toggle() }
-        } label: {
-            HStack(spacing: 4) {
-                Text(showAllFactors ? "Show less" : "See all 10")
-                Image(showAllFactors ? .expandMore : .chevronRight).font(.system(size: 12, weight: .semibold))
-                    .rotationEffect(.degrees(showAllFactors ? 180 : 0))
-            }
-            .textStyle(theme.type.labelStrong)
-            .foregroundStyle(theme.colors.pri)
-            .frame(minHeight: 44)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func numerology(_ r: MatchReport) -> some View {
-        let c = theme.colors
-        return VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                ForEach([("You", r.myLifePath), (creator.firstName, r.theirLifePath)], id: \.0) { who, n in
-                    VStack(spacing: 6) {
-                        Text(who).textStyle(theme.type.badge).foregroundStyle(c.mut)
-                        Text("\(n)").textStyle(theme.type.bigNumber).foregroundStyle(c.gold)
-                        Text("Life path · \(Numerology.trait(n))").textStyle(theme.type.label).foregroundStyle(c.mut)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(c.bg))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(c.bd, lineWidth: 1))
-                }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text(r.numerologyLabel)
-                    Spacer()
-                    Text("\(r.numerologyScore)/10").monospacedDigit()
-                }
-                .textStyle(theme.type.bodyMedium)
-                .foregroundStyle(c.fg)
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(c.pop)
-                        Capsule().fill(c.pri).frame(width: g.size.width * Double(r.numerologyScore) / 10)
-                    }
-                }
-                .frame(height: 8)
-                Text(r.numerologyText).textStyle(theme.type.body).foregroundStyle(c.fg)
-            }
-        }
-    }
-
-    private var footer: some View {
-        let c = theme.colors
-        let sent = app.hasSentInterest(creator)
-        let layout = dynamicType.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Button("Ask an astrologer") { app.showToast("Astrologer chat is not built yet") }
-                .buttonStyle(.ld(.tonal, fullWidth: false))
-            Button { app.toggleInterest(creator) } label: {
-                HStack(spacing: 6) {
-                    Image(sent ? .check : .favorite).font(.system(size: 17))
-                    Text(sent ? "Interest sent" : "Send interest")
-                }
-
-            }
-            .buttonStyle(.ld(sent ? .tonal : .primary))
-        }
-        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 12)
-        .overlay(alignment: .top) { Rectangle().fill(c.bd).frame(height: 1) }
+        .padding(.vertical, 16).padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
     }
 }

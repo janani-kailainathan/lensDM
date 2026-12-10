@@ -10,6 +10,8 @@ import SwiftUI
 struct FeedPager: View {
     let posts: [Post]
     let topInset: CGFloat
+    /// Height of the tab bar and home indicator over the bottom of the media.
+    let bottomInset: CGFloat
     @Binding var reveal: CGFloat
     @Binding var revealCreator: Creator?
     @Binding var pickerOpen: Bool
@@ -56,6 +58,7 @@ struct FeedPager: View {
                             post: post,
                             isCurrent: isCurrent,
                             topInset: topInset,
+                            bottomInset: bottomInset,
                             photoDrag: isCurrent && isPhotoPaging(post) ? dragX : 0,
                             showsProgress: !(isCurrent && feed.holding),
                             pickerOpen: $pickerOpen,
@@ -71,7 +74,7 @@ struct FeedPager: View {
                 }
 
                 if feed.holding, let post = current {
-                    ScrubOverlay(post: post, progress: feed.progress[post.id] ?? 0, topInset: topInset)
+                    ScrubOverlay(post: post, progress: feed.progress[post.id] ?? 0, topInset: topInset, bottomInset: bottomInset)
                         .frame(width: size.width, height: size.height)
                         .allowsHitTesting(false)
                 }
@@ -301,6 +304,8 @@ private struct ScrubOverlay: View {
     let post: Post
     let progress: Double
     let topInset: CGFloat
+    /// Height of the tab bar and home indicator over the bottom of the media.
+    let bottomInset: CGFloat
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -338,12 +343,12 @@ private struct ScrubOverlay: View {
                 .frame(height: 6)
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 36)
+            .padding(.bottom, bottomInset + 24)
         }
     }
 }
 
-/// Following tab with nobody followed yet.
+/// The feed with nothing to show.
 private struct EmptyFollowing: View {
     let browse: () -> Void
     @Environment(\.theme) private var theme
@@ -351,11 +356,11 @@ private struct EmptyFollowing: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("Nobody here yet").textStyle(theme.type.h1).foregroundStyle(theme.media.fg)
-            Text("Follow creators from For You and their new videos will show up here.")
+            Text("New videos from people who fit what you're looking for will show up here.")
                 .textStyle(theme.type.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(theme.media.fgMuted)
-            Button("Browse For You", action: browse)
+            Button("Refresh", action: browse)
                 .buttonStyle(.ld(.primary, fullWidth: false))
                 .padding(.top, 8)
         }
