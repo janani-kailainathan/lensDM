@@ -82,8 +82,8 @@ struct PeopleListView: View {
         .scrollContentBackground(.hidden)
         .background(c.bg.ignoresSafeArea())
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-        .navigationTitle("@\(owner?.handle ?? app.me.handle)")
-        .navigationBarTitleDisplayMode(.inline)
+        .pageHeader("@\(owner?.handle ?? app.me.handle)")
+        .hidesTabBar()
         .animation(.easeOut(duration: 0.2), value: app.inbox.interests)
     }
 

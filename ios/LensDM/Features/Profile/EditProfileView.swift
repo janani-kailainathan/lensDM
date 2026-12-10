@@ -10,63 +10,49 @@ struct EditProfileView: View {
     var body: some View {
         @Bindable var app = app
         let c = theme.colors
-        Form {
-            Section { verificationRow }
+        FormPage(spacing: 28, topPadding: 20) {
+            GroupedSection { verificationRow }
 
-            Section("About you") {
+            GroupedSection(header: "About you", uppercaseHeader: false) {
                 TextRow(title: "Name", text: $app.me.name, prompt: "Your full name", content: .name)
-                Picker("I am", selection: $app.me.gender) {
-                    ForEach(MyProfile.Gender.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                DatePicker("Date of birth", selection: $app.horoscope.dateOfBirth, in: ...Date.now, displayedComponents: .date)
+                FormPickerRow(title: "I am", selection: $app.me.gender, options: MyProfile.Gender.allCases) { $0.rawValue }
+                FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                 TextRow(title: "Height", text: $app.me.height, prompt: "5' 6\"")
-                Picker("Religion", selection: $app.me.community) {
-                    ForEach(MyProfile.communities, id: \.self) { Text($0).tag($0) }
-                }
-                Picker("Mother tongue", selection: $app.me.tongue) {
-                    ForEach(MyProfile.Tongue.allCases, id: \.self) { t in
-                        Text(t == .english ? "English" : "\(t.rawValue) · \(t.native)").tag(t)
-                    }
+                FormPickerRow(title: "Religion", selection: $app.me.community, options: MyProfile.communities) { $0 }
+                FormPickerRow(title: "Mother tongue", selection: $app.me.tongue, options: MyProfile.Tongue.allCases) { t in
+                    t == .english ? "English" : "\(t.rawValue) · \(t.native)"
                 }
             }
 
-            Section("Work and education") {
+            GroupedSection(header: "Work and education", uppercaseHeader: false) {
                 TextRow(title: "Education", text: $app.me.education, prompt: "Degree, school")
                 TextRow(title: "Profession", text: $app.me.job, prompt: "What you do", content: .jobTitle)
                 TextRow(title: "Lives in", text: $app.me.city, prompt: "City", content: .addressCity)
             }
 
-            Section {
-                TextField("A few lines about you", text: $app.me.bio, axis: .vertical)
-                    .lineLimit(3...8)
-            } header: {
-                Text("About me")
-            } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("About me").textStyle(theme.type.footnote).foregroundStyle(c.mut).padding(.horizontal, 16)
+                    .accessibilityAddTraits(.isHeader)
+                FormTextArea(placeholder: "A few lines about you", text: $app.me.bio)
                 Text("Shown on your profile to people who fit what they're looking for.")
+                    .textStyle(theme.type.footnote).foregroundStyle(c.mut).padding(.horizontal, 16)
             }
 
-            Section("Looking for") {
+            GroupedSection(header: "Looking for", uppercaseHeader: false) {
                 ForEach(PartnerRole.allCases) { role in
                     CheckRow(title: role.rawValue, isOn: app.me.seeking == role) { app.me.seeking = role }
                 }
             }
         }
-        .ldForm()
-        .navigationTitle("Edit Profile")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") {
-                    Task {
-                        try? await app.services.account.save(app.me)
-                        await app.refreshChart()
-                    }
-                    app.showToast("Profile saved")
-                    dismiss()
-                }
-                .fontWeight(.semibold)
+        .pageHeader("Edit Profile", trailing: PageHeaderAction(title: "Done") {
+            Task {
+                try? await app.services.account.save(app.me)
+                await app.refreshChart()
             }
-        }
+            app.showToast("Profile saved")
+            dismiss()
+        })
+        .hidesTabBar()
         .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
         .tint(c.pri)
     }
@@ -81,9 +67,9 @@ struct EditProfileView: View {
         }
         return HStack(spacing: 12) {
             SettingsIcon(systemName: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title).textStyle(theme.type.body).foregroundStyle(c.fg)
-                Text(sub).textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                Text(sub).textStyle(theme.type.label).foregroundStyle(c.mut)
             }
             Spacer(minLength: 8)
             if status == .none {
@@ -91,12 +77,12 @@ struct EditProfileView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(c.pfg)
                     .padding(.horizontal, 14)
-                    .frame(height: 32)
+                    .frame(height: 34)
                     .background(Capsule().fill(c.pri))
                     .buttonStyle(.plain)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 12)
     }
 }
 

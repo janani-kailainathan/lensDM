@@ -1,14 +1,16 @@
 # LensDM for iOS
 
 Native SwiftUI app built from the Claude Design prototype ("Tala App",
-10 Dec 2026 redesign). It aims for a native iOS feel: SF Pro, iOS system
-colours, Liquid Glass bars and sheets, SF Symbols. It runs on mock data; the
-backend (`../backend`) is not wired in yet.
+10 Dec 2026 redesign): SF Pro, iOS system colours, Liquid Glass, SF Symbols.
+Where the design and stock iOS chrome differ, the app follows the design:
+an icon-only tab bar that hides on pushed pages, plain blue back chevrons,
+and grouped lists with 12pt corners and 44pt rows (`FormKit.swift`). It
+runs on mock data; the backend (`../backend`) is not wired in yet.
 
 Tabs: **Home** (Blind date / For You, search → Discover, + → Create),
-**Inbox**, **LDM** (opens the assistant as a sheet over any tab),
-**Horoscope** (Forecast, Matches, My chart) and **Me** (profile, Edit
-Profile, Settings).
+**Inbox** (All / Inbox / Interest / Activity), **LDM** (opens the assistant
+card above the tab bar, over any tab), **Horoscope** (Forecast, Matches,
+My chart) and **Me** (profile, Edit Profile, Settings).
 
 - iOS 26+, Swift 6, SwiftUI, no third-party dependencies
 - Open `LensDM.xcodeproj` in Xcode 27 and run the **LensDM** scheme
@@ -27,7 +29,7 @@ LensDM/
 │   ├── Metrics.swift          spacing, radii, control heights
 │   ├── Icons.swift            all icons, mapped to SF Symbols
 │   ├── Theme.swift            Theme + ThemeStore (saved choice of palette/appearance)
-│   └── Components/            buttons, glass buttons, chips, grouped sections, avatar, toast…
+│   └── Components/            buttons, glass buttons, chips, grouped sections and form rows (FormKit), avatar, toast…
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)

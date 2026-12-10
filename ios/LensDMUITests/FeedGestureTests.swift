@@ -126,14 +126,14 @@ final class FeedGestureTests: XCTestCase {
     func testTabsAndChat() {
         let app = launch()
         app.tabBars.buttons["Inbox"].tap()
-        XCTAssertTrue(app.staticTexts["Amma"].waitForExistence(timeout: 3))
-        app.staticTexts["Amma"].tap()
+        XCTAssertTrue(app.staticTexts["Dilan"].waitForExistence(timeout: 3))
+        app.staticTexts["Dilan"].tap()
         let field = app.descendants(matching: .any).matching(identifier: "composer").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 2))
         field.tap()
         field.typeText("On my way\n")
         XCTAssertTrue(app.staticTexts["On my way"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.staticTexts["Ok. Take an umbrella, it is raining here."].waitForExistence(timeout: 4),
+        XCTAssertTrue(app.staticTexts["Told you. Number three is even better."].waitForExistence(timeout: 4),
                       "no reply arrived")
     }
 
@@ -210,6 +210,8 @@ final class FeedGestureTests: XCTestCase {
         snap(app, "form-bottom")
         groom.tap()
         XCTAssertTrue(groom.isSelected, "Groom should be selected")
+        // Edit Profile hides the tab bar, as in the design: go back first.
+        app.buttons["Back"].firstMatch.tap()
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["@amaya.cooks"].waitForHittable())
         surface(app).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)))

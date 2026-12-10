@@ -24,12 +24,13 @@ struct HoroscopeTabView: View {
                         MyHoroscopeForm()
                             .padding(.horizontal, 16)
                             .padding(.top, 20)
+                            .padding(.bottom, 8)
                     }
                 }
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("Horoscope")
+            .tabTitle("Horoscope")
             .background(c.bg.ignoresSafeArea())
         }
         .sheet(item: $matchFor) { creator in
@@ -54,7 +55,7 @@ struct HoroscopeTabView: View {
             .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
-        .padding(.top, 4)
+        .padding(.top, 12)
         .padding(.bottom, 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Horoscope view")
@@ -350,7 +351,7 @@ private struct MatchesPage: View {
         let people = app.horoscopeMatches
         VStack(alignment: .leading, spacing: 0) {
             if people.isEmpty {
-                ContentUnavailableView("No matches yet", systemImage: "moon.stars",
+                ContentUnavailableView("No matches yet", systemImage: "cloud.moon",
                                        description: Text("Add your birth details in My chart to see who you match with."))
                     .padding(.top, 40)
             } else {

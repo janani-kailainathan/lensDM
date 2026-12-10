@@ -39,7 +39,7 @@ enum DebugJump: String, CaseIterable {
         case .blinddate, .blindcall: app.feed.tab = .blindDate
         case .ask: app.assistantOpen = true
         case .horotab: app.tab = .horoscope
-        case .inbox, .chat: app.tab = .inbox
+        case .inbox, .chat, .activity: app.tab = .inbox
         case .me, .medetails, .settings, .people, .type: app.tab = .me
         case .mehoroscope: app.tab = .horoscope
         case .create: app.startCreate(.normal, source: nil)

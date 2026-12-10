@@ -96,8 +96,9 @@ final class InboxModel {
     func send(_ text: String, in id: String) async {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, let c = conversations.firstIndex(where: { $0.id == id }) else { return }
-        conversations[c].messages.append(ChatMessage(id: UUID().uuidString, fromMe: true, text: t))
-        conversations[c].time = "now"
+        let now = Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        conversations[c].messages.append(ChatMessage(id: UUID().uuidString, fromMe: true, text: t, time: now))
+        conversations[c].time = now
         typingIn = id
         let reply = try? await services.inbox.send(t, in: conversations[c])
         if typingIn == id { typingIn = nil }

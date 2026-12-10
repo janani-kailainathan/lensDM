@@ -21,6 +21,8 @@ struct ChatMessage: Identifiable, Hashable, Sendable {
     let text: String
     var isVideo = false
     var liked = false
+    /// When it was sent, e.g. "09:12".
+    var time = ""
 }
 
 struct Conversation: Identifiable, Hashable, Sendable {
@@ -29,6 +31,8 @@ struct Conversation: Identifiable, Hashable, Sendable {
     var time: String
     var unread: Bool
     var isGroup = false
+    /// The day shown above the messages, e.g. "Today" or "Monday".
+    var day = "Today"
     var messages: [ChatMessage]
 
     var preview: String {

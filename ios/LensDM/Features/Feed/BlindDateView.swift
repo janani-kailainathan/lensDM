@@ -84,20 +84,20 @@ struct BlindDateView: View {
         GeometryReader { geo in
             ZStack {
                 if model.inRoom {
-                    BlindDateRoom(candidates: candidates, bottomInset: geo.safeAreaInsets.bottom)
+                    BlindDateRoom(candidates: candidates, topInset: geo.safeAreaInsets.top)
                         .transition(.opacity)
                 } else {
-                    lobby(bottomInset: geo.safeAreaInsets.bottom)
+                    lobby(topInset: geo.safeAreaInsets.top)
                         .transition(.opacity)
                 }
             }
+            // Full-bleed, but read the status bar height first.
+            .frame(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
+                   height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
+            .offset(x: -geo.safeAreaInsets.leading, y: -geo.safeAreaInsets.top)
         }
-        .background(Color.black)
-        .ignoresSafeArea(edges: .top)
-        .onChange(of: model.inRoom, initial: true) { _, inRoom in
-            app.blindDateInCall = inRoom
-            app.tabBarHidden = inRoom
-        }
+        .background(Color.black.ignoresSafeArea())
+        .hidesTabBar()
         .task {
             guard app.debugJump == .blindcall else { return }
             app.debugJump = nil
@@ -106,12 +106,10 @@ struct BlindDateView: View {
         }
         .onDisappear {
             if model.inRoom { model.leave() }
-            app.blindDateInCall = false
-            app.tabBarHidden = false
         }
     }
 
-    private func lobby(bottomInset: CGFloat) -> some View {
+    private func lobby(topInset: CGFloat) -> some View {
         ZStack {
             LinearGradient(colors: [Color(hex: 0x07070C)], startPoint: .top, endPoint: .bottom)
                 .overlay {
@@ -125,56 +123,59 @@ struct BlindDateView: View {
                 .ignoresSafeArea()
             Starfield().ignoresSafeArea().accessibilityHidden(true)
 
+            // As in the design: the orbit 81pt under the status bar, the
+            // title block 138pt above the bottom, the button 22pt above it.
             VStack(spacing: 0) {
-                Spacer(minLength: 110)
                 SolarSystem()
                     .frame(width: 260, height: 260)
+                    .padding(.top, topInset + 81)
                     .accessibilityHidden(true)
-                Spacer(minLength: 24)
-                VStack(spacing: 10) {
-                    Text("Meet face to face")
-                        .font(.system(size: 30, weight: .bold)).tracking(-0.3)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("3-minute video calls with a random match")
-                        .textStyle(theme.type.body)
-                        .foregroundStyle(.white.opacity(0.7))
+                Spacer(minLength: 16)
+                VStack(spacing: 16) {
+                    VStack(spacing: 10) {
+                        Text("Meet face to face")
+                            .font(.system(size: 30, weight: .bold)).tracking(-0.3)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("3-minute video calls with a random match")
+                            .textStyle(theme.type.body)
+                            .foregroundStyle(.white.opacity(0.7))
+                    }
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.9), radius: 12)
+                    .padding(.horizontal, 32)
+                    VStack(spacing: 8) {
+                        HStack(spacing: 8) {
+                            lobbyChip("timer", Color(hex: 0xFF9F0A), "3 minutes")
+                            lobbyChip(Icon.verified.rawValue, Color(hex: 0x0A84FF), "ID-verified")
+                        }
+                        lobbyChip("forward.end.fill", .white, "Skip anytime")
+                    }
+                    .padding(.horizontal, 24)
                 }
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.9), radius: 12)
-                .padding(.horizontal, 32)
-                ViewThatFits {
-                    HStack(spacing: 8) { lobbyChips }
-                    VStack(spacing: 8) { lobbyChips }
-                }
-                .padding(.top, 16)
-                .padding(.horizontal, 24)
-                Spacer(minLength: 24)
-                Button { model.start(with: candidates) } label: {
-                    Label("Start a blind date", systemImage: "video.fill")
-                        .textStyle(theme.type.bodyStrong)
-                        .foregroundStyle(.white)
-                        .frame(width: 240, height: 52)
-                        .background(Capsule().fill(Color(hex: 0x0A84FF)))
-                        .shadow(color: Color(hex: 0x0A84FF).opacity(0.4), radius: 12, y: 8)
-                }
-                .buttonStyle(.plain)
-                .disabled(candidates.isEmpty)
-                .padding(.bottom, bottomInset + 22)
+                .padding(.bottom, 138)
             }
-        }
-    }
+            .frame(maxWidth: .infinity)
 
-    @ViewBuilder private var lobbyChips: some View {
-        lobbyChip("timer", Color(hex: 0xFF9F0A), "3 minutes")
-        lobbyChip(Icon.verified.rawValue, Color(hex: 0x0A84FF), "ID-verified")
-        lobbyChip("forward.end.fill", .white, "Skip anytime")
+            Button { model.start(with: candidates) } label: {
+                Label("Start a blind date", systemImage: "video.fill")
+                    .textStyle(theme.type.bodyStrong)
+                    .foregroundStyle(.white)
+                    .frame(width: 240, height: 52)
+                    .background(Capsule().fill(Color(hex: 0x0A84FF)))
+                    .shadow(color: Color(hex: 0x0A84FF).opacity(0.4), radius: 12, y: 8)
+            }
+            .buttonStyle(.plain)
+            .disabled(candidates.isEmpty)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 22)
+        }
     }
 
     private func lobbyChip(_ symbol: String, _ tint: Color, _ text: String) -> some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(tint)
-            Text(text).textStyle(theme.type.footnote).fontWeight(.medium).foregroundStyle(.white)
+            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(tint)
+            Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
@@ -186,7 +187,9 @@ struct BlindDateView: View {
 /// The call: them on top, you below, controls at the bottom.
 private struct BlindDateRoom: View {
     let candidates: [Creator]
-    let bottomInset: CGFloat
+    /// The status bar height: the report and heart buttons line up with
+    /// the Blind date / For You switch under it.
+    let topInset: CGFloat
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
@@ -241,12 +244,13 @@ private struct BlindDateRoom: View {
                         Spacer()
                         heartButton
                     }
+                    .padding(.horizontal, 4)
                     Spacer()
                     HStack(spacing: 6) {
                         if let partner, let r = app.feed.report(for: partner) {
                             roomChip(VennGlyph(lineWidth: 1.3).foregroundStyle(Color(hex: 0x34C759)).frame(width: 15, height: 10),
                                      "\(r.percent)% match")
-                            roomChip(Image(systemName: "moon.stars.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xBF5AF2)),
+                            roomChip(Image(systemName: "cloud.moon.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xBF5AF2)),
                                      r.facts.isTamil ? "Thirukanitham \(r.poruthamTotal)/10" : "Porondam \(r.porondamTotal)/20")
                         }
                         Spacer()
@@ -256,7 +260,7 @@ private struct BlindDateRoom: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.top, 54)
+                .padding(.top, topInset + 2)
                 .padding(.bottom, 12)
             }
         }
@@ -330,7 +334,7 @@ private struct BlindDateRoom: View {
 
             controls
                 .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, max(bottomInset, 20) + 14)
+                .padding(.bottom, 34)
         }
     }
 
@@ -397,7 +401,7 @@ private struct BlindDateRoom: View {
             .environment(\.colorScheme, .dark)
             .accessibilityLabel("Close")
             .frame(maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, max(bottomInset, 20) + 14)
+            .padding(.bottom, 34)
         }
         .ignoresSafeArea()
     }
@@ -456,22 +460,39 @@ private struct Starfield: View {
     }
 }
 
-/// Planets orbiting a glowing video camera.
+/// Planets orbiting a glowing video camera. Laid out as a 260pt square;
+/// the outer planets orbit beyond it, so it draws in a larger canvas that
+/// is not clipped.
 private struct SolarSystem: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct Planet { let radius, period, start, size: Double; let colors: [Color]; let ring: Bool }
+    private struct Planet {
+        let radius, period, start, size: Double
+        let colors: [Color]
+        var ring: (width: Double, line: Double, angle: Double, color: Color)? = nil
+    }
 
     private static let planets: [Planet] = [
-        Planet(radius: 42, period: 14, start: 30, size: 6, colors: [Color(hex: 0xD9D9D9), Color(hex: 0x8E8E8E)], ring: false),
-        Planet(radius: 60, period: 24, start: 200, size: 10, colors: [Color(hex: 0xFFF1C9), Color(hex: 0xB98A3E)], ring: false),
-        Planet(radius: 80, period: 36, start: 120, size: 11, colors: [Color(hex: 0x5FA8FF), Color(hex: 0x2563EB)], ring: false),
-        Planet(radius: 100, period: 56, start: 320, size: 8, colors: [Color(hex: 0xFFB08A), Color(hex: 0x7A2610)], ring: false),
-        Planet(radius: 152, period: 130, start: 70, size: 28, colors: [Color(hex: 0xE9D2A9), Color(hex: 0xA8704B)], ring: false),
-        Planet(radius: 190, period: 190, start: 165, size: 22, colors: [Color(hex: 0xFFF6DA), Color(hex: 0xA88A4E)], ring: true),
-        Planet(radius: 224, period: 260, start: 290, size: 15, colors: [Color(hex: 0xE6FBFD), Color(hex: 0x4C9BA3)], ring: false),
-        Planet(radius: 256, period: 320, start: 20, size: 15, colors: [Color(hex: 0xB8CCFF), Color(hex: 0x1C3478)], ring: false),
+        Planet(radius: 42, period: 14, start: 30, size: 6, colors: [Color(hex: 0xFFFFFF, opacity: 0.33), Color(hex: 0xA9A9A9)]),
+        Planet(radius: 60, period: 24, start: 200, size: 10, colors: [Color(hex: 0xFFF1C9), Color(hex: 0xE8C27A), Color(hex: 0xB98A3E)]),
+        Planet(radius: 80, period: 36, start: 120, size: 11, colors: [Color(hex: 0x5FA8FF), Color(hex: 0x2563EB)]),
+        Planet(radius: 100, period: 56, start: 320, size: 8, colors: [Color(hex: 0xFFB08A), Color(hex: 0xD4552B), Color(hex: 0x7A2610)]),
+        Planet(radius: 118, period: 80, start: 250, size: 4, colors: [Color(hex: 0xB5B5BA), Color(hex: 0x8E8E93)]),
+        Planet(radius: 152, period: 130, start: 70, size: 28, colors: [Color(hex: 0xEFDDBA), Color(hex: 0xD2A46E), Color(hex: 0xA8704B)]),
+        Planet(radius: 190, period: 190, start: 165, size: 22, colors: [Color(hex: 0xFFF6DA), Color(hex: 0xE3C58A), Color(hex: 0xA88A4E)],
+               ring: (width: 0.7, line: 3, angle: -22, color: Color(hex: 0xE8D3A3, opacity: 0.8))),
+        Planet(radius: 224, period: 260, start: 290, size: 15, colors: [Color(hex: 0xE6FBFD), Color(hex: 0x9FE3E8), Color(hex: 0x4C9BA3)],
+               ring: (width: 0.3, line: 1, angle: 80, color: Color(hex: 0xBFF1F5, opacity: 0.67))),
+        Planet(radius: 256, period: 320, start: 20, size: 15, colors: [Color(hex: 0xB8CCFF), Color(hex: 0x3F6FD8), Color(hex: 0x1C3478)]),
+        Planet(radius: 284, period: 400, start: 230, size: 4, colors: [Color(hex: 0xE5D6C6), Color(hex: 0xC9B29B)]),
     ]
+
+    /// The asteroid belt: 46 small grey rocks at 128pt.
+    private static let belt: [(angle: Double, size: Double, offset: Double)] = (0..<46).map { k in
+        let v = sin(Double(k) * 91.7) * 43758.5
+        let f = v - floor(v)
+        return (Double(k) * 360 / 46 + f * 6, 1.5 + f * 1.5, ((f - 0.5) * 10).rounded())
+    }
 
     var body: some View {
         TimelineView(.animation(paused: reduceMotion)) { timeline in
@@ -485,26 +506,47 @@ private struct SolarSystem: View {
                     var pulse = context
                     pulse.opacity = max(0, 0.7 * (1 - p * 3.3))
                     pulse.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
-                                   with: .color(Color(red: 1, green: 0.75, blue: 0.35)), lineWidth: 1.5)
+                                 with: .color(Color(red: 1, green: 0.75, blue: 0.35, opacity: 0.55)), lineWidth: 1.5)
+                }
+                // Asteroid belt.
+                let beltTurn = t * 360 / 110
+                for rock in Self.belt {
+                    let a = (rock.angle + beltTurn) * .pi / 180
+                    let r = 128 + rock.offset
+                    let pt = CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r)
+                    context.fill(Path(ellipseIn: CGRect(x: pt.x - rock.size / 2, y: pt.y - rock.size / 2,
+                                                        width: rock.size, height: rock.size)),
+                                 with: .color(Color(hex: 0x8E8E93)))
                 }
                 for p in Self.planets {
                     let a = (p.start + t * 360 / p.period) * .pi / 180
                     let pt = CGPoint(x: c.x + cos(a) * p.radius, y: c.y + sin(a) * p.radius)
                     let rect = CGRect(x: pt.x - p.size / 2, y: pt.y - p.size / 2, width: p.size, height: p.size)
+                    // Glow, body, then a shadow on the side away from the light.
+                    var glow = context
+                    glow.addFilter(.blur(radius: max(1.5, p.size / 4)))
+                    glow.fill(Path(ellipseIn: rect), with: .color((p.colors.dropFirst().first ?? p.colors[0]).opacity(0.33)))
                     context.fill(Path(ellipseIn: rect),
                                  with: .radialGradient(Gradient(colors: p.colors),
                                                        center: CGPoint(x: rect.minX + p.size * 0.32, y: rect.minY + p.size * 0.3),
                                                        startRadius: 0, endRadius: p.size))
-                    if p.ring {
-                        var ring = context
-                        ring.translateBy(x: pt.x, y: pt.y)
-                        ring.rotate(by: .degrees(-22))
-                        ring.stroke(Path(ellipseIn: CGRect(x: -p.size * 1.2, y: -p.size * 0.2, width: p.size * 2.4, height: p.size * 0.4)),
-                                    with: .color(Color(hex: 0xE8D3A3, opacity: 0.8)), lineWidth: 2)
+                    context.fill(Path(ellipseIn: rect),
+                                 with: .radialGradient(Gradient(colors: [.clear, .clear, .black.opacity(0.55)]),
+                                                       center: CGPoint(x: rect.minX + p.size * 0.35, y: rect.minY + p.size * 0.35),
+                                                       startRadius: 0, endRadius: p.size * 0.8))
+                    if let ring = p.ring {
+                        var r = context
+                        r.translateBy(x: pt.x, y: pt.y)
+                        r.rotate(by: .degrees(ring.angle))
+                        let w = p.size * (1 + ring.width * 2)
+                        r.stroke(Path(ellipseIn: CGRect(x: -w / 2, y: -p.size * 0.1, width: w, height: p.size * 0.2)),
+                                 with: .color(ring.color), lineWidth: ring.line)
                     }
                 }
             }
+            .frame(width: 620, height: 620)
         }
+        .frame(width: 260, height: 260)
         .overlay {
             Image(systemName: "video.fill")
                 .font(.system(size: 40))
@@ -515,5 +557,6 @@ private struct SolarSystem: View {
                 .shadow(color: Color(hex: 0xFFBE46).opacity(0.8), radius: 8)
                 .shadow(color: Color(hex: 0xFF9628).opacity(0.45), radius: 24)
         }
+        .allowsHitTesting(false)
     }
 }

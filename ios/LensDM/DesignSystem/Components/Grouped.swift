@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// An iOS inset-grouped section: optional uppercase header, rows on a
-/// rounded card separated by hairlines, optional footer. For screens that
-/// aren't a `List` (sheets, scroll views mixing cards and rows).
+/// An iOS inset-grouped section as the design draws it: a small grey
+/// header (uppercase, or as written), rows on a card with 12pt corners
+/// separated by hairlines, and an optional footer.
 struct GroupedSection<Content: View>: View {
     var header: String? = nil
     var footer: String? = nil
+    /// Uppercase headers (settings, onboarding) or as written (Edit Profile,
+    /// My chart).
+    var uppercaseHeader = true
     /// Leading inset of the hairline between rows (iOS: 16, or past an icon).
     var separatorInset: CGFloat = 16
     @ViewBuilder var content: Content
@@ -16,7 +19,7 @@ struct GroupedSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 7) {
             if let header {
                 Text(header)
-                    .textStyle(theme.type.sectionHeader)
+                    .textStyle(uppercaseHeader ? theme.type.sectionHeader : theme.type.footnote)
                     .foregroundStyle(c.mut)
                     .padding(.horizontal, 16)
                     .accessibilityAddTraits(.isHeader)

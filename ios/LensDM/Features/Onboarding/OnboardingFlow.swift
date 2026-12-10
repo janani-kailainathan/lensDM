@@ -113,45 +113,25 @@ private struct StepTitle: View {
 }
 
 extension View {
-    /// A form styled for the app: grouped rows on the card colour over the
-    /// screen background.
-    func ldForm() -> some View {
-        modifier(LDFormStyle())
-    }
-
-    /// Puts a view in a form without a card behind it.
-    func bareFormRow() -> some View {
-        listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-    }
-
-    /// A step title as a section header: no uppercase, aligned with the cards.
-    func formTitle() -> some View {
-        textCase(nil)
-            .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 0, trailing: 0))
-    }
-
     /// Buttons pinned under a step.
+    /// The step scrolls above them, not under them, as in the design.
     func stepButtons<Buttons: View>(@ViewBuilder _ buttons: () -> Buttons) -> some View {
-        safeAreaBar(edge: .bottom, spacing: 0) {
-            VStack(spacing: 4) { buttons() }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            StepButtonBar(buttons: buttons())
         }
     }
 }
 
-private struct LDFormStyle: ViewModifier {
+private struct StepButtonBar<Buttons: View>: View {
+    let buttons: Buttons
     @Environment(\.theme) private var theme
 
-    func body(content: Content) -> some View {
-        content
-            .scrollContentBackground(.hidden)
-            .background(theme.colors.bg)
-            .listRowBackground(theme.colors.card)
-            .listSectionSpacing(24)
-            .scrollDismissesKeyboard(.interactively)
-            .environment(\.defaultMinListRowHeight, 44)
+    var body: some View {
+        VStack(spacing: 4) { buttons }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
+            .background(theme.colors.bg.ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -159,6 +139,8 @@ private struct LDFormStyle: ViewModifier {
 struct CheckRow: View {
     let title: String
     var subtitle: String? = nil
+    /// 15pt subtitles (My chart) rather than 13pt (onboarding, settings).
+    var largeSubtitle = false
     var language: AppLanguage? = nil
     let isOn: Bool
     let action: () -> Void
@@ -173,7 +155,8 @@ struct CheckRow: View {
                         .environment(\.scriptLanguage, language ?? .english)
                         .foregroundStyle(theme.colors.fg)
                     if let subtitle {
-                        Text(subtitle).textStyle(theme.type.footnote).foregroundStyle(theme.colors.mut)
+                        Text(subtitle).textStyle(largeSubtitle ? theme.type.label : theme.type.footnote)
+                            .foregroundStyle(theme.colors.mut)
                     }
                 }
                 Spacer()
@@ -183,10 +166,13 @@ struct CheckRow: View {
                         .foregroundStyle(theme.colors.pri)
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, subtitle == nil ? 10 : 11)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(subtitle ?? "")
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
     }
 }
@@ -234,7 +220,8 @@ private struct WelcomeStep: View {
                     Spacer(minLength: 0)
                     matchPill
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Meet your match, then meet the family.")
+                        // Balanced over two lines, as in the design.
+                        Text("Meet your match,\nthen meet the family.")
                             .textStyle(theme.type.display)
                             .foregroundStyle(m.fg)
                         Text("Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you.")
@@ -288,8 +275,11 @@ private struct WelcomeStep: View {
             .buttonStyle(.plain)
 
             HStack(spacing: 8) {
-                ForEach(["Google", "Facebook", "Instagram"], id: \.self) { name in
-                    Button(name) { app.nextOnboardingStep() }
+                ForEach([("Google", "g.circle.fill"), ("Facebook", "f.circle.fill"), ("Instagram", "camera.circle.fill")], id: \.0) { name, glyph in
+                    // Placeholder marks until the brand logos are added as assets.
+                    Button { app.nextOnboardingStep() } label: {
+                        Label(name, systemImage: glyph).labelStyle(SocialLabelStyle())
+                    }
                         .textStyle(theme.type.label)
                         .fontWeight(.medium)
                         .foregroundStyle(.white)
@@ -316,7 +306,7 @@ private struct WelcomeStep: View {
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
 
-            Text("By continuing you agree to the [Terms](https://lensdm.com/terms) and [Privacy Policy](https://lensdm.com/privacy).")
+            Text(termsText)
                 .textStyle(theme.type.caption)
                 .fontWeight(.regular)
                 .foregroundStyle(Color(hex: 0xEBEBF5, opacity: 0.55))
@@ -325,6 +315,29 @@ private struct WelcomeStep: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, -8)
         }
+    }
+}
+
+/// A 14pt mark before the name, 6pt apart.
+private struct SocialLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.font(.system(size: 15))
+            configuration.title
+        }
+    }
+}
+
+private extension WelcomeStep {
+    /// Terms and Privacy Policy, underlined links.
+    var termsText: AttributedString {
+        var terms = AttributedString("Terms")
+        terms.link = URL(string: "https://lensdm.com/terms")
+        terms.underlineStyle = .single
+        var privacy = AttributedString("Privacy Policy")
+        privacy.link = URL(string: "https://lensdm.com/privacy")
+        privacy.underlineStyle = .single
+        return AttributedString("By continuing you agree to the ") + terms + AttributedString(" and ") + privacy + AttributedString(".")
     }
 }
 
@@ -635,9 +648,9 @@ private struct LanguageStep: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Form {
-            Section {} header: { StepTitle(title: "Choose your language", subtitle: "Menus, captions and suggestions will use this.").formTitle() }
-            Section {
+        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+            StepTitle(title: "Choose your language", subtitle: "Menus, captions and suggestions will use this.")
+            GroupedSection {
                 ForEach(AppLanguage.allCases) { lang in
                     CheckRow(title: lang.native, subtitle: lang.english, language: lang, isOn: app.language == lang) {
                         app.language = lang
@@ -645,7 +658,6 @@ private struct LanguageStep: View {
                 }
             }
         }
-        .ldForm()
         .stepButtons {
             Button("Continue") { app.nextOnboardingStep() }.buttonStyle(.ld(.primary, size: .large))
         }
@@ -661,28 +673,24 @@ private struct AboutYouStep: View {
     var body: some View {
         @Bindable var app = app
         let ready = !app.me.name.trimmingCharacters(in: .whitespaces).isEmpty
-        Form {
-            Section {} header: { StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.").formTitle() }
-            Section {
-                Picker("I am a", selection: iAmA) {
-                    Text("Groom").tag(MyProfile.Gender.male)
-                    Text("Bride").tag(MyProfile.Gender.female)
-                }
-                .pickerStyle(.segmented)
-                .bareFormRow()
-            } header: {
-                Text("I am a")
-            } footer: {
+        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+            StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.")
+            VStack(alignment: .leading, spacing: 7) {
+                Text("I am a").textStyle(theme.type.sectionHeader).foregroundStyle(theme.colors.mut)
+                    .padding(.horizontal, 16)
+                    .accessibilityAddTraits(.isHeader)
+                RoleSwitch(selection: iAmA)
                 Text("You'll see \(app.me.gender == .male ? "brides" : "grooms") with match scores.")
+                    .textStyle(theme.type.footnote).foregroundStyle(theme.colors.mut)
+                    .padding(.horizontal, 16)
             }
-            Section("Details") {
+            GroupedSection(header: "Details") {
                 TextRow(title: "Name", text: $app.me.name, prompt: "Your full name", content: .name)
-                DatePicker("Date of birth", selection: $app.horoscope.dateOfBirth, in: ...Date.now, displayedComponents: .date)
+                FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                 TextRow(title: "City", text: $app.me.city, prompt: "Where you live", content: .addressCity)
                 TextRow(title: "Community", text: $app.me.community, prompt: "e.g. Sinhala Buddhist")
             }
         }
-        .ldForm()
         .stepButtons {
             Button("Continue") { if ready { app.nextOnboardingStep() } }
                 .buttonStyle(.ld(.primary, size: .large, enabled: ready))
@@ -702,6 +710,42 @@ private struct AboutYouStep: View {
     }
 }
 
+/// Groom / Bride, drawn like the design's iOS segmented control: 36pt,
+/// grey track, the selected half raised.
+private struct RoleSwitch: View {
+    @Binding var selection: MyProfile.Gender
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach([(MyProfile.Gender.male, "Groom"), (.female, "Bride")], id: \.0) { value, label in
+                let on = selection == value
+                Button { withAnimation(.easeOut(duration: 0.15)) { selection = value } } label: {
+                    Text(label)
+                        .font(.system(size: 15, weight: on ? .semibold : .medium))
+                        .foregroundStyle(theme.colors.fg)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if on {
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(theme.scheme == .dark ? Color(hex: 0x636366) : .white)
+                                    .shadow(color: .black.opacity(0.12), radius: 4, y: 3)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+        }
+        .padding(2)
+        .frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.colors.fill))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("I am a")
+    }
+}
+
 /// A form row with a label on the left and an editable value on the right.
 struct TextRow: View {
     let title: String
@@ -711,12 +755,16 @@ struct TextRow: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        LabeledContent(title) {
+        HStack(spacing: 12) {
+            Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
+                .fixedSize()
             TextField(title, text: $text, prompt: Text(prompt))
+                .textStyle(theme.type.body)
                 .multilineTextAlignment(.trailing)
                 .textContentType(content)
                 .foregroundStyle(theme.colors.mut)
         }
+        .frame(minHeight: 44)
     }
 }
 
@@ -728,9 +776,9 @@ private struct HoroscopeStep: View {
 
     var body: some View {
         @Bindable var app = app
-        Form {
-            Section {} header: { StepTitle(title: "Your horoscope", subtitle: "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart.").formTitle() }
-            Section("Match using") {
+        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+            StepTitle(title: "Your horoscope", subtitle: "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart.")
+            GroupedSection(header: "Match using") {
                 ForEach(HoroscopeSystem.allCases) { system in
                     let on = app.horoscope.systems.contains(system)
                     CheckRow(title: system.name, subtitle: system.detail, isOn: on) {
@@ -742,19 +790,14 @@ private struct HoroscopeStep: View {
                     }
                 }
             }
-            Section {
-                DatePicker("Time of birth", selection: $app.horoscope.timeOfBirth, displayedComponents: .hourAndMinute)
+            GroupedSection(header: "Birth details", footer: "We work out your star, rasi and life path from these.") {
+                FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
                 TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
-            } header: {
-                Text("Birth details")
-            } footer: {
-                Text("We work out your star, rasi and life path from these.")
             }
-            Section {
+            GroupedSection(separatorInset: 58) {
                 ChartUploadRow(fileName: $app.horoscope.uploadedChart)
             }
         }
-        .ldForm()
         .stepButtons {
             Button("Continue") {
                 Task { await app.refreshChart() }
@@ -807,9 +850,12 @@ struct IDCheckStep: View {
         @Bindable var app = app
         let c = theme.colors
         let v = app.verification
-        Form {
-            Section {} header: { StepTitle(title: "Get verified", subtitle: "Families trust verified profiles. You get a blue badge and show up first in matches.").formTitle() }
-            Section("ID type") {
+        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+            StepTitle(title: "Get verified", subtitle: "Families trust verified profiles. You get a blue badge and show up first in matches.")
+            VStack(alignment: .leading, spacing: 7) {
+                Text("ID type").textStyle(theme.type.sectionHeader).foregroundStyle(c.mut)
+                    .padding(.horizontal, 16)
+                    .accessibilityAddTraits(.isHeader)
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         ForEach(Verification.Document.allCases, id: \.self) { doc in
@@ -822,9 +868,9 @@ struct IDCheckStep: View {
                     }
                 }
                 .scrollIndicators(.hidden)
-                .bareFormRow()
             }
-            Section {
+            GroupedSection(header: "Photos", footer: "Your ID is checked once and never shown on your profile or to matches.",
+                           separatorInset: 58) {
                 photoRow(on: $app.verification.hasFront,
                          label: v.document.needsBack ? "Front of \(v.document.rawValue)" : "Passport photo page",
                          symbol: Icon.idCard.rawValue)
@@ -832,13 +878,8 @@ struct IDCheckStep: View {
                     photoRow(on: $app.verification.hasBack, label: "Back of \(v.document.rawValue)", symbol: Icon.flip.rawValue)
                 }
                 photoRow(on: $app.verification.hasSelfie, label: "Selfie", symbol: "face.smiling.inverse")
-            } header: {
-                Text("Photos")
-            } footer: {
-                Text("Your ID is checked once and never shown on your profile or to matches.")
             }
         }
-        .ldForm()
         .stepButtons {
             Button(v.isReady ? "Submit for review" : "Add your photos to continue") {
                 guard v.isReady else { return }
@@ -874,7 +915,7 @@ struct IDCheckStep: View {
                     .font(.system(size: isOn ? 22 : 19))
                     .foregroundStyle(isOn ? c.ok : c.pri)
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -902,7 +943,7 @@ private struct InterestsStep: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 20)
             .padding(.top, 20)
         }
         .scrollBounceBehavior(.basedOnSize)

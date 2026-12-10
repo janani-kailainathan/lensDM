@@ -48,14 +48,16 @@ struct InboxView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(c.bg.ignoresSafeArea())
-            .navigationTitle("Inbox")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { app.showToast("New chat is not built yet") } label: {
-                        Image(.add)
-                    }
-                    .accessibilityLabel("New chat")
+            .tabTitle("Inbox") {
+                Button { app.showToast("New chat is not built yet") } label: {
+                    Image(.add)
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(c.pri))
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("New chat")
             }
             .navigationDestination(for: String.self) { id in ChatView(conversationID: id) }
             .onAppear(perform: openPending)
@@ -77,7 +79,7 @@ struct InboxView: View {
             .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
-        .padding(.top, 4)
+        .padding(.top, 12)
         .padding(.bottom, 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Filter inbox")
@@ -97,6 +99,10 @@ struct InboxView: View {
     /// Opens a chat another screen asked for (Message on a profile, or a
     /// debug jump).
     private func openPending() {
+        if app.debugJump == .activity {
+            app.debugJump = nil
+            filter = .activity
+        }
         if app.debugJump == .chat {
             app.debugJump = nil
             path = ["m1"]
@@ -270,7 +276,7 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    Text("Today")
+                    Text(chat?.day ?? "Today")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(c.mut)
                         .padding(.top, 6).padding(.bottom, 12)
@@ -292,71 +298,91 @@ struct ChatView: View {
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.top, 10)
+                .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .defaultScrollAnchor(.bottom)
             .onChange(of: messages.count) { withAnimation { proxy.scrollTo("end") } }
             .onChange(of: inbox.typingIn) { withAnimation { proxy.scrollTo("end") } }
         }
+        .safeAreaBar(edge: .top) { header(chat) }
         .safeAreaBar(edge: .bottom) { composer(chat) }
         .background(c.bg.ignoresSafeArea())
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    inbox.stopTyping()
-                    dismiss()
-                } label: { Image(.back) }
-                .accessibilityLabel("Back to chats")
-            }
-            ToolbarItem(placement: .principal) { header(chat) }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { app.showToast("Calls are not built yet") } label: { Image(systemName: "phone.fill") }
-                    .accessibilityLabel("Voice call")
-            }
-        }
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            inbox.markRead(conversationID)
-            app.tabBarHidden = true
-        }
-        .onDisappear { app.tabBarHidden = false }
+        .toolbar(.hidden, for: .navigationBar)
+        .hidesTabBar()
+        .onAppear { inbox.markRead(conversationID) }
     }
 
     private func firstName(_ chat: Conversation?) -> String {
         chat?.name.split(separator: " ").first.map(String.init) ?? ""
     }
 
+    /// Back, the person and a call button, as in the design: glass circles
+    /// either side and the name aligned to the left.
     private func header(_ chat: Conversation?) -> some View {
         let c = theme.colors
         let typing = app.inbox.typingIn == conversationID
-        return Button { app.showToast("Chat details are not built yet") } label: {
-            HStack(spacing: 8) {
-                if chat?.isGroup == true {
-                    Image(systemName: "person.2.fill").font(.system(size: 15)).foregroundStyle(.white)
-                        .frame(width: 36, height: 36).background(Circle().fill(Color(hex: 0x8E8E93)))
-                } else {
-                    Avatar(initial: String((chat?.name ?? " ").prefix(1)), tint: theme.avatarTint(0), size: 36)
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(chat?.name ?? "").font(.system(size: 16, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
-                    Text(typing ? "typing…" : chat?.isGroup == true ? "tap for group info" : "online")
-                        .font(.system(size: 12))
-                        .foregroundStyle(typing ? c.ok : c.mut)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
+        return HStack(spacing: 10) {
+            headerCircle(Icon.back.rawValue, size: 20, weight: .semibold, label: "Back to chats") {
+                app.inbox.stopTyping()
+                dismiss()
             }
-            .frame(maxWidth: 240, alignment: .leading)
+            Button { app.showToast("Chat details are not built yet") } label: {
+                HStack(spacing: 8) {
+                    if chat?.isGroup == true {
+                        Image(systemName: "person.2.fill").font(.system(size: 15)).foregroundStyle(.white)
+                            .frame(width: 36, height: 36).background(Circle().fill(Color(hex: 0x8E8E93)))
+                    } else {
+                        Avatar(initial: String((chat?.name ?? " ").prefix(1)), tint: avatarTint(chat), size: 36)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(chat?.name ?? "").font(.system(size: 16, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
+                        Text(typing ? "typing…" : chat?.isGroup == true ? "tap for group info" : "online")
+                            .font(.system(size: 12))
+                            .foregroundStyle(typing ? c.ok : c.mut)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            headerCircle("phone.fill", size: 17, weight: .regular, label: "Voice call") {
+                app.showToast("Calls are not built yet")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .background(c.bg.ignoresSafeArea(edges: .top))
+    }
+
+    private func headerCircle(_ symbol: String, size: CGFloat, weight: Font.Weight, label: String,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: weight))
+                .foregroundStyle(theme.colors.fg)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(label)
+    }
+
+    private func avatarTint(_ chat: Conversation?) -> Color {
+        if let chat, let creator = app.feed.posts.map(\.creator).first(where: { $0.name == chat.name }) {
+            return Color(hex: creator.tint.a)
+        }
+        return theme.avatarTint(0)
     }
 
     private func emptyCard(_ chat: Conversation) -> some View {
         let c = theme.colors
         return VStack(spacing: 8) {
-            Avatar(initial: String(chat.name.prefix(1)), tint: theme.avatarTint(0), size: 72)
+            Avatar(initial: String(chat.name.prefix(1)), tint: avatarTint(chat), size: 72)
             Text(chat.name).textStyle(theme.type.h3).foregroundStyle(c.fg)
             Text("You both said yes. Say hello to start the conversation.")
                 .textStyle(theme.type.label).foregroundStyle(c.mut)
@@ -403,11 +429,30 @@ struct ChatView: View {
                         Image(.play).font(.system(size: 28)).foregroundStyle(.white)
                             .frame(width: 52, height: 52).background(Circle().fill(.black.opacity(0.45)))
                     }
+                    .overlay(alignment: .bottomTrailing) {
+                        Text(m.time).font(.system(size: 11)).foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
+                            .padding(.trailing, 8).padding(.bottom, 6)
+                    }
                     .accessibilityLabel("Video")
             } else {
-                Text(m.text)
+                // The time (and read ticks) sit in the bubble's bottom-right
+                // corner; clear text of the same width keeps the last line
+                // of the message clear of them.
+                Text("\(m.text)\(Text(verbatim: mine ? "\u{2007}\u{2007}\(m.time)\u{2007}\u{2007}\u{2007}" : "\u{2007}\u{2007}\(m.time)").font(.system(size: 11)).foregroundStyle(.clear))")
                     .textStyle(theme.type.body)
                     .foregroundStyle(mine ? .white : c.fg)
+                    .accessibilityLabel(m.text)
+                    .overlay(alignment: .bottomTrailing) {
+                        HStack(spacing: 2) {
+                            Text(m.time).font(.system(size: 11)).monospacedDigit()
+                            if mine { ReadTicks() }
+                        }
+                        .foregroundStyle(mine ? .white.opacity(0.72) : c.mut)
+                        .offset(x: 4, y: 3)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(mine ? "\(m.time), read" : m.time)
+                    }
             }
         }
         .padding(m.isVideo ? EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3)
@@ -478,7 +523,9 @@ struct ChatView: View {
         .frame(minHeight: 52)
         .glassEffect(.regular, in: .rect(cornerRadius: 26))
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        // 22pt above the screen's bottom edge, as in the design; clear of
+        // the keyboard while typing.
+        .padding(.bottom, focused ? 8 : -12)
         .animation(.easeOut(duration: 0.15), value: ready)
     }
 
@@ -498,6 +545,19 @@ struct ChatView: View {
         let text = draft
         draft = ""
         Task { await app.inbox.send(text, in: conversationID) }
+    }
+}
+
+/// Two checkmarks: the message was read.
+private struct ReadTicks: View {
+    var body: some View {
+        HStack(spacing: -6) {
+            Image(systemName: "checkmark")
+            Image(systemName: "checkmark")
+        }
+        .font(.system(size: 10, weight: .bold))
+        .foregroundStyle(.white.opacity(0.85))
+        .accessibilityHidden(true)
     }
 }
 

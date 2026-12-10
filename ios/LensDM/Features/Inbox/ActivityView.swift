@@ -1,28 +1,5 @@
 import SwiftUI
 
-/// Activity opened from the bell on Home: the same list as Inbox › Activity.
-struct ActivityView: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        let c = theme.colors
-        VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                IconButton(icon: .back, label: "Back") { dismiss() }
-                Text("Activity").textStyle(theme.type.h1).foregroundStyle(c.fg)
-                Spacer()
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 50)
-
-            ScrollView { LazyVStack(spacing: 0) { ActivityList() } }
-        }
-        .background(c.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-    }
-}
-
 /// Follows, likes, comments and remixes. Interests have their own rows.
 struct ActivityList: View {
     @Environment(AppModel.self) private var app
@@ -37,13 +14,13 @@ struct ActivityList: View {
             } content: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name).textStyle(theme.type.h3).foregroundStyle(c.fg).lineLimit(1)
-                    Text("\(item.text.prefix(1).uppercased() + item.text.dropFirst()) · \(item.time)")
+                    Text("\(item.text) · \(item.time)")
                         .textStyle(theme.type.label).foregroundStyle(c.mut)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if item.hasAction {
                     let done = inbox.accepted.contains(item.id)
-                    Button(done ? "Following" : "Follow back") {
+                    Button(done ? "Following" : "Follow Back") {
                         Haptics.tap()
                         if done { inbox.accepted.remove(item.id) } else { inbox.accepted.insert(item.id) }
                     }

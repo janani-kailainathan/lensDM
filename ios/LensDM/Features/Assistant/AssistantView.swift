@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// LDM, the matchmaking assistant. Opens as a sheet from its tab over any
-/// screen.
+/// LDM, the matchmaking assistant: a floating glass card above the tab bar,
+/// opened from its tab over any screen (see `assistantOverlay()`).
 struct AssistantView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -13,7 +12,7 @@ struct AssistantView: View {
                                                  startPoint: .topLeading, endPoint: .bottomTrailing)
     private static let suggestions: [(String, UInt32, String)] = [
         ("heart.fill", 0xFF375F, "Who should I talk to today?"),
-        ("moon.stars.fill", 0xAF52DE, "What does Rajju mean?"),
+        ("cloud.moon.fill", 0xAF52DE, "What does Rajju mean?"),
         ("video.fill", 0x0A84FF, "Tips for my intro video"),
     ]
 
@@ -22,47 +21,57 @@ struct AssistantView: View {
         let model = app.assistant
         VStack(spacing: 0) {
             header
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        theirs("Hi \(app.me.name.split(separator: " ").first.map(String.init) ?? "there"), how can I help you today?")
-                        if model.messages.isEmpty {
-                            VStack(alignment: .leading, spacing: 6) {
-                                ForEach(Self.suggestions, id: \.2) { symbol, tint, text in
-                                    Button { ask(text) } label: {
-                                        Label {
-                                            Text(text).multilineTextAlignment(.leading)
-                                        } icon: {
-                                            Image(systemName: symbol).foregroundStyle(Color(hex: tint))
-                                        }
-                                        .font(.system(size: 15, weight: .medium))
-                                        .foregroundStyle(c.fg)
-                                        .padding(.horizontal, 12).padding(.vertical, 8)
-                                        .overlay(Capsule().strokeBorder(c.bd, lineWidth: 1))
-                                        .contentShape(Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .padding(.leading, 32)
-                        }
-                        ForEach(model.messages) { m in
-                            if m.mine { mine(m.text) } else { theirs(m.text) }
-                        }
-                        if model.thinking { typing }
-                        Color.clear.frame(height: 1).id("end")
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
+            // Hugs its content until it reaches the card's maximum height,
+            // then scrolls.
+            ViewThatFits(in: .vertical) {
+                thread
+                ScrollViewReader { proxy in
+                    ScrollView { thread }
+                        .scrollDismissesKeyboard(.interactively)
+                        .defaultScrollAnchor(.bottom)
+                        .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
+                        .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
-                .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
             }
             composer
         }
-        .background(c.bg.opacity(0.001))
-        .presentationBackground(.regularMaterial)
+    }
+
+    private var thread: some View {
+        let c = theme.colors
+        let model = app.assistant
+        return VStack(alignment: .leading, spacing: 8) {
+            theirs("Hi \(app.me.name.split(separator: " ").first.map(String.init) ?? "there"), how can I help you today?")
+            if model.messages.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Self.suggestions, id: \.2) { symbol, tint, text in
+                        Button { ask(text) } label: {
+                            Label {
+                                Text(text).multilineTextAlignment(.leading)
+                            } icon: {
+                                Image(systemName: symbol).foregroundStyle(Color(hex: tint))
+                            }
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(c.fg)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .overlay(Capsule().strokeBorder(c.bd, lineWidth: 1))
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.leading, 32)
+            }
+            ForEach(model.messages) { m in
+                if m.mine { mine(m.text) } else { theirs(m.text) }
+            }
+            if model.thinking { typing }
+            Color.clear.frame(height: 1).id("end")
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var header: some View {
@@ -79,10 +88,10 @@ struct AssistantView: View {
             if !model.messages.isEmpty {
                 circleButton("square.and.pencil", "New chat") { model.reset() }
             }
-            circleButton("xmark", "Close chat") { dismiss() }
+            circleButton("xmark", "Close chat") { app.assistantOpen = false }
         }
         .padding(.leading, 14).padding(.trailing, 10)
-        .padding(.top, 14).padding(.bottom, 10)
+        .padding(.top, 12).padding(.bottom, 10)
     }
 
     private func circleButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -115,7 +124,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 13).padding(.vertical, 9)
                 .background(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 6, bottomTrailingRadius: 18,
                                                    topTrailingRadius: 18, style: .continuous).fill(theme.colors.fill))
-                .frame(maxWidth: 300, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .leading) { w, _ in w * 0.8 }
             Spacer(minLength: 0)
         }
         .textSelection(.enabled)
@@ -192,5 +201,59 @@ struct AssistantView: View {
         guard !t.isEmpty else { return }
         draft = ""
         Task { await app.assistant.send(t) }
+    }
+}
+
+extension View {
+    /// Shows the LDM card over this tab when it's open: the screen dims,
+    /// and the card floats 12pt above the tab bar, which stays on top.
+    func assistantOverlay() -> some View { modifier(AssistantOverlay()) }
+}
+
+private struct AssistantOverlay: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            GeometryReader { geo in
+                ZStack(alignment: .bottom) {
+                    if app.assistantOpen {
+                        Color.black.opacity(0.32)
+                            .ignoresSafeArea()
+                            .onTapGesture { app.assistantOpen = false }
+                            .accessibilityHidden(true)
+                            .transition(.opacity)
+                        CappedHeight(max: (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.58) {
+                            AssistantView()
+                        }
+                            .glassEffect(.regular, in: .rect(cornerRadius: 30))
+                            .shadow(color: .black.opacity(0.4), radius: 30, y: 20)
+                            .padding(.horizontal, 10)
+                            .padding(.bottom, 12)
+                            .transition(.scale(scale: 0.96, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 24)))
+                            .accessibilityAddTraits(.isModal)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
+            .animation(.smooth(duration: 0.3), value: app.assistantOpen)
+        }
+    }
+}
+
+/// Sizes its content to fit, but no taller than `max`. Unlike
+/// `.frame(maxHeight:)`, it doesn't grow to fill the space offered.
+private struct CappedHeight: Layout {
+    let max: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let child = subviews.first else { return .zero }
+        let height = min(proposal.height ?? max, max)
+        return child.sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

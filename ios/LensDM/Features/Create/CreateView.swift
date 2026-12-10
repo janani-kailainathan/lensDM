@@ -149,7 +149,7 @@ struct CreateView: View {
             }
             .padding(.horizontal, 16)
             if let badge = modeBadge {
-                Text(badge).textStyle(theme.type.badge)
+                Text(badge).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(m.onAccent)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Capsule().fill(m.accent))
@@ -200,7 +200,7 @@ struct CreateView: View {
                     Text(label).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                 }
                 .padding(.leading, 14).padding(.trailing, sound == nil ? 16 : 8)
-                .frame(maxWidth: 200, minHeight: 40)
+                .frame(minHeight: 40)
             }
             .buttonStyle(.plain)
             if sound != nil {
@@ -212,6 +212,9 @@ struct CreateView: View {
             }
         }
         .foregroundStyle(.white)
+        // Hugs the title, up to 210pt as in the design.
+        .frame(maxWidth: 210)
+        .fixedSize(horizontal: true, vertical: false)
         .glassEffect(.regular.interactive(), in: .capsule)
         .environment(\.colorScheme, .dark)
     }
@@ -239,7 +242,7 @@ struct CreateView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add text")
-                toolButton("camera.filters", filter == .normal ? "Filters" : "Filters, \(filter.label)",
+                toolButton("sparkles.rectangle.stack", filter == .normal ? "Filters" : "Filters, \(filter.label)",
                            tint: showFilters || filter != .normal ? on : .white) { showFilters.toggle() }
             }
             .glassEffect(.regular, in: .capsule)
@@ -321,17 +324,20 @@ struct CreateView: View {
         let fraction = limit > 0 ? recorded / limit : 0
         return ZStack {
             Button(action: capture) {
+                // As in the design: an 84pt white ring that fills blue as
+                // you record, a black gap, then the button.
                 ZStack {
-                    Circle().stroke(.white.opacity(0.35), lineWidth: 5)
-                    Circle().trim(from: 0, to: fraction)
-                        .stroke(m.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                    Circle().fill(.white.opacity(0.92))
+                    if !photo {
+                        PieSlice(fraction: fraction).fill(m.accent)
+                    }
+                    Circle().fill(.black).frame(width: 74, height: 74)
                     RoundedRectangle(cornerRadius: recording ? 8 : 34, style: .continuous)
                         .fill(photo ? .white : m.accent)
-                        .frame(width: recording ? 30 : 64, height: recording ? 30 : 64)
+                        .frame(width: recording ? 30 : 68, height: recording ? 30 : 68)
                         .animation(.smooth(duration: 0.22), value: recording)
                 }
-                .frame(width: 80, height: 80)
+                .frame(width: 84, height: 84)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(photo ? "Take photo" : (recording ? "Stop recording" : "Start recording"))
@@ -346,7 +352,8 @@ struct CreateView: View {
                     .accessibilityLabel("Discard")
                 } else if !recording {
                     Button { app.showToast("Gallery upload is not built yet") } label: {
-                        LinearGradient(colors: [Color(hex: 0xFF9F0A), Color(hex: 0xFF375F), Color(hex: 0x0A84FF)],
+                        LinearGradient(stops: [.init(color: Color(hex: 0xFF9F0A), location: 0), .init(color: Color(hex: 0xFF9F0A), location: 0.3),
+                                               .init(color: Color(hex: 0x0A84FF), location: 0.3), .init(color: Color(hex: 0x0A84FF), location: 1)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                             .frame(width: 44, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -417,5 +424,24 @@ struct CreateView: View {
                 recording = false
             }
         }
+    }
+}
+
+/// The recorded part of the shutter ring: a slice from 12 o'clock.
+nonisolated private struct PieSlice: Shape {
+    var fraction: Double
+    var animatableData: Double {
+        get { fraction }
+        set { fraction = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let c = CGPoint(x: rect.midX, y: rect.midY)
+        p.move(to: c)
+        p.addArc(center: c, radius: min(rect.width, rect.height) / 2,
+                 startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * min(max(fraction, 0), 1)), clockwise: false)
+        p.closeSubpath()
+        return p
     }
 }

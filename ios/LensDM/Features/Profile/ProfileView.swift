@@ -51,10 +51,11 @@ struct ProfileView: View {
             ZStack(alignment: .top) {
                 ScrollView {
                     LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        cover(height: geo.safeAreaInsets.top + 150)
+                        // 150pt under a 47pt status bar in the design.
+                        cover(height: geo.safeAreaInsets.top + 103)
                         header
                             .padding(.horizontal, 16)
-                            .padding(.top, -60)
+                            .padding(.top, -58)
                             .padding(.bottom, 16)
                         infoCard
                             .padding(.horizontal, 16)
@@ -94,9 +95,9 @@ struct ProfileView: View {
         let name = creator?.name ?? app.me.name
         return HStack(spacing: 8) {
             if let onClose {
-                GlassCircleButton(icon: .back, label: "Back", size: 40, iconSize: 17, action: onClose)
+                GlassCircleButton(icon: .back, label: "Back", size: 44, iconSize: 18, action: onClose)
             } else {
-                Color.clear.frame(width: 40, height: 40)
+                Color.clear.frame(width: 44, height: 44)
             }
             Text(name)
                 .textStyle(theme.type.h3)
@@ -104,12 +105,12 @@ struct ProfileView: View {
                 .frame(maxWidth: .infinity)
                 .opacity(scrolled ? 1 : 0)
             GlassCircleButton(icon: isMe ? .settings : .moreHoriz, label: isMe ? "Settings" : "More options",
-                              size: 40, iconSize: 18) {
+                              size: 44, iconSize: 19) {
                 if isMe { onSettings?() } else if let creator { app.showToast("Block, report or share @\(creator.handle)") }
             }
         }
-        .padding(.horizontal, 16)
-        .frame(height: 50)
+        .padding(.horizontal, 12)
+        .frame(height: 52)
         .background {
             Rectangle().fill(.bar)
                 .opacity(scrolled ? 1 : 0)
@@ -137,15 +138,16 @@ struct ProfileView: View {
     private var header: some View {
         let c = theme.colors
         let featured = creator?.isFeatured ?? false
-        return VStack(spacing: 12) {
-            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 96)
+        return VStack(spacing: 14) {
+            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92)
                 .padding(4)
                 .background(Circle().fill(c.bg))
                 .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2.5).padding(1) } }
 
             VStack(spacing: 3) {
                 HStack(spacing: 5) {
-                    Text(creator?.name ?? app.me.name).textStyle(theme.type.name).foregroundStyle(c.fg).lineLimit(1)
+                    Text(creator?.name ?? app.me.name).font(.system(size: 22, weight: .bold)).tracking(-0.22)
+                        .foregroundStyle(c.fg).lineLimit(1)
                     if verified {
                         Image(.verified).font(.system(size: 18)).foregroundStyle(c.pri).accessibilityLabel("Verified")
                     }
@@ -170,7 +172,8 @@ struct ProfileView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(stat.kind == nil || onPeople == nil)
+                    // Not .disabled: that would dim Posts, which the design doesn't.
+                    .allowsHitTesting(stat.kind != nil && onPeople != nil)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -276,7 +279,7 @@ struct ProfileView: View {
             let names = HoroscopeSystem.allCases.filter(app.horoscope.systems.contains).map(\.name)
             GroupedSection(separatorInset: 58) {
                 Button { app.tab = .horoscope } label: {
-                    infoRow(symbol: "moon.stars.fill", tint: Color(hex: 0x5E5CE6), label: "My horoscope",
+                    infoRow(symbol: "cloud.moon.fill", tint: Color(hex: 0x5E5CE6), label: "My horoscope",
                             sub: names.joined(separator: " · "), value: app.myChart.star, chevron: true)
                 }
                 .buttonStyle(.plain)

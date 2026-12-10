@@ -210,32 +210,27 @@ enum MockData {
     ]
 
     static let conversations: [Conversation] = [
-        Conversation(id: "m1", name: "Amma", time: "9:12", unread: true, messages: [
-            .init(id: "m1-0", fromMe: false, text: "Are you coming home this weekend?"),
-            .init(id: "m1-1", fromMe: true, text: "Yes, Saturday morning train."),
-            .init(id: "m1-2", fromMe: false, text: "Good. I will make kiribath."),
-            .init(id: "m1-3", fromMe: false, text: "Did you eat?"),
+        Conversation(id: "m1", name: "Amaya Perera", time: "09:12", unread: true, messages: [
+            .init(id: "m1-0", fromMe: true, text: "Your kiribath video made me hungry at 6am.", time: "08:58"),
+            .init(id: "m1-1", fromMe: false, text: "Haha. Amma taught me. She says the secret is patience.", time: "09:01"),
+            .init(id: "m1-2", fromMe: true, text: "Would you like to meet for tea this Sunday? Somewhere near Kandy lake?", time: "09:06"),
+            .init(id: "m1-3", fromMe: false, text: "Sunday works. My parents would love to meet you too.", time: "09:12"),
         ]),
-        Conversation(id: "m2", name: "Nadia Rahman", time: "8:40", unread: true, messages: [
-            .init(id: "m2-0", fromMe: true, text: "Saw your hike video. Where was that?"),
-            .init(id: "m2-1", fromMe: false, text: "Knuckles range. The waterfall at the top was unreal."),
-            .init(id: "m2-2", fromMe: false, text: "Sent a video", isVideo: true),
+        Conversation(id: "m2", name: "Nadia Rahman", time: "08:40", unread: true, messages: [
+            .init(id: "m2-0", fromMe: true, text: "Saw your hike video. Where was that?", time: "08:31"),
+            .init(id: "m2-1", fromMe: false, text: "Knuckles range. The waterfall at the top was unreal.", time: "08:38"),
+            .init(id: "m2-2", fromMe: false, text: "Video", isVideo: true, time: "08:40"),
         ]),
-        Conversation(id: "m3", name: "Dilan", time: "Mon", unread: false, messages: [
-            .init(id: "m3-0", fromMe: true, text: "Tried your keyboard shortcut from the video."),
-            .init(id: "m3-1", fromMe: false, text: "That shortcut actually works"),
-        ]),
-        Conversation(id: "m4", name: "Weekend hikers", time: "Sun", unread: false, isGroup: true, messages: [
-            .init(id: "m4-0", fromMe: false, sender: "Nethmi", text: "Photos from last week are up on my profile."),
-            .init(id: "m4-1", fromMe: false, sender: "Ravi", text: "Ella this Saturday?"),
+        Conversation(id: "m3", name: "Dilan", time: "Monday", unread: false, day: "Monday", messages: [
+            .init(id: "m3-0", fromMe: true, text: "Tried your keyboard shortcut from the video.", time: "19:20"),
+            .init(id: "m3-1", fromMe: false, text: "That shortcut actually works", time: "19:42"),
         ]),
     ]
 
     static let cannedReplies: [String: ChatMessage] = [
-        "m1": .init(id: "", fromMe: false, text: "Ok. Take an umbrella, it is raining here."),
+        "m1": .init(id: "", fromMe: false, text: "Sunday works. My parents would love to meet you too."),
         "m2": .init(id: "", fromMe: false, text: "Haha yes, next month. You should come."),
         "m3": .init(id: "", fromMe: false, text: "Told you. Number three is even better."),
-        "m4": .init(id: "", fromMe: false, sender: "Malith", text: "I can bring the tent."),
     ]
 
     static let assistantReplies = [

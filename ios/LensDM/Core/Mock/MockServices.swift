@@ -102,7 +102,8 @@ struct MockInboxService: InboxService {
     func send(_ text: String, in conversation: Conversation) async throws -> ChatMessage? {
         try await Task.sleep(for: .seconds(1.6))
         guard var reply = MockData.cannedReplies[conversation.id] else { return nil }
-        reply = ChatMessage(id: UUID().uuidString, fromMe: false, sender: reply.sender, text: reply.text)
+        reply = ChatMessage(id: UUID().uuidString, fromMe: false, sender: reply.sender, text: reply.text,
+                            time: Date.now.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
         return reply
     }
 }

@@ -199,8 +199,8 @@ struct FeedPostView: View {
         return VStack(spacing: 16) {
             ZStack(alignment: .bottom) {
                 Button { onOpenProfile(post.creator) } label: {
-                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50,
-                           ring: post.creator.isFeatured ? m.gold : m.fg)
+                    // White ring for everyone; the gold featured ring is on the profile.
+                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50, ring: m.fg)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(post.creator.name)'s profile")

@@ -10,7 +10,7 @@ enum Icon: String {
     // Feed
     case favorite = "heart.fill"
     case favoriteOutline = "heart"
-    case chatBubble = "ellipsis.bubble.fill"
+    case chatBubble = "message.fill"
     case remix = "rectangle.split.2x1.fill"
     case share = "arrowshape.turn.up.right.fill"
     case musicNote = "music.note"
@@ -40,12 +40,13 @@ enum Icon: String {
     case home = "house"
     case homeFill = "house.fill"
     case sparkles = "sparkles"
-    case forum = "bubble.left"
-    case forumFill = "bubble.left.fill"
+    case forum = "message"
     case person = "person"
     case personFill = "person.fill"
     case moonStars = "moon.stars"
     case moonStarsFill = "moon.stars.fill"
+    /// Material's nights_stay: the Horoscope tab and rows.
+    case nightsStay = "cloud.moon"
 
     // Profile
     case edit = "pencil"
@@ -106,7 +107,8 @@ enum Icon: String {
     case document = "doc.text"
     case face = "face.smiling"
     case idCard = "person.text.rectangle.fill"
-    case flip = "arrow.left.arrow.right"
+    /// Material's flip: a card split down the middle.
+    case flip = "rectangle.split.2x1"
     case hourglass = "hourglass"
     case shieldWarning = "exclamationmark.shield"
     case settings = "gearshape"

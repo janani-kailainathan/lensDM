@@ -57,26 +57,29 @@ final class AppModel {
     func setCover(_ id: UUID, underStatusBar: Bool) {
         if underStatusBar { coversUnderStatusBar.insert(id) } else { coversUnderStatusBar.remove(id) }
     }
-    /// Hides the tab bar while a full-screen chat is open.
-    var tabBarHidden = false
+    /// Screens on show that hide the tab bar (see `hidesTabBar()`).
+    private var tabBarHiders: Set<UUID> = []
+    /// True while a page that hides the tab bar is on screen.
+    var tabBarHidden: Bool { !tabBarHiders.isEmpty }
+
+    func setTabBarHidden(_ id: UUID, _ hidden: Bool) {
+        if hidden { tabBarHiders.insert(id) } else { tabBarHiders.remove(id) }
+    }
     /// True while Activity or a creator's profile covers the home feed.
     var homeOverlayOpen = false
     /// Screen to open on launch (debug builds, see DebugJump).
     var debugJump: DebugJump?
 
-    /// The LDM assistant sheet, opened from its tab over any screen.
-    var assistantOpen = false {
-        didSet { if tab == .home { feed.paused = assistantOpen } }
-    }
+    /// The LDM assistant card, opened from its tab over any screen. The
+    /// feed's clock stops while it's open (see HomeView's ticker), without
+    /// showing the paused icon.
+    var assistantOpen = false
 
     /// True when dark media (feed, blind date or camera) fills the screen.
     var mediaOnScreen: Bool {
         if createRequest != nil { return true }
         return phase == .app && tab == .home && !homeOverlayOpen
     }
-
-    /// True during a blind date call (Home hides its top bar and tab bar).
-    var blindDateInCall = false
 
     private(set) var toast: String?
     private var toastTask: Task<Void, Never>?

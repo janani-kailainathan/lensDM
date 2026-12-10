@@ -109,11 +109,11 @@ struct DiscoverView: View {
 
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    FilterMenu(title: "Any age", value: age == .any ? "Any age" : age.rawValue,
+                    FilterMenu(title: "Age", value: age == .any ? "Age" : age.rawValue,
                                options: AgeRange.allCases.map(\.rawValue)) { age = AgeRange(rawValue: $0) ?? .any }
-                    FilterMenu(title: "Any city", value: city == Self.any ? "Any city" : city,
+                    FilterMenu(title: "City", value: city == Self.any ? "City" : city,
                                options: [Self.any] + cities) { city = $0 }
-                    FilterMenu(title: "Any community", value: community == Self.any ? "Any community" : community,
+                    FilterMenu(title: "Community", value: community == Self.any ? "Community" : community,
                                options: [Self.any] + communities) { community = $0 }
                 }
                 .padding(.horizontal, 16)
