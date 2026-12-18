@@ -277,6 +277,24 @@ final class FeedGestureTests: XCTestCase {
         app.buttons["Start exploring"].tap()
         XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 3))
     }
+
+    /// Welcome keeps only the phone button; everything else is in the
+    /// "Other sign-in options" sheet, including looking around first.
+    func testOtherSignInOptionsSheet() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-ldScreen", "welcome"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Continue with phone number"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Sign in with Apple"].exists)
+        app.buttons["Other sign-in options"].tap()
+        for name in ["Sign in with Apple", "Continue with Google", "Continue with Facebook", "Continue with Instagram"] {
+            XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 2), "\(name) missing from the sheet")
+        }
+        snap(app, "other-sign-in-options")
+        app.buttons["Look around first"].tap()
+        XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 3), "looking around did not open the feed")
+    }
 }
 
 extension XCTestCase {

@@ -238,7 +238,21 @@ private struct WelcomeStep: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)
         }
+        // The chosen option runs once the sheet has closed, so the welcome
+        // screen isn't torn down underneath it.
+        .sheet(isPresented: $showOtherOptions, onDismiss: {
+            afterOptions?()
+            afterOptions = nil
+        }) {
+            OtherSignInOptions { action in
+                afterOptions = action
+                showOtherOptions = false
+            }
+        }
     }
+
+    @State private var showOtherOptions = false
+    @State private var afterOptions: (() -> Void)?
 
     private var matchPill: some View {
         HStack(spacing: 10) {
@@ -264,41 +278,11 @@ private struct WelcomeStep: View {
             }
             .buttonStyle(.ld(.primary, size: .large))
 
-            Button { app.nextOnboardingStep() } label: {
-                Label("Sign in with Apple", systemImage: Icon.apple.rawValue)
-                    .foregroundStyle(Color.black)  // Apple's sign-in button rules
-                    .textStyle(theme.type.bodyStrong)
-                    .frame(maxWidth: .infinity, minHeight: theme.metrics.buttonLarge)
-                    .background(Capsule().fill(Color.white))
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-
-            HStack(spacing: 8) {
-                ForEach([("Google", "g.circle.fill"), ("Facebook", "f.circle.fill"), ("Instagram", "camera.circle.fill")], id: \.0) { name, glyph in
-                    // Placeholder marks until the brand logos are added as assets.
-                    Button { app.nextOnboardingStep() } label: {
-                        Label(name, systemImage: glyph).labelStyle(SocialLabelStyle())
-                    }
-                        .textStyle(theme.type.label)
-                        .fontWeight(.medium)
-                        .foregroundStyle(theme.media.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .contentShape(Capsule())
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                        .accessibilityLabel("Continue with \(name)")
-                }
-            }
-
-            Button { app.skipOnboarding() } label: {
-                HStack(spacing: 2) {
-                    Text("Look around first")
-                    Image(.chevronRight).font(.system(size: 14, weight: .semibold))
-                }
-                .textStyle(theme.type.labelStrong)
+            // Apple, Google, Facebook, Instagram and browsing without an
+            // account live in a sheet.
+            Button { showOtherOptions = true } label: {
+                Text("Other sign-in options")
+                    .textStyle(theme.type.labelStrong)
                 .foregroundStyle(theme.media.fg)
                 .frame(minHeight: 44)
                 .padding(.horizontal, 10)
@@ -318,13 +302,75 @@ private struct WelcomeStep: View {
     }
 }
 
-/// A 14pt mark before the name, 6pt apart.
-private struct SocialLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon.font(.system(size: 15))
-            configuration.title
+/// The sheet behind "Other sign-in options": Apple, then Google, Facebook
+/// and Instagram, then looking around without an account.
+private struct OtherSignInOptions: View {
+    /// Closes the sheet, then runs the chosen option.
+    let choose: (@escaping () -> Void) -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dismiss) private var dismiss
+    @State private var contentHeight: CGFloat = 320
+    @State private var barHeight: CGFloat = 56
+
+    // A stock iOS sheet: inline navigation title, system close button,
+    // the system's glass background and spacing, and system buttons. The
+    // only change from the defaults is the tint, our brand red.
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 12) {
+                // Apple's rules: black on light backgrounds, white on dark.
+                // A placeholder until real Sign in with Apple
+                // (SignInWithAppleButton) is wired up.
+                Button { choose(app.nextOnboardingStep) } label: {
+                    Label("Sign in with Apple", systemImage: Icon.apple.rawValue)
+                        .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(scheme == .dark ? Color.white : Color.black)
+
+                ForEach([("Google", ImageResource.logoGoogle), ("Facebook", .logoFacebook), ("Instagram", .logoInstagram)],
+                        id: \.0) { name, logo in
+                    Button { choose(app.nextOnboardingStep) } label: {
+                        Label {
+                            Text("Continue with \(name)")
+                        } icon: {
+                            Image(logo).resizable().scaledToFit().frame(width: 20, height: 20)
+                        }
+                        // Neutral text, as sign-in providers ask, not the tint.
+                        .foregroundStyle(Color.primary)
+                        .frame(maxWidth: .infinity)
+                    }
+                    // Bordered rather than glass: glass buttons barely show on
+                    // a glass sheet. Grey fill, as for iOS secondary buttons.
+                    .buttonStyle(.bordered)
+                    .tint(theme.colors.mut)
+                }
+
+                Button("Look around first") { choose(app.skipOnboarding) }
+                    .buttonStyle(.borderless)
+                    .padding(.top, 4)
+            }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .padding(.horizontal)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            .frame(maxHeight: .infinity, alignment: .top)
+            // The title bar's height, so the sheet fits the bar plus the buttons.
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barHeight = $0 }
+            .navigationTitle("Other sign-in options")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
         }
+        .tint(theme.colors.pri)
+        .presentationDetents([.height(barHeight + contentHeight)])
     }
 }
 
