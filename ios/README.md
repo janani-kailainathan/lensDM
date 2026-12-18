@@ -1,11 +1,38 @@
 # LensDM for iOS
 
 Native SwiftUI app built from the Claude Design prototype ("Tala App",
-10 Dec 2026 redesign): SF Pro, iOS system colours, Liquid Glass, SF Symbols.
-Where the design and stock iOS chrome differ, the app follows the design:
-an icon-only tab bar that hides on pushed pages, plain blue back chevrons,
-and grouped lists with 12pt corners and 44pt rows (`FormKit.swift`). It
-runs on mock data; the backend (`../backend`) is not wired in yet.
+10 Dec 2026 redesign): SF Pro, Liquid Glass, SF Symbols. It runs on mock
+data; the backend (`../backend`) is not wired in yet.
+
+## Design rule: default iOS, in our red
+
+Build with stock iOS components and behaviour, as Apple's own apps do. The
+one difference: where iOS would use its default blue tint, we use our brand
+red (`theme.colors.pri`). The design gives the content and the flow; iOS
+gives the chrome.
+
+- Sheets: the system sheet (Liquid Glass background, system detents and
+  spacing), an inline navigation title and the system close button
+  (`Button(role: .close)`). No custom backgrounds or hand-tuned margins.
+- Navigation, toolbars, lists, forms, buttons, menus and pickers: the
+  system ones, at their system sizes. Don't restyle them; set `.tint`.
+- Spacing: the system's, including the space it keeps for the home
+  indicator.
+- Two exceptions where the default fails:
+  - Glass buttons on a glass surface (such as a sheet) barely show. Use
+    `.bordered`, tinted with the neutral `theme.colors.mut`.
+  - Third-party sign-in buttons (Google, Facebook, Instagram) keep neutral
+    text and their own logos, as those providers ask, not the tint.
+    Sign in with Apple follows Apple's black/white rules.
+
+The sign-in sheet (`OtherSignInOptions` in `OnboardingFlow.swift`) is the
+reference. Screens built before this rule still follow the Tala design
+where it differs from stock iOS, and are converted when touched:
+- the icon-only tab bar that hides on pushed pages
+- custom back chevrons and "Done" buttons
+- grouped lists with 12pt corners and 44pt rows (`FormKit.swift`)
+- sheets with a solid background (`ldSheet`)
+- custom button styles (`LDButtonStyle`)
 
 Tabs: **Home** (Blind date / For You, search → Discover, + → Create),
 **Inbox** (All / Inbox / Interest / Activity), **LDM** (opens the assistant

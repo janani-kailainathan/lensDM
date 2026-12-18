@@ -5,6 +5,9 @@
 > rose #E05275, antique gold, warm ivory #FAF8F5, charcoal #121011), which
 > replaces the colours below for the app. People choose only light, dark or
 > automatic. See `ios/README.md` and `ios/LensDM/DesignSystem/Palettes/ModernHeritage.swift`.
+> The iOS chrome is stock iOS (system sheets, bars, lists and buttons),
+> tinted with the brand red instead of iOS blue: see "Design rule" in
+> `ios/README.md`.
 
 ## 1. Visual Direction & Cultural Context
 Designed specifically for the **Sri Lankan matrimony market**, this system balances cultural reverence, family trust, and modern usability. It serves both young urban professionals and older parents/guardians who frequently browse profiles, compare biodata, and verify family details on desktop and mobile.
