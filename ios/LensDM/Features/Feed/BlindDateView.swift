@@ -96,7 +96,7 @@ struct BlindDateView: View {
                    height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom)
             .offset(x: -geo.safeAreaInsets.leading, y: -geo.safeAreaInsets.top)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(theme.media.base.ignoresSafeArea())
         .hidesTabBar()
         .task {
             guard app.debugJump == .blindcall else { return }
@@ -111,13 +111,15 @@ struct BlindDateView: View {
 
     private func lobby(topInset: CGFloat) -> some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x07070C)], startPoint: .top, endPoint: .bottom)
+            // Night sky in the palette: a brand glow top left, a gold one
+            // bottom right.
+            theme.media.base
                 .overlay {
-                    RadialGradient(colors: [Color(hex: 0x2A1640), .clear], center: UnitPoint(x: 0.2, y: 0.1),
+                    RadialGradient(colors: [theme.media.accent.opacity(0.28), .clear], center: UnitPoint(x: 0.2, y: 0.1),
                                    startRadius: 0, endRadius: 420)
                 }
                 .overlay {
-                    RadialGradient(colors: [Color(hex: 0x0D2A4A), .clear], center: UnitPoint(x: 0.9, y: 0.9),
+                    RadialGradient(colors: [theme.media.gold.opacity(0.16), .clear], center: UnitPoint(x: 0.9, y: 0.9),
                                    startRadius: 0, endRadius: 460)
                 }
                 .ignoresSafeArea()
@@ -138,18 +140,18 @@ struct BlindDateView: View {
                             .accessibilityAddTraits(.isHeader)
                         Text("3-minute video calls with a random match")
                             .textStyle(theme.type.body)
-                            .foregroundStyle(.white.opacity(0.7))
+                            .foregroundStyle(theme.media.fg.opacity(0.7))
                     }
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.media.fg)
                     .shadow(color: .black.opacity(0.9), radius: 12)
                     .padding(.horizontal, 32)
                     VStack(spacing: 8) {
                         HStack(spacing: 8) {
-                            lobbyChip("timer", Color(hex: 0xFF9F0A), "3 minutes")
-                            lobbyChip(Icon.verified.rawValue, Color(hex: 0x0A84FF), "ID-verified")
+                            lobbyChip("timer", theme.media.gold, "3 minutes")
+                            lobbyChip(Icon.verified.rawValue, theme.media.verified, "ID-verified")
                         }
-                        lobbyChip("forward.end.fill", .white, "Skip anytime")
+                        lobbyChip("forward.end.fill", theme.media.fg, "Skip anytime")
                     }
                     .padding(.horizontal, 24)
                 }
@@ -160,10 +162,10 @@ struct BlindDateView: View {
             Button { model.start(with: candidates) } label: {
                 Label("Start a blind date", systemImage: "video.fill")
                     .textStyle(theme.type.bodyStrong)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.media.onAccent)
                     .frame(width: 240, height: 52)
-                    .background(Capsule().fill(Color(hex: 0x0A84FF)))
-                    .shadow(color: Color(hex: 0x0A84FF).opacity(0.4), radius: 12, y: 8)
+                    .background(Capsule().fill(theme.media.accent))
+                    .shadow(color: theme.media.accent.opacity(0.4), radius: 12, y: 8)
             }
             .buttonStyle(.plain)
             .disabled(candidates.isEmpty)
@@ -175,7 +177,7 @@ struct BlindDateView: View {
     private func lobbyChip(_ symbol: String, _ tint: Color, _ text: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(tint)
-            Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+            Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(theme.media.fg)
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
@@ -200,7 +202,7 @@ private struct BlindDateRoom: View {
             them.frame(maxHeight: .infinity)
             you.frame(maxHeight: .infinity)
         }
-        .background(Color.black)
+        .background(theme.media.base)
         .overlay {
             if model.stage == .ended { endScreen.transition(.opacity) }
         }
@@ -229,11 +231,11 @@ private struct BlindDateRoom: View {
 
             if searching {
                 VStack(spacing: 12) {
-                    ProgressView().controlSize(.large).tint(.white)
+                    ProgressView().controlSize(.large).tint(theme.media.fg)
                     Text("Finding a good match…").textStyle(theme.type.h3)
                     Text("Checking porondam and preferences").textStyle(theme.type.footnote).opacity(0.7)
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.media.fg)
                 .padding(.top, 40)
             }
 
@@ -248,14 +250,14 @@ private struct BlindDateRoom: View {
                     Spacer()
                     HStack(spacing: 6) {
                         if let partner, let r = app.feed.report(for: partner) {
-                            roomChip(VennGlyph(lineWidth: 1.3).foregroundStyle(Color(hex: 0x34C759)).frame(width: 15, height: 10),
+                            roomChip(VennGlyph(lineWidth: 1.3).foregroundStyle(theme.media.verified).frame(width: 15, height: 10),
                                      "\(r.percent)% match")
-                            roomChip(Image(systemName: "cloud.moon.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xBF5AF2)),
+                            roomChip(Image(systemName: "cloud.moon.fill").font(.system(size: 11)).foregroundStyle(theme.media.gold),
                                      r.facts.isTamil ? "Thirukanitham \(r.poruthamTotal)/10" : "Porondam \(r.porondamTotal)/20")
                         }
                         Spacer()
                         roomChip(Image(systemName: "timer").font(.system(size: 11)), Format.clock(Double(model.secondsLeft)))
-                            .foregroundStyle(model.secondsLeft <= 30 ? Color(hex: 0xFF453A) : .white)
+                            .foregroundStyle(model.secondsLeft <= 30 ? theme.media.danger : theme.media.fg)
                             .accessibilityLabel("\(model.secondsLeft) seconds left")
                     }
                 }
@@ -269,7 +271,7 @@ private struct BlindDateRoom: View {
     private var heartButton: some View {
         let sent = model.partner.map { app.interestState(with: $0) != .none } ?? false
         return GlassCircleButton(icon: .favorite, label: sent ? "Interest sent" : "Send interest", size: 48, iconSize: 22,
-                                 tint: sent ? Color(hex: 0xFF375F) : nil) {
+                                 tint: sent ? theme.media.accent : nil) {
             guard let partner = model.partner else { return }
             if sent {
                 app.showToast("Interest already sent")
@@ -307,7 +309,7 @@ private struct BlindDateRoom: View {
 
             Text("You")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.media.fg)
                 .padding(.horizontal, 10).padding(.vertical, 5)
                 .glassEffect(.regular, in: .capsule)
                 .environment(\.colorScheme, .dark)
@@ -316,8 +318,8 @@ private struct BlindDateRoom: View {
             if model.stage == .call && model.showsIceBreaker {
                 Button { model.nextPrompt() } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Ice-breaker").textStyle(theme.type.badge).foregroundStyle(.white.opacity(0.65))
-                        Text(model.prompt).textStyle(theme.type.label).fontWeight(.medium).foregroundStyle(.white)
+                        Text("Ice-breaker").textStyle(theme.type.badge).foregroundStyle(theme.media.fg.opacity(0.65))
+                        Text(model.prompt).textStyle(theme.type.label).fontWeight(.medium).foregroundStyle(theme.media.fg)
                             .multilineTextAlignment(.leading)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)
@@ -341,18 +343,18 @@ private struct BlindDateRoom: View {
     private var controls: some View {
         HStack {
             GlassCircleButton(icon: .snowflake, label: "Ice-breaker question", size: 48, iconSize: 22,
-                              tint: model.showsIceBreaker ? .white.opacity(0.9) : nil) {
+                              tint: model.showsIceBreaker ? theme.media.fg.opacity(0.9) : nil) {
                 withAnimation(.easeOut(duration: 0.2)) { model.showsIceBreaker.toggle() }
             }
-            .foregroundStyle(model.showsIceBreaker ? .black : .white)
+            .foregroundStyle(model.showsIceBreaker ? theme.media.base : theme.media.fg)
             Spacer()
             Button { model.start(with: candidates) } label: {
                 Label("Next", systemImage: "forward.end.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(theme.media.base)
                     .padding(.horizontal, 18)
                     .frame(height: 48)
-                    .background(Capsule().fill(.white))
+                    .background(Capsule().fill(theme.media.fg))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Next person")
@@ -360,9 +362,9 @@ private struct BlindDateRoom: View {
             Button { model.end() } label: {
                 Image(systemName: "phone.down.fill")
                     .font(.system(size: 22))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.media.base)
                     .frame(width: 48, height: 48)
-                    .background(Circle().fill(Color(hex: 0xFF3B30)))
+                    .background(Circle().fill(theme.media.danger))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("End blind date")
@@ -375,25 +377,25 @@ private struct BlindDateRoom: View {
     private var endScreen: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-            Color.black.opacity(0.6)
+            theme.media.base.opacity(0.6)
             VStack(spacing: 12) {
                 Image(systemName: "phone.down.fill")
                     .font(.system(size: 40))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.media.base)
                     .frame(width: 88, height: 88)
-                    .background(Circle().fill(Color(hex: 0xFF3B30)))
-                    .overlay(Circle().stroke(.white, lineWidth: 4))
+                    .background(Circle().fill(theme.media.danger))
+                    .overlay(Circle().stroke(theme.media.fg, lineWidth: 4))
                     .rotationEffect(.degrees(-8))
-                    .shadow(color: Color(hex: 0xFF3B30).opacity(0.45), radius: 15, y: 10)
+                    .shadow(color: theme.media.danger.opacity(0.45), radius: 15, y: 10)
                     .accessibilityHidden(true)
                 Text("Blind date ended").font(.system(size: 24, weight: .bold)).accessibilityAddTraits(.isHeader)
-                Text(endMessage).textStyle(theme.type.label).foregroundStyle(.white.opacity(0.75))
+                Text(endMessage).textStyle(theme.type.label).foregroundStyle(theme.media.fg.opacity(0.75))
                     .multilineTextAlignment(.center)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(theme.media.fg)
             .padding(.horizontal, 32)
             Button { model.leave() } label: {
-                Image(.close).font(.system(size: 22, weight: .medium)).foregroundStyle(.white)
+                Image(.close).font(.system(size: 22, weight: .medium)).foregroundStyle(theme.media.fg)
                     .frame(width: 52, height: 52)
             }
             .buttonStyle(.plain)

@@ -11,6 +11,7 @@ struct MainView: View {
 
     var body: some View {
         @Bindable var app = app
+        let _ = Self.badgesStyled
         TabView(selection: tabSelection) {
             // Icons only, as in the design; the names stay for VoiceOver.
             Tab(value: AppTab.home) {
@@ -39,6 +40,26 @@ struct MainView: View {
                 .themed(themeStore.theme)
                 .toastHost()
         }
+    }
+
+    /// The Inbox dot in the brand colour rather than the system red, which
+    /// the palette keeps for errors.
+    private static let badgesStyled: Void = styleBadges()
+
+    static func styleBadges() {
+        let set = PaletteSet.current
+        let brand = UIColor { traits in
+            UIColor(traits.userInterfaceStyle == .dark ? set.dark.pri : set.light.pri)
+        }
+        let appearance = UITabBarAppearance()
+        appearance.configureWithDefaultBackground()
+        for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
+                       appearance.compactInlineLayoutAppearance] {
+            layout.normal.badgeBackgroundColor = brand
+            layout.selected.badgeBackgroundColor = brand
+        }
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
     }
 
     /// Outline icons, filled when selected, as in the design. LDM turns

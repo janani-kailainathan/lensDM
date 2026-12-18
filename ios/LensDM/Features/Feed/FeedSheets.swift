@@ -87,7 +87,7 @@ struct CommentsSheet: View {
                                 VStack(spacing: 2) {
                                     Image(comment.liked ? .favorite : .favoriteOutline)
                                         .font(.system(size: 17))
-                                        .foregroundStyle(comment.liked ? Color(hex: 0xFF375F) : c.mut)
+                                        .foregroundStyle(comment.liked ? c.pri : c.mut)
                                     Text(Format.compact(comment.likes + (comment.liked ? 1 : 0)))
                                         .textStyle(theme.type.caption).monospacedDigit().foregroundStyle(c.mut)
                                 }
@@ -241,22 +241,24 @@ struct ShareSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
 
-    private struct Person { let name, initial: String; let tint: UInt32; let app: String; let appIcon: String; let appTint: UInt32 }
-    private struct ShareApp { let name, icon: String; let colors: [UInt32] }
+    /// People and apps are drawn in the palette's tones, not the apps'
+    /// own brand colours.
+    private struct Person { let name, initial: String; let avatar: Int; let app: String; let appIcon: String; let appTone: Tone }
+    private struct ShareApp { let name, icon: String; let tone: Tone }
 
     private static let people: [Person] = [
-        Person(name: "Amma", initial: "A", tint: 0xFF9500, app: "Messages", appIcon: "message.fill", appTint: 0x34C759),
-        Person(name: "Nadia Rahman", initial: "N", tint: 0xAF52DE, app: "WhatsApp", appIcon: "phone.bubble.fill", appTint: 0x25D366),
-        Person(name: "Dilan", initial: "D", tint: 0x5AC8FA, app: "AirDrop", appIcon: "dot.radiowaves.left.and.right", appTint: 0x007AFF),
-        Person(name: "Nethmi Silva", initial: "N", tint: 0xFF2D55, app: "Messages", appIcon: "message.fill", appTint: 0x34C759),
+        Person(name: "Amma", initial: "A", avatar: 3, app: "Messages", appIcon: "message.fill", appTone: .verified),
+        Person(name: "Nadia Rahman", initial: "N", avatar: 1, app: "WhatsApp", appIcon: "phone.bubble.fill", appTone: .verified),
+        Person(name: "Dilan", initial: "D", avatar: 4, app: "AirDrop", appIcon: "dot.radiowaves.left.and.right", appTone: .brand),
+        Person(name: "Nethmi Silva", initial: "N", avatar: 0, app: "Messages", appIcon: "message.fill", appTone: .verified),
     ]
 
     private static let apps: [ShareApp] = [
-        ShareApp(name: "AirDrop", icon: "dot.radiowaves.left.and.right", colors: [0x6FD3FF, 0x0A84FF]),
-        ShareApp(name: "Messages", icon: "message.fill", colors: [0x6BF38A, 0x28C840]),
-        ShareApp(name: "Mail", icon: "envelope.fill", colors: [0x5BC0FF, 0x1A6FF2]),
-        ShareApp(name: "WhatsApp", icon: "phone.bubble.fill", colors: [0x25D366, 0x25D366]),
-        ShareApp(name: "Notes", icon: "note.text", colors: [0xFFE680, 0xFFCC00]),
+        ShareApp(name: "AirDrop", icon: "dot.radiowaves.left.and.right", tone: .brand),
+        ShareApp(name: "Messages", icon: "message.fill", tone: .verified),
+        ShareApp(name: "Mail", icon: "envelope.fill", tone: .neutral),
+        ShareApp(name: "WhatsApp", icon: "phone.bubble.fill", tone: .verified),
+        ShareApp(name: "Notes", icon: "note.text", tone: .gold),
     ]
 
     private var link: String { "lensdm.com/@\(post.creator.handle)/\(post.id)" }
@@ -273,14 +275,14 @@ struct ShareSheet: View {
                             ForEach(Self.people, id: \.name) { person in
                                 Button { done("Sent to \(person.name.split(separator: " ")[0]) with \(person.app)") } label: {
                                     tile(name: person.name) {
-                                        Text(person.initial).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                        Text(person.initial).font(.system(size: 24, weight: .semibold)).foregroundStyle(Color.white)
                                             .frame(width: 60, height: 60)
-                                            .background(Circle().fill(Color(hex: person.tint)))
+                                            .background(Circle().fill(theme.avatarTint(person.avatar)))
                                             .overlay(alignment: .bottomTrailing) {
                                                 Image(systemName: person.appIcon)
-                                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                                                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(c.onTone(person.appTone))
                                                     .frame(width: 22, height: 22)
-                                                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(hex: person.appTint)))
+                                                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(c.tone(person.appTone)))
                                                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(c.bg, lineWidth: 2))
                                                     .offset(x: 2, y: 2)
                                             }
@@ -302,13 +304,9 @@ struct ShareSheet: View {
                                     tile(name: shareApp.name) {
                                         Image(systemName: shareApp.icon)
                                             .font(.system(size: 27))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(c.onTone(shareApp.tone))
                                             .frame(width: 60, height: 60)
-                                            .background(
-                                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                    .fill(LinearGradient(colors: shareApp.colors.map { Color(hex: $0) },
-                                                                         startPoint: .top, endPoint: .bottom))
-                                            )
+                                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(c.tone(shareApp.tone)))
                                     }
                                 }
                                 .buttonStyle(.plain)

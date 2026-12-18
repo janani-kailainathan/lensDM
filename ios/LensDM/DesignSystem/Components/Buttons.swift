@@ -48,7 +48,7 @@ private struct LDButtonBody: View {
         let (bg, fg, border): (Color, Color, Color) = {
             if !style.enabled { return (c.fill, c.mut, .clear) }
             switch style.kind {
-            case .primary: return (c.pri, c.pfg, .clear)
+            case .primary: return (configuration.isPressed ? c.priPressed : c.pri, c.pfg, .clear)
             case .secondary: return (c.card, c.fg, .clear)
             case .tonal: return (c.fill, c.fg, .clear)
             case .link: return (.clear, c.pri, .clear)
@@ -80,7 +80,7 @@ private struct LDButtonBody: View {
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(bg))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .opacity(configuration.isPressed ? 0.85 : 1)
+            .opacity(configuration.isPressed && style.kind != .primary ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }

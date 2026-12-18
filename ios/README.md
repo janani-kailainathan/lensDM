@@ -24,11 +24,11 @@ LensDM/
 ├── App/            entry point, app state (AppModel), tab bar, debug jumps
 ├── DesignSystem/   ← every colour, font, size and icon lives here
 │   ├── Palette.swift          colour roles (bg, card, pop, bd, fg, mut, pri, …)
-│   ├── Palettes/              IOSSystem.swift (default), WarmHeritage.swift, Monsoon.swift (example)
+│   ├── Palettes/              ModernHeritage.swift (the app's only palette)
 │   ├── Typography.swift       type scale on the system font (SF Pro)
 │   ├── Metrics.swift          spacing, radii, control heights
 │   ├── Icons.swift            all icons, mapped to SF Symbols
-│   ├── Theme.swift            Theme + ThemeStore (saved choice of palette/appearance)
+│   ├── Theme.swift            Theme + ThemeStore (saved light / dark / automatic choice)
 │   └── Components/            buttons, glass buttons, chips, grouped sections and form rows (FormKit), avatar, toast…
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
@@ -45,12 +45,17 @@ LensDMUITests/      UI tests that drive the feed gestures and main flows
 Screens never use hex values or font names directly; they read
 `@Environment(\.theme)`.
 
-- **Colours (swappable):** copy `DesignSystem/Palettes/IOSSystem.swift`,
-  change the values, add it to `PaletteSet.all` in `Palette.swift`. Pick it in
-  the app under Me › Settings › Colour palette. Each palette has a light set, a
-  dark set, and `media` colours used over photos and video (the feed and
-  camera stay dark). Warm Heritage (the earlier maroon and gold look) is kept
-  as an option.
+- **Colours (one palette):** "Modern Heritage" in
+  `DesignSystem/Palettes/ModernHeritage.swift`: crimson-maroon and gold on
+  warm ivory (light) or warm charcoal (dark). Each role in `Palette.swift`
+  names its design token (`--brand-primary`, `--status-verified`, …).
+  People choose only Light, Dark or Automatic (Me › Settings › Appearance).
+  `media` holds the colours over photos and video (the feed and camera stay
+  dark; the accent is the rose brand colour). Coloured items such as
+  settings tiles use a `Tone` (brand, gold, verified, warning, danger,
+  neutral) rather than a colour. Gold is never used for small text on light
+  backgrounds (`goldForText` gives a readable amber), and the danger red is
+  kept for errors only.
 - **Fonts (fixed):** the system font (SF Pro) on the iOS type ramp, in
   `Typography.swift`. Fonts are deliberately not part of a palette. Sinhala
   and Tamil characters fall back to the bundled Noto Sans Sinhala / Tamil,

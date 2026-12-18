@@ -8,12 +8,14 @@ struct AssistantView: View {
     @State private var draft = ""
     @FocusState private var focused: Bool
 
-    private static let gradient = LinearGradient(colors: [Color(hex: 0x0A84FF), Color(hex: 0xAF52DE)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing)
-    private static let suggestions: [(String, UInt32, String)] = [
-        ("heart.fill", 0xFF375F, "Who should I talk to today?"),
-        ("cloud.moon.fill", 0xAF52DE, "What does Rajju mean?"),
-        ("video.fill", 0x0A84FF, "Tips for my intro video"),
+    /// LDM's mark: the brand colour into gold.
+    private var gradient: LinearGradient {
+        LinearGradient(colors: [theme.colors.pri, theme.colors.gold], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+    private static let suggestions: [(String, Tone, String)] = [
+        ("heart.fill", Tone.brand, "Who should I talk to today?"),
+        ("cloud.moon.fill", Tone.gold, "What does Rajju mean?"),
+        ("video.fill", Tone.verified, "Tips for my intro video"),
     ]
 
     var body: some View {
@@ -49,7 +51,7 @@ struct AssistantView: View {
                             Label {
                                 Text(text).multilineTextAlignment(.leading)
                             } icon: {
-                                Image(systemName: symbol).foregroundStyle(Color(hex: tint))
+                                Image(systemName: symbol).foregroundStyle(c.tone(tint))
                             }
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(c.fg)
@@ -109,9 +111,9 @@ struct AssistantView: View {
     private func sparkle(size: CGFloat) -> some View {
         Image(systemName: "sparkles")
             .font(.system(size: size * 0.55))
-            .foregroundStyle(.white)
+            .foregroundStyle(theme.colors.pfg)
             .frame(width: size, height: size)
-            .background(Circle().fill(Self.gradient))
+            .background(Circle().fill(gradient))
             .accessibilityHidden(true)
     }
 
@@ -135,7 +137,7 @@ struct AssistantView: View {
             Spacer(minLength: 60)
             Text(text)
                 .textStyle(theme.type.callout)
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.colors.pfg)
                 .padding(.horizontal, 13).padding(.vertical, 9)
                 .background(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18, bottomTrailingRadius: 6,
                                                    topTrailingRadius: 18, style: .continuous).fill(theme.colors.pri))
@@ -182,7 +184,7 @@ struct AssistantView: View {
             } label: {
                 Image(systemName: ready ? "arrow.up" : "mic")
                     .font(.system(size: 18, weight: ready ? .semibold : .regular))
-                    .foregroundStyle(ready ? .white : c.mut)
+                    .foregroundStyle(ready ? c.pfg : c.mut)
                     .frame(width: 38, height: 38)
                     .background(Circle().fill(ready ? c.pri : .clear))
             }

@@ -193,18 +193,18 @@ private struct WelcomeStep: View {
                 .accessibilityHidden(true)
 
             LinearGradient(stops: [
-                .init(color: .black.opacity(0.55), location: 0),
-                .init(color: .black.opacity(0), location: 0.18),
-                .init(color: .black.opacity(0), location: 0.34),
-                .init(color: .black.opacity(0.92), location: 0.58),
-                .init(color: .black, location: 0.68),
+                .init(color: m.base.opacity(0.55), location: 0),
+                .init(color: m.base.opacity(0), location: 0.18),
+                .init(color: m.base.opacity(0), location: 0.34),
+                .init(color: m.base.opacity(0.92), location: 0.58),
+                .init(color: m.base, location: 0.68),
             ], startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
             HStack(spacing: 6) {
                 VennGlyph(lineWidth: 1.8)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(theme.colors.pfg)
                     .frame(width: 19, height: 13)
                     .frame(width: 28, height: 28)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.colors.pri))
@@ -226,7 +226,7 @@ private struct WelcomeStep: View {
                             .foregroundStyle(m.fg)
                         Text("Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you.")
                             .textStyle(theme.type.body)
-                            .foregroundStyle(Color(hex: 0xEBEBF5, opacity: 0.7))
+                            .foregroundStyle(m.fgMuted)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     buttons.padding(.top, 6)
@@ -243,14 +243,14 @@ private struct WelcomeStep: View {
     private var matchPill: some View {
         HStack(spacing: 10) {
             HStack(spacing: -8) {
-                Avatar(initial: "S", tint: Color(hex: 0x45202C), size: 30).overlay(Circle().stroke(.black, lineWidth: 2))
-                Avatar(initial: "N", tint: Color(hex: 0x2A3F3A), size: 30).overlay(Circle().stroke(.black, lineWidth: 2))
+                Avatar(initial: "S", tint: theme.avatarTint(0), size: 30).overlay(Circle().stroke(theme.media.base, lineWidth: 2))
+                Avatar(initial: "N", tint: theme.avatarTint(1), size: 30).overlay(Circle().stroke(theme.media.base, lineWidth: 2))
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text("92% match").font(.system(size: 15, weight: .semibold))
-                Text("Porondam 19/20 · Life path 7 & 9").font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+                Text("Porondam 19/20 · Life path 7 & 9").font(.system(size: 12)).foregroundStyle(theme.media.fgMuted)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(theme.media.fg)
         }
         .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 8)
         .glassEffect(.regular, in: .capsule)
@@ -266,10 +266,10 @@ private struct WelcomeStep: View {
 
             Button { app.nextOnboardingStep() } label: {
                 Label("Sign in with Apple", systemImage: Icon.apple.rawValue)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color.black)  // Apple's sign-in button rules
                     .textStyle(theme.type.bodyStrong)
                     .frame(maxWidth: .infinity, minHeight: theme.metrics.buttonLarge)
-                    .background(Capsule().fill(.white))
+                    .background(Capsule().fill(Color.white))
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -282,7 +282,7 @@ private struct WelcomeStep: View {
                     }
                         .textStyle(theme.type.label)
                         .fontWeight(.medium)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(theme.media.fg)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 46)
@@ -299,7 +299,7 @@ private struct WelcomeStep: View {
                     Image(.chevronRight).font(.system(size: 14, weight: .semibold))
                 }
                 .textStyle(theme.type.labelStrong)
-                .foregroundStyle(.white)
+                .foregroundStyle(theme.media.fg)
                 .frame(minHeight: 44)
                 .padding(.horizontal, 10)
             }
@@ -309,8 +309,8 @@ private struct WelcomeStep: View {
             Text(termsText)
                 .textStyle(theme.type.caption)
                 .fontWeight(.regular)
-                .foregroundStyle(Color(hex: 0xEBEBF5, opacity: 0.55))
-                .tint(.white.opacity(0.85))
+                .foregroundStyle(theme.media.fg.opacity(0.55))
+                .tint(theme.media.fg.opacity(0.85))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(.top, -8)
@@ -391,7 +391,7 @@ private struct VideoWall: View {
             .fill(LinearGradient(colors: [a, Color(hex: tile.creator.tint.b), Color(hex: 0x111114)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
-                RadialGradient(colors: [.white.opacity(0.22), .clear], center: UnitPoint(x: 0.25, y: 0.15),
+                RadialGradient(colors: [Color.white.opacity(0.22), .clear], center: UnitPoint(x: 0.25, y: 0.15),
                                startRadius: 0, endRadius: 120)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
@@ -728,7 +728,7 @@ private struct RoleSwitch: View {
                         .background {
                             if on {
                                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(theme.scheme == .dark ? Color(hex: 0x636366) : .white)
+                                    .fill(theme.scheme == .dark ? theme.colors.faint : theme.colors.card)
                                     .shadow(color: .black.opacity(0.12), radius: 4, y: 3)
                             }
                         }
@@ -822,7 +822,7 @@ struct ChartUploadRow: View {
         } label: {
             HStack(spacing: 12) {
                 SettingsIcon(systemName: fileName == nil ? "arrow.up" : Icon.document.rawValue,
-                             tint: fileName == nil ? c.pri : c.ok)
+                             tone: fileName == nil ? .brand : .verified)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(fileName ?? "Upload your horoscope").textStyle(theme.type.body).foregroundStyle(c.fg)
                     Text(fileName == nil ? "A photo or PDF of your written chart (optional)" : "Uploaded · tap to remove")
@@ -904,7 +904,7 @@ struct IDCheckStep: View {
             on.wrappedValue = true
         } label: {
             HStack(spacing: 12) {
-                SettingsIcon(systemName: symbol, tint: isOn ? c.ok : c.pri)
+                SettingsIcon(systemName: symbol, tone: isOn ? .verified : .brand)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label).textStyle(theme.type.body).foregroundStyle(c.fg)
                     Text(isOn ? "Added · tap to retake" : "Tap to take a photo")

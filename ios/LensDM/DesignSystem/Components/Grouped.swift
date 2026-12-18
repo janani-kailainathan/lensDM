@@ -51,18 +51,20 @@ struct GroupedSection<Content: View>: View {
     }
 }
 
-/// The coloured 30pt tile in front of a settings row.
+/// The coloured 30pt tile in front of a settings row, in one of the
+/// palette's tones, with the glyph in that tone's foreground colour.
 struct SettingsIcon: View {
     let systemName: String
-    let tint: Color
+    let tone: Tone
     var size: CGFloat = 30
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: size * 0.56, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(theme.colors.onTone(tone))
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous).fill(tint))
+            .background(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous).fill(theme.colors.tone(tone)))
             .accessibilityHidden(true)
     }
 }

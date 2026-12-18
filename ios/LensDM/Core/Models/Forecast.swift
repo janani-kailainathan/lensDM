@@ -31,7 +31,7 @@ struct NakathTime: Hashable, Sendable, Identifiable {
     var kind: Kind
     /// SF Symbol and tile colour for the row.
     var symbol: String
-    var tint: UInt32
+    var tone: Tone
 }
 
 /// An upcoming day worth knowing about (Horoscope › Good days ahead).

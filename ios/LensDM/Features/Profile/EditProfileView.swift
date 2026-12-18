@@ -60,13 +60,13 @@ struct EditProfileView: View {
     private var verificationRow: some View {
         let c = theme.colors
         let status = app.verification.status
-        let (symbol, tint, title, sub): (String, Color, String, String) = switch status {
-        case .verified: (Icon.verified.rawValue, Color(hex: 0x34C759), "Verified member", "Your ID has been checked.")
-        case .pending: ("hourglass", Color(hex: 0xFF9500), "Verification in review", "We'll let you know within 24 hours.")
-        case .none: ("exclamationmark.shield.fill", Color(hex: 0xFF9500), "Not verified yet", "Get a badge and show up first in matches.")
+        let (symbol, tone, title, sub): (String, Tone, String, String) = switch status {
+        case .verified: (Icon.verified.rawValue, .verified, "Verified member", "Your ID has been checked.")
+        case .pending: ("hourglass", .warning, "Verification in review", "We'll let you know within 24 hours.")
+        case .none: ("exclamationmark.shield.fill", .warning, "Not verified yet", "Get a badge and show up first in matches.")
         }
         return HStack(spacing: 12) {
-            SettingsIcon(systemName: symbol, tint: tint)
+            SettingsIcon(systemName: symbol, tone: tone)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).textStyle(theme.type.body).foregroundStyle(c.fg)
                 Text(sub).textStyle(theme.type.label).foregroundStyle(c.mut)

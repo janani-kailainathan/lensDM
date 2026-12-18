@@ -23,14 +23,15 @@ struct Theme: Sendable {
         avatarTints[abs(index) % max(avatarTints.count, 1)]
     }
 
-    static let `default` = Theme(palette: .iosSystem, scheme: .dark)
+    static let `default` = Theme(palette: .current, scheme: .dark)
 }
 
 extension EnvironmentValues {
     @Entry var theme: Theme = .default
 }
 
-/// The app's chosen palette and appearance. Saved between launches.
+/// The app's chosen appearance (light, dark or automatic). Saved between
+/// launches. The palette itself is fixed: `PaletteSet.current`.
 @Observable
 final class ThemeStore {
     enum Appearance: String, CaseIterable, Identifiable {
@@ -46,16 +47,13 @@ final class ThemeStore {
         }
     }
 
-    var paletteID: String {
-        didSet { UserDefaults.standard.set(paletteID, forKey: Keys.palette) }
-    }
     var appearance: Appearance {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: Keys.appearance) }
     }
 
     init() {
         let defaults = UserDefaults.standard
-        paletteID = defaults.string(forKey: Keys.palette) ?? PaletteSet.iosSystem.id
+        defaults.removeObject(forKey: Keys.palette)  // from when palettes were selectable
         appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
     }
 
@@ -79,7 +77,7 @@ final class ThemeStore {
         return style == .dark ? .dark : .light
     }
 
-    var paletteSet: PaletteSet { .named(paletteID) }
+    var paletteSet: PaletteSet { .current }
 
     /// The theme for the app's chosen appearance.
     var theme: Theme { Theme(palette: paletteSet, scheme: scheme) }

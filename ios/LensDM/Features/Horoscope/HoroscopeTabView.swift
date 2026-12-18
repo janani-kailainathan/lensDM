@@ -179,10 +179,10 @@ private struct ForecastPage: View {
                             .font(.system(size: 19, weight: on || i == 0 ? .bold : .medium))
                             .monospacedDigit()
                         Circle()
-                            .fill(poya ? c.err : good ? (on ? .white : c.ok) : .clear)
+                            .fill(poya ? c.err : good ? (on ? c.pfg : c.ok) : .clear)
                             .frame(width: 4, height: 4)
                     }
-                    .foregroundStyle(on ? .white : weekMode ? c.onPriContainer : i == 0 ? c.pri : c.fg)
+                    .foregroundStyle(on ? c.pfg : weekMode ? c.onPriContainer : i == 0 ? c.pri : c.fg)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 7)
                     .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? c.pri : .clear))
@@ -221,12 +221,12 @@ private struct ForecastPage: View {
             Text(f.text).textStyle(theme.type.bodyLarge).foregroundStyle(c.fg)
             Grid(horizontalSpacing: 18, verticalSpacing: 10) {
                 GridRow {
-                    rating("Love", "heart.fill", Color(hex: 0xFF375F), f.love)
-                    rating("Career", "briefcase.fill", Color(hex: 0x0A84FF), f.career)
+                    rating("Love", "heart.fill", c.pri, f.love)
+                    rating("Career", "briefcase.fill", c.gold, f.career)
                 }
                 GridRow {
-                    rating("Health", "waveform.path.ecg", Color(hex: 0x30D158), f.health)
-                    rating("Money", "banknote.fill", Color(hex: 0xFF9F0A), f.money)
+                    rating("Health", "waveform.path.ecg", c.ok, f.health)
+                    rating("Money", "banknote.fill", c.warn, f.money)
                 }
             }
         }
@@ -289,7 +289,7 @@ private struct ForecastPage: View {
     private func nakathRow(_ n: NakathTime) -> some View {
         let c = theme.colors
         return HStack(spacing: 12) {
-            SettingsIcon(systemName: n.symbol, tint: Color(hex: n.tint))
+            SettingsIcon(systemName: n.symbol, tone: n.tone)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(n.label).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1)

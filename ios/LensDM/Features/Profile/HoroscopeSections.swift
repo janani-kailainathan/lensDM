@@ -126,7 +126,7 @@ private struct SectionHeading: View {
             Text(title).textStyle(theme.type.badge).foregroundStyle(c.mut)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
-            Text(trailing).textStyle(theme.type.caption).foregroundStyle(trailingGold ? c.gold : c.mut)
+            Text(trailing).textStyle(theme.type.caption).foregroundStyle(trailingGold ? c.goldForText : c.mut)
         }
         .padding(.bottom, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(c.bd).frame(height: 1) }
@@ -148,7 +148,7 @@ private struct FactTiles: View {
                 VStack(spacing: 4) {
                     Text(key).textStyle(theme.type.badge).foregroundStyle(c.mut)
                     Text(value).textStyle(theme.type.fact)
-                        .foregroundStyle(value == "None" ? c.fg : c.gold)
+                        .foregroundStyle(value == "None" ? c.fg : c.goldForText)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

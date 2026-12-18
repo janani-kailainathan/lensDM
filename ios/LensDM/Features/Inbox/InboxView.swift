@@ -52,7 +52,7 @@ struct InboxView: View {
                 Button { app.showToast("New chat is not built yet") } label: {
                     Image(.add)
                         .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(c.pfg)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(c.pri))
                 }
@@ -203,10 +203,9 @@ private struct ChatRow: View {
         InboxRow {
             if chat.isGroup {
                 Image(systemName: "person.2.fill")
-                    .font(.system(size: 22)).foregroundStyle(.white)
+                    .font(.system(size: 22)).foregroundStyle(c.pfg)
                     .frame(width: 52, height: 52)
-                    .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xA2A2A7), Color(hex: 0x86868B)],
-                                                             startPoint: .top, endPoint: .bottom)))
+                    .background(Circle().fill(c.mut))
             } else {
                 Avatar(initial: String(chat.name.prefix(1)), tint: tint, size: 52)
             }
@@ -266,7 +265,7 @@ struct ChatView: View {
     @State private var draft = ""
     @FocusState private var focused: Bool
 
-    private static let senderColors: [UInt32] = [0xFF9F0A, 0x30D158, 0xBF5AF2, 0x64D2FF, 0xFF375F]
+    private static let senderTones: [Tone] = [.gold, .verified, .brand, .warning, .neutral]
 
     var body: some View {
         let c = theme.colors
@@ -330,8 +329,8 @@ struct ChatView: View {
             Button { app.showToast("Chat details are not built yet") } label: {
                 HStack(spacing: 8) {
                     if chat?.isGroup == true {
-                        Image(systemName: "person.2.fill").font(.system(size: 15)).foregroundStyle(.white)
-                            .frame(width: 36, height: 36).background(Circle().fill(Color(hex: 0x8E8E93)))
+                        Image(systemName: "person.2.fill").font(.system(size: 15)).foregroundStyle(c.pfg)
+                            .frame(width: 36, height: 36).background(Circle().fill(c.mut))
                     } else {
                         Avatar(initial: String((chat?.name ?? " ").prefix(1)), tint: avatarTint(chat), size: 36)
                     }
@@ -419,7 +418,7 @@ struct ChatView: View {
             if let sender {
                 Text(sender)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: Self.senderColors[abs(sender.unicodeScalars.reduce(0) { $0 + Int($1.value) }) % Self.senderColors.count]))
+                    .foregroundStyle(c.tone(Self.senderTones[abs(sender.unicodeScalars.reduce(0) { $0 + Int($1.value) }) % Self.senderTones.count]))
             }
             if m.isVideo {
                 Stripes(a: Color(hex: 0x3A3018), b: Color(hex: 0x312815), width: 10)
@@ -441,14 +440,14 @@ struct ChatView: View {
                 // of the message clear of them.
                 Text("\(m.text)\(Text(verbatim: mine ? "\u{2007}\u{2007}\(m.time)\u{2007}\u{2007}\u{2007}" : "\u{2007}\u{2007}\(m.time)").font(.system(size: 11)).foregroundStyle(.clear))")
                     .textStyle(theme.type.body)
-                    .foregroundStyle(mine ? .white : c.fg)
+                    .foregroundStyle(mine ? c.pfg : c.fg)
                     .accessibilityLabel(m.text)
                     .overlay(alignment: .bottomTrailing) {
                         HStack(spacing: 2) {
                             Text(m.time).font(.system(size: 11)).monospacedDigit()
-                            if mine { ReadTicks() }
+                            if mine { ReadTicks(color: c.pfg) }
                         }
-                        .foregroundStyle(mine ? .white.opacity(0.72) : c.mut)
+                        .foregroundStyle(mine ? c.pfg.opacity(0.72) : c.mut)
                         .offset(x: 4, y: 3)
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(mine ? "\(m.time), read" : m.time)
@@ -462,7 +461,7 @@ struct ChatView: View {
             if m.liked {
                 Image(.favorite)
                     .font(.system(size: 13))
-                    .foregroundStyle(Color(hex: 0xFF375F))
+                    .foregroundStyle(c.pri)
                     .padding(.horizontal, 6)
                     .frame(height: 24)
                     .background(Capsule().fill(c.bubbleIn))
@@ -550,13 +549,14 @@ struct ChatView: View {
 
 /// Two checkmarks: the message was read.
 private struct ReadTicks: View {
+    let color: Color
     var body: some View {
         HStack(spacing: -6) {
             Image(systemName: "checkmark")
             Image(systemName: "checkmark")
         }
         .font(.system(size: 10, weight: .bold))
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(color.opacity(0.85))
         .accessibilityHidden(true)
     }
 }

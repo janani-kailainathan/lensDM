@@ -263,49 +263,49 @@ struct ProfileView: View {
                 GroupedSection(separatorInset: 58) {
                     if app.fitsPreference(creator), let r = app.feed.report(for: creator) {
                         Button { onMatch?(creator) } label: {
-                            infoRow(glyph: AnyView(VennGlyph(lineWidth: 1.8).foregroundStyle(.white).frame(width: 18, height: 12)),
-                                    tint: c.pri, label: r.label,
+                            infoRow(glyph: AnyView(VennGlyph(lineWidth: 1.8).frame(width: 18, height: 12)),
+                                    tone: .brand, label: r.label,
                                     sub: "Porondam \(r.porondamTotal)/20 · Thirukanitham \(r.poruthamTotal)/10",
                                     value: "\(r.percent)%", valueColor: r.percent >= 75 ? c.ok : c.fg, chevron: true)
                         }
                         .buttonStyle(.plain)
                     }
-                    infoRow(symbol: "person.3.fill", tint: Color(hex: 0xFF2D55), label: "Community", value: f.community)
-                    infoRow(symbol: "star.fill", tint: Color(hex: 0xFF9500), label: "Star · Rasi", value: "\(f.star) · \(f.rasi)")
-                    infoRow(symbol: "number", tint: Color(hex: 0x007AFF), label: "Life path", value: "\(f.lifePath)")
+                    infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: f.community)
+                    infoRow(symbol: "star.fill", tone: .gold, label: "Star · Rasi", value: "\(f.star) · \(f.rasi)")
+                    infoRow(symbol: "number", tone: .verified, label: "Life path", value: "\(f.lifePath)")
                 }
             }
         } else {
             let names = HoroscopeSystem.allCases.filter(app.horoscope.systems.contains).map(\.name)
             GroupedSection(separatorInset: 58) {
                 Button { app.tab = .horoscope } label: {
-                    infoRow(symbol: "cloud.moon.fill", tint: Color(hex: 0x5E5CE6), label: "My horoscope",
+                    infoRow(symbol: "cloud.moon.fill", tone: .gold, label: "My horoscope",
                             sub: names.joined(separator: " · "), value: app.myChart.star, chevron: true)
                 }
                 .buttonStyle(.plain)
                 Button { onVerify?() } label: {
                     let status = app.verification.status
                     infoRow(symbol: status == .verified ? Icon.verified.rawValue : "person.text.rectangle.fill",
-                            tint: status == .verified ? Color(hex: 0x34C759) : Color(hex: 0xFF9500),
+                            tone: status == .verified ? .verified : .warning,
                             label: "Verification",
                             value: status == .verified ? "Verified" : status == .pending ? "In review" : "Not verified",
                             chevron: true)
                 }
                 .buttonStyle(.plain)
-                infoRow(symbol: "person.3.fill", tint: Color(hex: 0xFF2D55), label: "Community", value: app.me.community)
+                infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: app.me.community)
             }
         }
     }
 
-    private func infoRow(symbol: String? = nil, glyph: AnyView? = nil, tint: Color, label: String, sub: String? = nil,
+    private func infoRow(symbol: String? = nil, glyph: AnyView? = nil, tone: Tone, label: String, sub: String? = nil,
                          value: String, valueColor: Color? = nil, chevron: Bool = false) -> some View {
         let c = theme.colors
         return HStack(spacing: 12) {
             if let glyph {
-                glyph.frame(width: 30, height: 30)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint))
+                glyph.foregroundStyle(c.onTone(tone)).frame(width: 30, height: 30)
+                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(c.tone(tone)))
             } else if let symbol {
-                SettingsIcon(systemName: symbol, tint: tint)
+                SettingsIcon(systemName: symbol, tone: tone)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1)

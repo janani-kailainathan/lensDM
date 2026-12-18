@@ -3,53 +3,87 @@ import SwiftUI
 /// Colour roles for one appearance (light or dark).
 ///
 /// Screens only ever ask for a role, such as `theme.colors.pri`, never a hex
-/// value. The names match the CSS variables in the Claude Design prototype
-/// (`--bg`, `--card`, `--pri`, …) so the two stay easy to compare.
+/// value. Each role notes the token it comes from in the "Modern Heritage"
+/// colour system (`--bg-canvas`, `--brand-primary`, …).
 struct Palette: Sendable {
-    /// Screen background.
+    /// Screen background. `--bg-canvas`
     var bg: Color
-    /// Cards, sheets and text fields.
+    /// Cards, sheets and text fields. `--bg-surface`
     var card: Color
-    /// Raised fills: selected segments, chat bubbles, icon tiles.
+    /// Raised fills: selected segments, chat bubbles. `--bg-subtle`
     var pop: Color
-    /// Hairlines and input borders.
+    /// Hairlines and input borders. `--border-default`
     var bd: Color
-    /// Dashed borders on empty upload targets.
+    /// Dashed borders on empty upload targets. `--text-muted`
     var bdStrong: Color
-    /// Main text and icons.
+    /// Main text and icons. `--text-primary`
     var fg: Color
-    /// Secondary text.
+    /// Secondary text: metadata, labels. `--text-secondary`
     var mut: Color
-    /// Brand colour: primary buttons, links, active states.
+    /// Placeholders, timestamps, disabled labels. `--text-muted`
+    var faint: Color
+    /// Brand colour: primary buttons, links, active states. `--brand-primary`
     var pri: Color
-    /// Text and icons on top of `pri`.
+    /// Pressed primary buttons. `--brand-hover`
+    var priPressed: Color
+    /// Text and icons on top of `pri`. `--brand-foreground`
     var pfg: Color
-    /// Soft brand tint behind selected choices (pill cards).
+    /// Soft brand tint behind selected choices. `--brand-tint`
     var priContainer: Color
     /// Text on `priContainer`.
     var onPriContainer: Color
-    /// Soft gold tint behind horoscope icons.
+    /// Soft gold tint behind horoscope and premium items. `--accent-tint`
     var goldContainer: Color
     /// Text on `goldContainer`.
     var onGoldContainer: Color
-    /// Success: verified badges, "Match".
-    var ok: Color
-    /// Background behind success messages.
-    var okbg: Color
-    /// Gold accents: featured ring, horoscope facts, warnings.
+    /// Gold accents: featured ring, stars, premium badges. `--accent-gold`
     var gold: Color
-    /// Errors and destructive actions.
+    /// Text and icons on top of `gold`. `--accent-foreground`
+    var onGold: Color
+    /// Verified and high-match. `--status-verified`
+    var ok: Color
+    /// Behind verified and high-match tags. `--status-verified-bg`
+    var okbg: Color
+    /// Moderate match, pending review. `--status-warning`
+    var warn: Color
+    /// Behind moderate-match alerts. `--status-warning-bg`
+    var warnbg: Color
+    /// Errors, incompatibilities and destructive actions. `--status-danger`
     var err: Color
-    /// iOS "tertiary fill": unselected chips, segmented tracks, disabled
-    /// buttons, the clear button in text fields.
-    var fill: Color = Color(.sRGB, red: 118 / 255, green: 118 / 255, blue: 128 / 255, opacity: 0.18)
-    /// Gold or orange text on light backgrounds (gold itself is too pale for text).
-    var goldText: Color? = nil
+    /// Behind validation errors and critical warnings. `--status-danger-bg`
+    var errbg: Color
+    /// Online dot on avatars. `--status-online`
+    var online: Color
+    /// Unselected chips, segmented tracks, disabled buttons. `--bg-subtle`
+    var fill: Color
+    /// Gold-family text that stays readable on light backgrounds (gold
+    /// itself is for borders, icons and badges, not small text).
+    var goldText: Color
     /// Incoming chat bubble.
-    var bubble: Color? = nil
+    var bubbleIn: Color
 
-    var goldForText: Color { goldText ?? gold }
-    var bubbleIn: Color { bubble ?? pop }
+    var goldForText: Color { goldText }
+
+    /// A tone's fill, for icon tiles, chips and dots.
+    func tone(_ t: Tone) -> Color {
+        switch t {
+        case .brand: pri
+        case .gold: gold
+        case .verified: ok
+        case .warning: warn
+        case .danger: err
+        case .neutral: mut
+        }
+    }
+
+    /// Text or icons on top of a tone's fill.
+    func onTone(_ t: Tone) -> Color { t == .gold ? onGold : pfg }
+}
+
+/// The colour families from the palette that coloured items (settings
+/// tiles, chart systems, ratings, nakath times) are drawn in.
+enum Tone: Sendable, Hashable {
+    case brand, gold, verified, warning, danger, neutral
 }
 
 /// Colours drawn on top of photos and videos. The feed and camera stay dark in
@@ -80,13 +114,11 @@ struct MediaPalette: Sendable {
     var danger: Color
 }
 
-/// A complete, switchable colour scheme: a light palette, a dark palette and
-/// the colours used over media.
-///
-/// To try a different look, copy `Palettes/IOSSystem.swift`, change the
-/// values, and add the new set to `PaletteSet.all`. It then appears in
-/// Me › Settings › Appearance. Fonts are not part of a palette: the app always
-/// uses the system font (SF Pro).
+/// The app's colour scheme: a light palette, a dark palette and the colours
+/// used over media. There is one, "Modern Heritage"
+/// (`Palettes/ModernHeritage.swift`); people choose only light, dark or
+/// automatic. Fonts are not part of a palette: the app always uses the
+/// system font (SF Pro).
 struct PaletteSet: Identifiable, Sendable {
     let id: String
     let name: String
@@ -100,11 +132,8 @@ struct PaletteSet: Identifiable, Sendable {
         scheme == .dark ? dark : light
     }
 
-    static let all: [PaletteSet] = [.iosSystem, .warmHeritage, .monsoon]
-
-    static func named(_ id: String) -> PaletteSet {
-        all.first { $0.id == id } ?? .iosSystem
-    }
+    /// The app's only palette.
+    static let current: PaletteSet = .modernHeritage
 }
 
 extension Color {

@@ -64,14 +64,14 @@ struct MockHoroscopeService: HoroscopeService {
         let rahu = [7, 1, 6, 4, 5, 3, 2][wd], yama = [4, 3, 2, 1, 0, 6, 5][wd], guli = [6, 5, 4, 3, 2, 1, 0][wd]
         func slot(_ k: Int) -> String { Self.range(360 + k * 90, 450 + k * 90) }
         return [
-            NakathTime(label: "Sunrise", time: "6:12 AM", kind: .neutral, symbol: "sunrise.fill", tint: 0xFF9F0A),
+            NakathTime(label: "Sunrise", time: "6:12 AM", kind: .neutral, symbol: "sunrise.fill", tone: .gold),
             NakathTime(label: "Subha muhurtha", note: "Good for calls and first messages", time: Self.range(subha, subha + 48),
-                       kind: .good, symbol: "sparkles", tint: 0x30D158),
+                       kind: .good, symbol: "sparkles", tone: .verified),
             NakathTime(label: "Rahu kalaya", note: "Avoid starting new things", time: slot(rahu), kind: .avoid,
-                       symbol: "nosign", tint: 0xFF453A),
-            NakathTime(label: "Yamagandam", time: slot(yama), kind: .neutral, symbol: "hourglass.bottomhalf.filled", tint: 0x8E8E93),
-            NakathTime(label: "Gulika kalaya", time: slot(guli), kind: .neutral, symbol: "circle.lefthalf.filled", tint: 0x5E5CE6),
-            NakathTime(label: "Sunset", time: "5:56 PM", kind: .neutral, symbol: "sunset.fill", tint: 0xFF6B35),
+                       symbol: "nosign", tone: .danger),
+            NakathTime(label: "Yamagandam", time: slot(yama), kind: .neutral, symbol: "hourglass.bottomhalf.filled", tone: .neutral),
+            NakathTime(label: "Gulika kalaya", time: slot(guli), kind: .neutral, symbol: "circle.lefthalf.filled", tone: .brand),
+            NakathTime(label: "Sunset", time: "5:56 PM", kind: .neutral, symbol: "sunset.fill", tone: .warning),
         ]
     }
 

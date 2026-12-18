@@ -116,7 +116,7 @@ struct MatchSheet: View {
         return switch percent {
         case 85...: c.ok
         case 75...: c.pri
-        case 65...: c.gold
+        case 65...: c.warn  // moderate match
         default: c.mut
         }
     }
@@ -144,14 +144,14 @@ struct MatchSheet: View {
     private func systemRow(_ row: SystemRow) -> some View {
         let c = theme.colors
         return HStack(spacing: 12) {
-            SettingsIcon(systemName: row.system.symbol, tint: row.system.tint)
+            SettingsIcon(systemName: row.system.symbol, tone: row.system.tone)
             VStack(spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(row.system.name).textStyle(theme.type.body).foregroundStyle(c.fg)
                     Spacer()
                     Text(row.value).textStyle(theme.type.bodyStrong).monospacedDigit().foregroundStyle(c.fg)
                 }
-                ProgressBar(fraction: row.fraction, tint: row.system.tint)
+                ProgressBar(fraction: row.fraction, tint: c.tone(row.system.tone))
             }
             Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(c.mut)
         }
@@ -217,11 +217,11 @@ enum MatchSystem: String, CaseIterable, Hashable {
         case .numerology: "number"
         }
     }
-    var tint: Color {
+    var tone: Tone {
         switch self {
-        case .porondam: Color(hex: 0xFF9500)
-        case .thirukanitham: Color(hex: 0xAF52DE)
-        case .numerology: Color(hex: 0x007AFF)
+        case .porondam: .gold
+        case .thirukanitham: .brand
+        case .numerology: .verified
         }
     }
     var horoscopeSystem: HoroscopeSystem {
@@ -247,9 +247,9 @@ private struct MatchSystemDetail: View {
                 HStack(spacing: 14) {
                     Image(systemName: system.symbol)
                         .font(.system(size: 26))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(c.onTone(system.tone))
                         .frame(width: 48, height: 48)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(system.tint))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.tone(system.tone)))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(score).font(.system(size: 34, weight: .bold)).monospacedDigit().foregroundStyle(c.fg)
                         Text(subtitle).textStyle(theme.type.label).foregroundStyle(c.mut)
@@ -268,7 +268,7 @@ private struct MatchSystemDetail: View {
                                 .accessibilityHidden(true)
                                 Text("\(f.points)/2")
                                     .textStyle(theme.type.labelStrong).monospacedDigit()
-                                    .foregroundStyle(f.points < 2 ? c.gold : c.fg)
+                                    .foregroundStyle(f.points < 2 ? c.warn : c.fg)
                                     .frame(width: 34, alignment: .trailing)
                             }
                         }
@@ -280,7 +280,7 @@ private struct MatchSystemDetail: View {
                                 Label(f.matched ? "Match" : "No match",
                                       systemImage: f.matched ? "checkmark.circle.fill" : "xmark.circle.fill")
                                     .textStyle(theme.type.labelStrong)
-                                    .foregroundStyle(f.matched ? c.ok : c.gold)
+                                    .foregroundStyle(f.matched ? c.ok : c.warn)
                             }
                         }
                     }

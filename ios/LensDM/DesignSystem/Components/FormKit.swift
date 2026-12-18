@@ -32,7 +32,7 @@ struct FormRow: View {
     enum Accessory { case none, chevron, check }
 
     var icon: String? = nil
-    var tint: Color = .gray
+    var tone: Tone = .neutral
     let title: String
     var subtitle: String? = nil
     var value: String? = nil
@@ -45,7 +45,7 @@ struct FormRow: View {
     var body: some View {
         let c = theme.colors
         HStack(spacing: 12) {
-            if let icon { SettingsIcon(systemName: icon, tint: tint) }
+            if let icon { SettingsIcon(systemName: icon, tone: tone) }
             HStack(spacing: 8) {
                 if centered { Spacer(minLength: 0) }
                 VStack(alignment: centered ? .center : .leading, spacing: 1) {
@@ -90,14 +90,14 @@ struct FormChevron: View {
 /// A row that opens a page.
 struct FormLinkRow<Destination: View>: View {
     var icon: String? = nil
-    var tint: Color = .gray
+    var tone: Tone = .neutral
     let title: String
     var value: String? = nil
     @ViewBuilder var destination: Destination
 
     var body: some View {
         NavigationLink { destination } label: {
-            FormRow(icon: icon, tint: tint, title: title, value: value, accessory: .chevron)
+            FormRow(icon: icon, tone: tone, title: title, value: value, accessory: .chevron)
         }
         .buttonStyle(.plain)
     }
@@ -106,18 +106,18 @@ struct FormLinkRow<Destination: View>: View {
 /// A row with a switch.
 struct FormToggleRow: View {
     var icon: String? = nil
-    var tint: Color = .gray
+    var tone: Tone = .neutral
     let title: String
     @Binding var isOn: Bool
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 12) {
-            if let icon { SettingsIcon(systemName: icon, tint: tint) }
+            if let icon { SettingsIcon(systemName: icon, tone: tone) }
             Toggle(isOn: $isOn) {
                 Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
             }
-            .tint(Color(hex: 0x34C759))
+            .tint(theme.colors.ok)
             .padding(.vertical, 6)
         }
         .frame(minHeight: 44)

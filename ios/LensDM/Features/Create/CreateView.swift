@@ -37,7 +37,7 @@ struct CreateView: View {
         let m = theme.media
         NavigationStack {
             ZStack {
-                Color.black.ignoresSafeArea()
+                theme.media.base.ignoresSafeArea()
                 ZStack {
                     viewfinder
                     if flash {
@@ -112,7 +112,7 @@ struct CreateView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Clip from @\(source?.creator.handle ?? "")").textStyle(theme.type.bodyMedium)
                             Text("0:00 – 0:05 plays first").textStyle(theme.type.label).monospacedDigit()
-                                .foregroundStyle(Color(hex: 0xA89F96))
+                                .foregroundStyle(theme.media.fgMuted)
                         }
                     }
                     .padding(10)
@@ -166,12 +166,12 @@ struct CreateView: View {
             VStack(spacing: 18) {
                 if recording {
                     HStack(spacing: 6) {
-                        Circle().fill(.white).frame(width: 7, height: 7)
+                        Circle().fill(theme.media.fg).frame(width: 7, height: 7)
                             .phaseAnimator([1.0, 0.35]) { $0.opacity($1) } animation: { _ in .easeInOut(duration: 0.5) }
                         Text("\(Format.clock(recorded)) / \(Format.clock(limit))").font(.system(size: 15, weight: .semibold)).monospacedDigit()
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Capsule().fill(Color(hex: 0xFF3B30)))
+                    .background(Capsule().fill(theme.media.danger))
                 }
                 if showFilters { filterStrip.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 lengthPicker
@@ -211,7 +211,7 @@ struct CreateView: View {
                 .accessibilityLabel("Remove sound")
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(theme.media.fg)
         // Hugs the title, up to 210pt as in the design.
         .frame(maxWidth: 210)
         .fixedSize(horizontal: true, vertical: false)
@@ -221,14 +221,14 @@ struct CreateView: View {
 
     /// Two glass groups: camera (flip, flash, timer) and edits (text, filters).
     private var tools: some View {
-        let on = Color(hex: 0xFFD60A)
+        let on = theme.media.gold
         return VStack(spacing: 12) {
             VStack(spacing: 0) {
                 toolButton(Icon.flipCamera.rawValue, "Flip camera") { withAnimation { frontCamera.toggle() } }
                     .rotationEffect(.degrees(frontCamera ? 180 : 0))
                 toolButton(flash ? Icon.flashOn.rawValue : Icon.flashOff.rawValue, flash ? "Flash on" : "Flash off",
-                           tint: flash ? on : .white) { flash.toggle() }
-                toolButton(Icon.timer.rawValue, timer ? "Timer, 3 seconds" : "Timer off", tint: timer ? on : .white) { timer.toggle() }
+                           tint: flash ? on : theme.media.fg) { flash.toggle() }
+                toolButton(Icon.timer.rawValue, timer ? "Timer, 3 seconds" : "Timer off", tint: timer ? on : theme.media.fg) { timer.toggle() }
                     .overlay(alignment: .bottomTrailing) {
                         if timer { Text("3").font(.system(size: 10, weight: .bold)).foregroundStyle(on).padding(.trailing, 5).padding(.bottom, 7) }
                     }
@@ -237,24 +237,24 @@ struct CreateView: View {
             VStack(spacing: 0) {
                 Button { editingText = true; showFilters = false } label: {
                     Text("Aa").font(.system(size: 21, weight: .semibold)).tracking(-0.4)
-                        .foregroundStyle(text == nil ? .white : on)
+                        .foregroundStyle(text == nil ? theme.media.fg : on)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Add text")
                 toolButton("sparkles.rectangle.stack", filter == .normal ? "Filters" : "Filters, \(filter.label)",
-                           tint: showFilters || filter != .normal ? on : .white) { showFilters.toggle() }
+                           tint: showFilters || filter != .normal ? on : theme.media.fg) { showFilters.toggle() }
             }
             .glassEffect(.regular, in: .capsule)
         }
         .environment(\.colorScheme, .dark)
     }
 
-    private func toolButton(_ symbol: String, _ label: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
+    private func toolButton(_ symbol: String, _ label: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(tint)
+                .foregroundStyle(tint ?? theme.media.fg)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -273,9 +273,9 @@ struct CreateView: View {
                                 .modifier(f)
                                 .frame(width: 54, height: 54)
                                 .clipShape(Circle())
-                                .overlay(Circle().stroke(on ? .white : .white.opacity(0.25), lineWidth: on ? 2 : 0.5).padding(on ? -3 : 0))
+                                .overlay(Circle().stroke(on ? theme.media.fg : theme.media.fg.opacity(0.25), lineWidth: on ? 2 : 0.5).padding(on ? -3 : 0))
                             Text(f.label).font(.system(size: 12, weight: on ? .bold : .medium))
-                                .foregroundStyle(on ? .white : .white.opacity(0.8))
+                                .foregroundStyle(on ? theme.media.fg : theme.media.fg.opacity(0.8))
                                 .shadow(color: .black.opacity(0.5), radius: 2)
                         }
                     }
@@ -302,10 +302,10 @@ struct CreateView: View {
                 } label: {
                     Text(label)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(on ? .black : .white)
+                        .foregroundStyle(on ? theme.media.base : theme.media.fg)
                         .padding(.horizontal, 14)
                         .frame(height: 32)
-                        .background(Capsule().fill(on ? .white : .clear))
+                        .background(Capsule().fill(on ? theme.media.fg : .clear))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? [.isSelected] : [])
@@ -327,13 +327,13 @@ struct CreateView: View {
                 // As in the design: an 84pt white ring that fills blue as
                 // you record, a black gap, then the button.
                 ZStack {
-                    Circle().fill(.white.opacity(0.92))
+                    Circle().fill(m.fg.opacity(0.92))
                     if !photo {
                         PieSlice(fraction: fraction).fill(m.accent)
                     }
-                    Circle().fill(.black).frame(width: 74, height: 74)
+                    Circle().fill(m.base).frame(width: 74, height: 74)
                     RoundedRectangle(cornerRadius: recording ? 8 : 34, style: .continuous)
-                        .fill(photo ? .white : m.accent)
+                        .fill(photo ? m.fg : m.accent)
                         .frame(width: recording ? 30 : 68, height: recording ? 30 : 68)
                         .animation(.smooth(duration: 0.22), value: recording)
                 }
@@ -352,12 +352,12 @@ struct CreateView: View {
                     .accessibilityLabel("Discard")
                 } else if !recording {
                     Button { app.showToast("Gallery upload is not built yet") } label: {
-                        LinearGradient(stops: [.init(color: Color(hex: 0xFF9F0A), location: 0), .init(color: Color(hex: 0xFF9F0A), location: 0.3),
-                                               .init(color: Color(hex: 0x0A84FF), location: 0.3), .init(color: Color(hex: 0x0A84FF), location: 1)],
+                        LinearGradient(stops: [.init(color: theme.media.gold, location: 0), .init(color: theme.media.gold, location: 0.3),
+                                               .init(color: theme.media.accent, location: 0.3), .init(color: theme.media.accent, location: 1)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                             .frame(width: 44, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white, lineWidth: 2))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(theme.media.fg, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Upload from gallery")
@@ -365,7 +365,7 @@ struct CreateView: View {
                 Spacer()
                 if hasTake && !recording {
                     Button { showPost = true } label: {
-                        Image(.check).font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                        Image(.check).font(.system(size: 22, weight: .bold)).foregroundStyle(m.onAccent)
                             .frame(width: 52, height: 52)
                             .background(Circle().fill(m.accent))
                     }
