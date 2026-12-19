@@ -19,15 +19,8 @@ struct Metrics: Sendable {
     var radiusM: CGFloat = 12
     var radiusL: CGFloat = 16
     var radiusSheet: CGFloat = 20
-    /// Text fields and pill-card choices.
-    var radiusField: CGFloat = 14
 
-    // Control heights
-    var field: CGFloat = 46
-    var button: CGFloat = 50
-    var buttonLarge: CGFloat = 52
-    var buttonHero: CGFloat = 54
-    var buttonCompact: CGFloat = 40
+    // Control heights (buttons, fields and rows use the system's sizes)
     /// Minimum tap target (Apple HIG).
     var tapTarget: CGFloat = 44
     /// Height of the bar under the screen content, excluding the home indicator.

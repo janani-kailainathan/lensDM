@@ -16,21 +16,22 @@ struct SettingsView: View {
         let prefs = app.prefs
         let status = app.verification.status
         FormPage {
-            Button(action: onEdit) {
-                HStack(spacing: 14) {
-                    Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 60)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.me.name).font(.system(size: 20, weight: .semibold)).foregroundStyle(c.fg)
-                        Text("@\(app.me.handle) · Edit profile").textStyle(theme.type.label).foregroundStyle(c.mut)
+            GroupedSection {
+                Button(action: onEdit) {
+                    HStack(spacing: 14) {
+                        Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 60)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(app.me.name).font(.system(size: 20, weight: .semibold)).foregroundStyle(c.fg)
+                            Text("@\(app.me.handle) · Edit profile").textStyle(theme.type.label).foregroundStyle(c.mut)
+                        }
+                        Spacer()
+                        FormChevron()
                     }
-                    Spacer()
-                    FormChevron()
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
-                .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             GroupedSection(header: "Account", separatorInset: 58) {
                 Button(action: onVerify) {
@@ -166,7 +167,6 @@ struct SettingsView: View {
             }
         }
         .pageHeader("Settings")
-        .hidesTabBar()
         .tint(c.pri)
     }
 
@@ -187,7 +187,7 @@ struct ChoicePage<Value: Hashable>: View {
     @Binding var selection: Value
 
     var body: some View {
-        FormPage(topPadding: 20) {
+        FormPage {
             GroupedSection {
                 ForEach(options, id: \.self) { option in
                     CheckRow(title: option[keyPath: label], isOn: selection == option) { selection = option }
@@ -195,7 +195,6 @@ struct ChoicePage<Value: Hashable>: View {
             }
         }
         .pageHeader(title)
-        .hidesTabBar()
     }
 }
 
@@ -207,13 +206,12 @@ private struct TogglePage: View {
     let footer: String
 
     var body: some View {
-        FormPage(topPadding: 20) {
+        FormPage {
             GroupedSection(footer: footer) {
                 FormToggleRow(title: label, isOn: $isOn)
             }
         }
         .pageHeader(title)
-        .hidesTabBar()
     }
 }
 
@@ -223,7 +221,7 @@ private struct BlindDateSettings: View {
 
     var body: some View {
         @Bindable var app = app
-        FormPage(topPadding: 20) {
+        FormPage {
             GroupedSection(footer: app.prefs.blindDateAvailable
                            ? "People who fit your match preferences can be matched with you for a video call."
                            : "You will not be matched into blind date calls. You can still start one yourself.") {
@@ -240,6 +238,5 @@ private struct BlindDateSettings: View {
             }
         }
         .pageHeader("Blind Date")
-        .hidesTabBar()
     }
 }

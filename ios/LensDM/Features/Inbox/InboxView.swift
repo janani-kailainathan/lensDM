@@ -49,15 +49,7 @@ struct InboxView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(c.bg.ignoresSafeArea())
             .tabTitle("Inbox") {
-                Button { app.showToast("New chat is not built yet") } label: {
-                    Image(.add)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(c.pfg)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(c.pri))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("New chat")
+                Button("New chat", systemImage: Icon.add.rawValue) { app.showToast("New chat is not built yet") }
             }
             .navigationDestination(for: String.self) { id in ChatView(conversationID: id) }
             .onAppear(perform: openPending)
@@ -68,21 +60,16 @@ struct InboxView: View {
 
     private var filters: some View {
         let inbox = app.inbox
-        return ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                Chip(label: "All", isOn: filter == .all) { filter = .all }
-                Chip(label: inbox.unreadCount > 0 ? "Inbox \(inbox.unreadCount)" : "Inbox", isOn: filter == .chats) { filter = .chats }
-                Chip(label: inbox.pendingInterests.isEmpty ? "Interest" : "Interest \(inbox.pendingInterests.count)",
-                     isOn: filter == .interests) { filter = .interests }
-                Chip(label: "Activity", isOn: filter == .activity) { filter = .activity }
-            }
-            .padding(.horizontal, 16)
+        return Picker("Filter inbox", selection: $filter) {
+            Text("All").tag(Filter.all)
+            Text(inbox.unreadCount > 0 ? "Inbox \(inbox.unreadCount)" : "Inbox").tag(Filter.chats)
+            Text(inbox.pendingInterests.isEmpty ? "Interest" : "Interest \(inbox.pendingInterests.count)").tag(Filter.interests)
+            Text("Activity").tag(Filter.activity)
         }
-        .scrollIndicators(.hidden)
-        .padding(.top, 12)
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
         .padding(.bottom, 6)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Filter inbox")
     }
 
     private var empty: some View {
@@ -261,7 +248,6 @@ struct ChatView: View {
     let conversationID: String
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @Environment(\.dismiss) private var dismiss
     @State private var draft = ""
     @FocusState private var focused: Bool
 
@@ -304,71 +290,50 @@ struct ChatView: View {
             .onChange(of: messages.count) { withAnimation { proxy.scrollTo("end") } }
             .onChange(of: inbox.typingIn) { withAnimation { proxy.scrollTo("end") } }
         }
-        .safeAreaBar(edge: .top) { header(chat) }
         .safeAreaBar(edge: .bottom) { composer(chat) }
         .background(c.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        // The system navigation bar: back, the person in the middle, call.
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { person(chat) }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Voice call", systemImage: "phone") { app.showToast("Calls are not built yet") }
+            }
+        }
+        // Stock iOS keeps the tab bar on pushed pages; a chat hides it for
+        // its composer, as Messages-style apps do.
         .hidesTabBar()
         .onAppear { inbox.markRead(conversationID) }
+        .onDisappear { inbox.stopTyping() }
     }
 
     private func firstName(_ chat: Conversation?) -> String {
         chat?.name.split(separator: " ").first.map(String.init) ?? ""
     }
 
-    /// Back, the person and a call button, as in the design: glass circles
-    /// either side and the name aligned to the left.
-    private func header(_ chat: Conversation?) -> some View {
+    /// The person (or group) in the navigation bar; tap for details.
+    private func person(_ chat: Conversation?) -> some View {
         let c = theme.colors
         let typing = app.inbox.typingIn == conversationID
-        return HStack(spacing: 10) {
-            headerCircle(Icon.back.rawValue, size: 20, weight: .semibold, label: "Back to chats") {
-                app.inbox.stopTyping()
-                dismiss()
-            }
-            Button { app.showToast("Chat details are not built yet") } label: {
-                HStack(spacing: 8) {
-                    if chat?.isGroup == true {
-                        Image(systemName: "person.2.fill").font(.system(size: 15)).foregroundStyle(c.pfg)
-                            .frame(width: 36, height: 36).background(Circle().fill(c.mut))
-                    } else {
-                        Avatar(initial: String((chat?.name ?? " ").prefix(1)), tint: avatarTint(chat), size: 36)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(chat?.name ?? "").font(.system(size: 16, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
-                        Text(typing ? "typing…" : chat?.isGroup == true ? "tap for group info" : "online")
-                            .font(.system(size: 12))
-                            .foregroundStyle(typing ? c.ok : c.mut)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
+        return Button { app.showToast("Chat details are not built yet") } label: {
+            HStack(spacing: 8) {
+                if chat?.isGroup == true {
+                    Image(systemName: "person.2.fill").font(.system(size: 13)).foregroundStyle(c.pfg)
+                        .frame(width: 32, height: 32).background(Circle().fill(c.mut))
+                } else {
+                    Avatar(initial: String((chat?.name ?? " ").prefix(1)), tint: avatarTint(chat), size: 32)
                 }
-                .frame(height: 44)
-                .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(chat?.name ?? "").font(.headline).foregroundStyle(c.fg).lineLimit(1)
+                    Text(typing ? "typing…" : chat?.isGroup == true ? "tap for group info" : "online")
+                        .font(.caption)
+                        .foregroundStyle(typing ? c.ok : c.mut)
+                        .lineLimit(1)
+                }
             }
-            .buttonStyle(.plain)
-            headerCircle("phone.fill", size: 17, weight: .regular, label: "Voice call") {
-                app.showToast("Calls are not built yet")
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
-        .padding(.bottom, 8)
-        .background(c.bg.ignoresSafeArea(edges: .top))
-    }
-
-    private func headerCircle(_ symbol: String, size: CGFloat, weight: Font.Weight, label: String,
-                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size, weight: weight))
-                .foregroundStyle(theme.colors.fg)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .accessibilityLabel(label)
     }
 
     private func avatarTint(_ chat: Conversation?) -> Color {

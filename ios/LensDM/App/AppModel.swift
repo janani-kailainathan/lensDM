@@ -2,8 +2,7 @@ import SwiftUI
 import Observation
 
 enum AppTab: Hashable {
-    /// `ask` is the LDM tab: it opens the assistant sheet and is never the
-    /// selected tab itself.
+    /// `ask` is the LDM tab, on its own at the right of the tab bar.
     case home, inbox, ask, horoscope, me
 }
 
@@ -69,11 +68,6 @@ final class AppModel {
     var homeOverlayOpen = false
     /// Screen to open on launch (debug builds, see DebugJump).
     var debugJump: DebugJump?
-
-    /// The LDM assistant card, opened from its tab over any screen. The
-    /// feed's clock stops while it's open (see HomeView's ticker), without
-    /// showing the paused icon.
-    var assistantOpen = false
 
     /// True when dark media (feed, blind date or camera) fills the screen.
     var mediaOnScreen: Bool {
@@ -214,12 +208,7 @@ final class AppModel {
     // MARK: Navigation
 
     func select(_ tab: AppTab) {
-        if tab == .ask {
-            assistantOpen.toggle()
-        } else {
-            assistantOpen = false
-            self.tab = tab
-        }
+        self.tab = tab
     }
 
     func startCreate(_ mode: CreateMode, source: Post?) {

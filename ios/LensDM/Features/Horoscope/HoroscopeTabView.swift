@@ -34,7 +34,7 @@ struct HoroscopeTabView: View {
             .background(c.bg.ignoresSafeArea())
         }
         .sheet(item: $matchFor) { creator in
-            MatchSheet(creator: creator).themed(themeStore.theme).toastHost()
+            MatchSheet(creator: creator).sheetThemed(themeStore.theme).toastHost()
         }
         .onAppear {
             if app.debugJump == .mehoroscope {
@@ -46,19 +46,15 @@ struct HoroscopeTabView: View {
 
     private var pagePicker: some View {
         let count = app.horoscopeMatches.count
-        return ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                Chip(label: "Forecast", isOn: page == .forecast) { page = .forecast }
-                Chip(label: count > 0 ? "Matches \(count)" : "Matches", isOn: page == .matches) { page = .matches }
-                Chip(label: "My chart", isOn: page == .chart) { page = .chart }
-            }
-            .padding(.horizontal, 16)
+        return Picker("Horoscope view", selection: $page) {
+            Text("Forecast").tag(Page.forecast)
+            Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
+            Text("My chart").tag(Page.chart)
         }
-        .scrollIndicators(.hidden)
-        .padding(.top, 12)
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
         .padding(.bottom, 6)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Horoscope view")
     }
 }
 

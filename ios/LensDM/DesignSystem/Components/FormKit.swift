@@ -1,28 +1,26 @@
 import SwiftUI
 
-// The design's settings and forms: grouped cards with 12pt corners, 44pt
-// rows, small grey section headers and grey values. Built on a ScrollView
-// rather than `Form`/`List`, whose iOS 26 rows and corners are larger than
-// the design's.
+// Settings and forms, built on stock iOS: `Form` with its own sections,
+// rows, separators, pickers and navigation (see "Design rule" in the iOS
+// README). Surfaces use the palette's colours; the tint is the brand red.
 
-/// A scrolling page of grouped sections: 16pt side margins, 30pt between
-/// sections.
+extension EnvironmentValues {
+    /// True inside a `FormPage`, where sections and rows are native `Form`
+    /// rows rather than cards in a scrolling page.
+    @Entry var inNativeForm = false
+}
+
+/// A page of grouped sections: a native inset-grouped `Form`.
 struct FormPage<Content: View>: View {
-    var spacing: CGFloat = 30
-    var topPadding: CGFloat = 12
-    var horizontalPadding: CGFloat = 16
     @ViewBuilder var content: Content
     @Environment(\.theme) private var theme
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: spacing) { content }
-                .padding(.horizontal, horizontalPadding)
-                .padding(.top, topPadding)
-                .padding(.bottom, 32)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(theme.colors.bg.ignoresSafeArea())
+        Form { content }
+            .scrollContentBackground(.hidden)
+            .background(theme.colors.bg.ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
+            .environment(\.inNativeForm, true)
     }
 }
 
@@ -41,6 +39,7 @@ struct FormRow: View {
     var centered = false
     var language: AppLanguage? = nil
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
         let c = theme.colors
@@ -69,25 +68,26 @@ struct FormRow: View {
                     Image(.check).font(.system(size: 17, weight: .semibold)).foregroundStyle(c.pri)
                 }
             }
-            .padding(.vertical, 10)
+            // A form gives rows their own height and padding.
+            .padding(.vertical, inForm ? 0 : 10)
         }
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: inForm ? nil : 44, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
 
-/// The grey chevron at the end of a row that opens a page.
+/// The grey chevron at the end of a row that opens a page without a
+/// `NavigationLink` (which draws its own).
 struct FormChevron: View {
-    @Environment(\.theme) private var theme
     var body: some View {
         Image(.chevronRight)
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(theme.colors.mut.opacity(0.6))
+            .foregroundStyle(.tertiary)
             .accessibilityHidden(true)
     }
 }
 
-/// A row that opens a page.
+/// A row that opens a page; the form draws the chevron.
 struct FormLinkRow<Destination: View>: View {
     var icon: String? = nil
     var tone: Tone = .neutral
@@ -97,13 +97,12 @@ struct FormLinkRow<Destination: View>: View {
 
     var body: some View {
         NavigationLink { destination } label: {
-            FormRow(icon: icon, tone: tone, title: title, value: value, accessory: .chevron)
+            FormRow(icon: icon, tone: tone, title: title, value: value)
         }
-        .buttonStyle(.plain)
     }
 }
 
-/// A row with a switch.
+/// A row with a switch. Switches stay green, as on iOS.
 struct FormToggleRow: View {
     var icon: String? = nil
     var tone: Tone = .neutral
@@ -112,19 +111,18 @@ struct FormToggleRow: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 12) {
-            if let icon { SettingsIcon(systemName: icon, tone: tone) }
-            Toggle(isOn: $isOn) {
+        Toggle(isOn: $isOn) {
+            HStack(spacing: 12) {
+                if let icon { SettingsIcon(systemName: icon, tone: tone) }
                 Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
             }
-            .tint(theme.colors.ok)
-            .padding(.vertical, 6)
         }
-        .frame(minHeight: 44)
+        .tint(theme.colors.ok)
     }
 }
 
-/// A label with a grey value and ⌃⌄ that opens a menu of options.
+/// A label with the chosen value and ⌃⌄ that opens a menu: a native menu
+/// picker.
 struct FormPickerRow<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
@@ -133,31 +131,16 @@ struct FormPickerRow<Value: Hashable>: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let c = theme.colors
-        HStack(spacing: 12) {
-            Text(title).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1).layoutPriority(1)
-            Spacer(minLength: 8)
-            Menu {
-                Picker(title, selection: $selection) {
-                    ForEach(options, id: \.self) { Text(label($0)).tag($0) }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(label(selection)).textStyle(theme.type.body).lineLimit(1)
-                    Image(.unfold).font(.system(size: 13, weight: .medium))
-                }
-                .foregroundStyle(c.mut)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityLabel(title)
-            .accessibilityValue(label(selection))
+        Picker(selection: $selection) {
+            ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+        } label: {
+            Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
         }
+        .pickerStyle(.menu)
     }
 }
 
-/// A label with a date or time in grey and a calendar or clock icon. Tapping
-/// it opens the picker under the row.
+/// A label with a date or time: a native compact date picker.
 struct FormDateRow: View {
     enum Mode { case date, time }
 
@@ -165,85 +148,56 @@ struct FormDateRow: View {
     @Binding var selection: Date
     var mode: Mode = .date
     var range: PartialRangeThrough<Date>? = nil
-    @State private var open = false
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let c = theme.colors
-        VStack(spacing: 0) {
-            Button {
-                withAnimation(.snappy(duration: 0.25)) { open.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    Text(title).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(formatted).textStyle(theme.type.body).monospacedDigit()
-                        .foregroundStyle(open ? c.pri : c.mut).lineLimit(1)
-                    Image(systemName: mode == .date ? "calendar" : "clock")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(open ? c.pri : c.fg)
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(title)
-            .accessibilityValue(formatted)
-            if open {
-                Group {
-                    if mode == .date {
-                        if let range {
-                            DatePicker(title, selection: $selection, in: range, displayedComponents: .date)
-                        } else {
-                            DatePicker(title, selection: $selection, displayedComponents: .date)
-                        }
-                    } else {
-                        DatePicker(title, selection: $selection, displayedComponents: .hourAndMinute)
-                            .datePickerStyle(.wheel)
-                    }
-                }
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .tint(c.pri)
-                .padding(.bottom, 8)
-                .transition(.opacity)
+        let components: DatePickerComponents = mode == .date ? .date : .hourAndMinute
+        Group {
+            if let range {
+                DatePicker(selection: $selection, in: range, displayedComponents: components) { label }
+            } else {
+                DatePicker(selection: $selection, displayedComponents: components) { label }
             }
         }
+        .datePickerStyle(.compact)
     }
 
-    private var formatted: String {
-        switch mode {
-        case .date: selection.formatted(.dateTime.day().month(.abbreviated).year())
-        case .time: selection.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))
-        }
+    private var label: some View {
+        Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
     }
 }
 
-/// A multi-line text box on a card, like a grouped section with one row.
+/// A multi-line text box: a row of its own in a form, or a card elsewhere.
 struct FormTextArea: View {
     let placeholder: String
     @Binding var text: String
     var height: CGFloat = 120
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
-        TextField(placeholder, text: $text, axis: .vertical)
+        let field = TextField(placeholder, text: $text, axis: .vertical)
             .textStyle(theme.type.body)
             .foregroundStyle(theme.colors.fg)
-            .lineLimit(3...8)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.colors.card))
+            .lineLimit(4...8)
+        if inForm {
+            field
+        } else {
+            field
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.colors.card))
+        }
     }
 }
 
 // MARK: - Page header
 
 extension View {
-    /// The design's page header: a plain blue back chevron, a 17pt
-    /// semibold title and an optional plain text button on the right
-    /// (no Liquid Glass circles or capsules).
+    /// A pushed page's navigation bar: an inline title, the system back
+    /// button (or a back button with a custom action) and an optional
+    /// button on the right, e.g. Done.
     func pageHeader(_ title: String, onBack: (() -> Void)? = nil, trailing: PageHeaderAction? = nil) -> some View {
         modifier(PageHeader(title: title, onBack: onBack, trailing: trailing))
     }
@@ -259,59 +213,32 @@ private struct PageHeader: ViewModifier {
     let title: String
     let onBack: (() -> Void)?
     let trailing: PageHeaderAction?
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
         content
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden()
+            .navigationBarBackButtonHidden(onBack != nil)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    PlainBackButton { if let onBack { onBack() } else { dismiss() } }
-                }
-                .sharedBackgroundVisibility(.hidden)
-                if let trailing {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(trailing.title, action: trailing.action)
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(theme.colors.pri)
-                            .buttonStyle(.plain)
+                if let onBack {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Back", systemImage: Icon.back.rawValue, action: onBack)
                     }
-                    .sharedBackgroundVisibility(.hidden)
+                }
+                if let trailing {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(trailing.title, action: trailing.action)
+                    }
                 }
             }
-    }
-}
-
-/// The blue back chevron with no background.
-struct PlainBackButton: View {
-    var label = "Back"
-    var color: Color? = nil
-    let action: () -> Void
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Button(action: action) {
-            Image(.back)
-                .font(.system(size: 24, weight: .medium))
-                .foregroundStyle(color ?? theme.colors.pri)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 }
 
 // MARK: - Tab title
 
 extension View {
-    /// The design's tab header: a 34pt bold title on the left (with an
-    /// optional button on the right) pinned at the top, fading into the
-    /// screen as content scrolls under it. Replaces the system large title,
-    /// which sits a row lower.
+    /// A tab's root screen: the system large title, with optional buttons
+    /// on the right of the navigation bar.
     func tabTitle<Trailing: View>(_ title: String, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) -> some View {
         modifier(TabTitle(title: title, trailing: trailing()))
     }
@@ -320,30 +247,13 @@ extension View {
 private struct TabTitle<Trailing: View>: ViewModifier {
     let title: String
     let trailing: Trailing
-    @Environment(\.theme) private var theme
 
     func body(content: Content) -> some View {
         content
-            .toolbar(.hidden, for: .navigationBar)
-            .safeAreaBar(edge: .top, spacing: 0) {
-                HStack(spacing: 12) {
-                    Text(title)
-                        .font(.system(size: 34, weight: .bold))
-                        .tracking(0.34)
-                        .foregroundStyle(theme.colors.fg)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    trailing
-                }
-                .frame(minHeight: 44)
-                .padding(.horizontal, 16)
-                .padding(.top, 7)
-                .padding(.bottom, 6)
-                .background {
-                    LinearGradient(stops: [.init(color: theme.colors.bg, location: 0.82), .init(color: theme.colors.bg.opacity(0), location: 1)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .ignoresSafeArea(edges: .top)
-                }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { trailing }
             }
     }
 }
@@ -351,8 +261,8 @@ private struct TabTitle<Trailing: View>: ViewModifier {
 // MARK: - Tab bar
 
 extension View {
-    /// Hides the tab bar while this view is on screen, as the design does on
-    /// pages pushed over a tab (Settings, Edit Profile, Discover, chat…).
+    /// Hides the tab bar while this view is on screen. Stock iOS keeps the
+    /// tab bar on pushed pages; only a chat hides it, for its composer.
     func hidesTabBar(_ hidden: Bool = true) -> some View {
         modifier(TabBarHider(hidden: hidden))
     }

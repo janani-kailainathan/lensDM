@@ -16,8 +16,7 @@ struct OnboardingFlow: View {
                 WelcomeStep()
                     .transition(.opacity)
             } else {
-                VStack(spacing: 0) {
-                    progressHeader(step)
+                NavigationStack {
                     Group {
                         switch step {
                         case 1: LanguageStep()
@@ -30,6 +29,9 @@ struct OnboardingFlow: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
                     .id(step)
+                    .background(theme.colors.bg.ignoresSafeArea())
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { progressToolbar(step) }
                 }
             }
             if let stage = app.signUpStage {
@@ -41,28 +43,27 @@ struct OnboardingFlow: View {
         .tint(theme.colors.pri)
     }
 
-    private func progressHeader(_ step: Int) -> some View {
-        let c = theme.colors
-        return HStack(spacing: 10) {
-            BackChevron { withAnimation(.smooth(duration: 0.3)) { app.onboardingStep = max(0, step - 1) } }
-            HStack(spacing: 5) {
-                ForEach(1...Self.stepCount, id: \.self) { n in
-                    Capsule().fill(step >= n ? c.pri : c.mut.opacity(0.32)).frame(height: 4)
-                }
+    /// Back, the step's progress, and "n of 5", in the navigation bar.
+    @ToolbarContentBuilder
+    private func progressToolbar(_ step: Int) -> some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button("Back", systemImage: Icon.back.rawValue) {
+                withAnimation(.smooth(duration: 0.3)) { app.onboardingStep = max(0, step - 1) }
             }
-            .animation(.easeOut(duration: 0.3), value: step)
-            .accessibilityElement()
-            .accessibilityLabel("Step \(step) of \(Self.stepCount)")
+        }
+        ToolbarItem(placement: .principal) {
+            ProgressView(value: Double(step), total: Double(Self.stepCount))
+                .frame(width: 160)
+                .animation(.easeOut(duration: 0.3), value: step)
+                .accessibilityLabel("Step \(step) of \(Self.stepCount)")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
             Text("\(step) of \(Self.stepCount)")
-                .textStyle(theme.type.label)
                 .monospacedDigit()
-                .foregroundStyle(c.mut)
-                .frame(width: 44, alignment: .trailing)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 20)
-        .frame(height: 44)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .sharedBackgroundVisibility(.hidden)
     }
 }
 
@@ -72,32 +73,26 @@ extension AppModel {
     }
 }
 
-/// The blue back chevron at the top left of onboarding screens.
-private struct BackChevron: View {
-    let action: () -> Void
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Button(action: action) {
-            Image(.back)
-                .font(.system(size: 24, weight: .medium))
-                .foregroundStyle(theme.colors.pri)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.leading, -12)
-        .accessibilityLabel("Back")
-    }
-}
-
 /// Large title and subtitle at the top of a step.
 private struct StepTitle: View {
     let title: String
     let subtitle: String
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
+        if inForm {
+            // In a form: a row of its own with no background, above the sections.
+            Section {
+                text.listRowBackground(Color.clear)
+            }
+            .listSectionMargins(.horizontal, 4)
+        } else {
+            text
+        }
+    }
+
+    private var text: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .textStyle(theme.type.h1)
@@ -116,7 +111,7 @@ extension View {
     /// Buttons pinned under a step.
     /// The step scrolls above them, not under them, as in the design.
     func stepButtons<Buttons: View>(@ViewBuilder _ buttons: () -> Buttons) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
+        safeAreaBar(edge: .bottom, spacing: 0) {
             StepButtonBar(buttons: buttons())
         }
     }
@@ -131,7 +126,6 @@ private struct StepButtonBar<Buttons: View>: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 8)
-            .background(theme.colors.bg.ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -145,6 +139,7 @@ struct CheckRow: View {
     let isOn: Bool
     let action: () -> Void
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
         Button(action: action) {
@@ -166,8 +161,8 @@ struct CheckRow: View {
                         .foregroundStyle(theme.colors.pri)
                 }
             }
-            .padding(.vertical, subtitle == nil ? 10 : 11)
-            .frame(minHeight: 44)
+            .padding(.vertical, inForm ? 0 : (subtitle == nil ? 10 : 11))
+            .frame(minHeight: inForm ? nil : 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -488,44 +483,43 @@ private struct PhoneSignUp: View {
 
     var body: some View {
         let c = theme.colors
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Button {
-                    withAnimation(.easeOut(duration: 0.2)) {
-                        if stage == .code { code = ""; app.signUpStage = .phone } else { app.signUpStage = nil }
-                    }
-                } label: {
-                    Image(.back).font(.system(size: 24, weight: .medium)).foregroundStyle(c.pri)
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 24) {
+                    if stage == .phone { phoneStep } else { codeStep }
                 }
-                .buttonStyle(.plain)
-                .padding(.leading, -12)
-                .accessibilityLabel("Back")
-                Spacer()
-            }
-            .frame(height: 44)
+                .padding(.top, 20)
+                .frame(maxHeight: .infinity, alignment: .top)
 
-            VStack(alignment: .leading, spacing: 24) {
-                if stage == .phone { phoneStep } else { codeStep }
+                if stage == .phone {
+                    Button("Send code") { sendCode() }
+                        .buttonStyle(.ld(.primary, size: .large, enabled: phoneReady && !sending))
+                        .disabled(!phoneReady || sending)
+                } else {
+                    Button("Verify") { verify() }
+                        .buttonStyle(.ld(.primary, size: .large, enabled: code.count == 6))
+                        .disabled(code.count != 6)
+                }
             }
-            .padding(.top, 20)
-            .frame(maxHeight: .infinity, alignment: .top)
-
-            if stage == .phone {
-                Button("Send code") { sendCode() }
-                    .buttonStyle(.ld(.primary, size: .large, enabled: phoneReady && !sending))
-                    .disabled(!phoneReady || sending)
-            } else {
-                Button("Verify") { verify() }
-                    .buttonStyle(.ld(.primary, size: .large, enabled: code.count == 6))
-                    .disabled(code.count != 6)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+            .background(c.bg.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Back", systemImage: Icon.back.rawValue) {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            if stage == .code { code = ""; app.signUpStage = .phone } else { app.signUpStage = nil }
+                        }
+                    }
+                }
+            }
+            // Once the navigation stack has laid out its fields.
+            .task(id: stage) {
+                try? await Task.sleep(for: .milliseconds(100))
+                focus = stage == .phone ? .phone : .code
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
-        .background(c.bg.ignoresSafeArea())
-        .onAppear { focus = stage == .phone ? .phone : .code }
-        .onChange(of: stage) { _, s in focus = s == .phone ? .phone : .code }
     }
 
     private var phoneStep: some View {
@@ -694,7 +688,7 @@ private struct LanguageStep: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+        FormPage {
             StepTitle(title: "Choose your language", subtitle: "Menus, captions and suggestions will use this.")
             GroupedSection {
                 ForEach(AppLanguage.allCases) { lang in
@@ -719,16 +713,16 @@ private struct AboutYouStep: View {
     var body: some View {
         @Bindable var app = app
         let ready = !app.me.name.trimmingCharacters(in: .whitespaces).isEmpty
-        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+        FormPage {
             StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.")
-            VStack(alignment: .leading, spacing: 7) {
-                Text("I am a").textStyle(theme.type.sectionHeader).foregroundStyle(theme.colors.mut)
-                    .padding(.horizontal, 16)
-                    .accessibilityAddTraits(.isHeader)
-                RoleSwitch(selection: iAmA)
-                Text("You'll see \(app.me.gender == .male ? "brides" : "grooms") with match scores.")
-                    .textStyle(theme.type.footnote).foregroundStyle(theme.colors.mut)
-                    .padding(.horizontal, 16)
+            GroupedSection(header: "I am a",
+                           footer: "You'll see \(app.me.gender == .male ? "brides" : "grooms") with match scores.") {
+                Picker("I am a", selection: iAmA) {
+                    Text("Groom").tag(MyProfile.Gender.male)
+                    Text("Bride").tag(MyProfile.Gender.female)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
             GroupedSection(header: "Details") {
                 TextRow(title: "Name", text: $app.me.name, prompt: "Your full name", content: .name)
@@ -756,42 +750,6 @@ private struct AboutYouStep: View {
     }
 }
 
-/// Groom / Bride, drawn like the design's iOS segmented control: 36pt,
-/// grey track, the selected half raised.
-private struct RoleSwitch: View {
-    @Binding var selection: MyProfile.Gender
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach([(MyProfile.Gender.male, "Groom"), (.female, "Bride")], id: \.0) { value, label in
-                let on = selection == value
-                Button { withAnimation(.easeOut(duration: 0.15)) { selection = value } } label: {
-                    Text(label)
-                        .font(.system(size: 15, weight: on ? .semibold : .medium))
-                        .foregroundStyle(theme.colors.fg)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background {
-                            if on {
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(theme.scheme == .dark ? theme.colors.faint : theme.colors.card)
-                                    .shadow(color: .black.opacity(0.12), radius: 4, y: 3)
-                            }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? [.isSelected] : [])
-            }
-        }
-        .padding(2)
-        .frame(height: 36)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(theme.colors.fill))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("I am a")
-    }
-}
-
 /// A form row with a label on the left and an editable value on the right.
 struct TextRow: View {
     let title: String
@@ -799,6 +757,7 @@ struct TextRow: View {
     var prompt = ""
     var content: UITextContentType? = nil
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
         HStack(spacing: 12) {
@@ -810,7 +769,7 @@ struct TextRow: View {
                 .textContentType(content)
                 .foregroundStyle(theme.colors.mut)
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: inForm ? nil : 44)
     }
 }
 
@@ -822,7 +781,7 @@ private struct HoroscopeStep: View {
 
     var body: some View {
         @Bindable var app = app
-        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+        FormPage {
             StepTitle(title: "Your horoscope", subtitle: "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart.")
             GroupedSection(header: "Match using") {
                 ForEach(HoroscopeSystem.allCases) { system in
@@ -896,24 +855,14 @@ struct IDCheckStep: View {
         @Bindable var app = app
         let c = theme.colors
         let v = app.verification
-        FormPage(spacing: 24, topPadding: 20, horizontalPadding: 20) {
+        FormPage {
             StepTitle(title: "Get verified", subtitle: "Families trust verified profiles. You get a blue badge and show up first in matches.")
-            VStack(alignment: .leading, spacing: 7) {
-                Text("ID type").textStyle(theme.type.sectionHeader).foregroundStyle(c.mut)
-                    .padding(.horizontal, 16)
-                    .accessibilityAddTraits(.isHeader)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Verification.Document.allCases, id: \.self) { doc in
-                            Chip(label: doc.rawValue, isOn: v.document == doc, height: 32) {
-                                app.verification.document = doc
-                                app.verification.hasFront = false
-                                app.verification.hasBack = false
-                            }
-                        }
-                    }
+            GroupedSection(header: "ID type") {
+                Picker("ID type", selection: idType) {
+                    ForEach(Verification.Document.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                .scrollIndicators(.hidden)
+                .pickerStyle(.segmented)
+                .labelsHidden()
             }
             GroupedSection(header: "Photos", footer: "Your ID is checked once and never shown on your profile or to matches.",
                            separatorInset: 58) {
@@ -942,6 +891,18 @@ struct IDCheckStep: View {
         .tint(c.pri)
     }
 
+    /// Changing the ID type clears the photos taken of the old one.
+    private var idType: Binding<Verification.Document> {
+        Binding(
+            get: { app.verification.document },
+            set: { doc in
+                app.verification.document = doc
+                app.verification.hasFront = false
+                app.verification.hasBack = false
+            }
+        )
+    }
+
     private func photoRow(on: Binding<Bool>, label: String, symbol: String) -> some View {
         let c = theme.colors
         let isOn = on.wrappedValue
@@ -961,7 +922,7 @@ struct IDCheckStep: View {
                     .font(.system(size: isOn ? 22 : 19))
                     .foregroundStyle(isOn ? c.ok : c.pri)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 2)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

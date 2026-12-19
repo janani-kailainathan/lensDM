@@ -99,4 +99,14 @@ extension View {
         environment(\.theme, theme)
             .environment(\.colorScheme, theme.scheme)
     }
+
+    /// `themed`, for the root of a sheet: also sets the sheet's own light
+    /// or dark appearance, so its system glass matches the theme even when
+    /// the window behind it is dark (over the feed or a profile cover), and
+    /// the brand tint (the feed tints its chrome white).
+    func sheetThemed(_ theme: Theme) -> some View {
+        themed(theme)
+            .tint(theme.colors.pri)
+            .preferredColorScheme(theme.scheme)
+    }
 }

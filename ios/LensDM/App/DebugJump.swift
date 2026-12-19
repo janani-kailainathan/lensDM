@@ -37,7 +37,7 @@ enum DebugJump: String, CaseIterable {
         case .idcheck: app.onboardingStep = 4
         case .interests: app.onboardingStep = 5
         case .blinddate, .blindcall: app.feed.tab = .blindDate
-        case .ask: app.assistantOpen = true
+        case .ask: app.tab = .ask
         case .horotab: app.tab = .horoscope
         case .inbox, .chat, .activity: app.tab = .inbox
         case .me, .medetails, .settings, .people, .type: app.tab = .me

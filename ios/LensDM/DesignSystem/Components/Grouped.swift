@@ -1,22 +1,41 @@
 import SwiftUI
 
-/// An iOS inset-grouped section as the design draws it: a small grey
-/// header (uppercase, or as written), rows on a card with 12pt corners
-/// separated by hairlines, and an optional footer.
+/// A grouped section. In a `FormPage` it is a native `Section` (system
+/// header, rows, separators and footer). Elsewhere, such as cards within a
+/// profile or the horoscope tab, it draws the same look as a card: a small
+/// grey header, rows separated by hairlines, and an optional footer.
 struct GroupedSection<Content: View>: View {
     var header: String? = nil
     var footer: String? = nil
     /// Uppercase headers (settings, onboarding) or as written (Edit Profile,
     /// My chart).
     var uppercaseHeader = true
-    /// Leading inset of the hairline between rows (iOS: 16, or past an icon).
+    /// Leading inset of the hairline between rows on a card (a form lines
+    /// separators up with the text by itself).
     var separatorInset: CGFloat = 16
     @ViewBuilder var content: Content
     @Environment(\.theme) private var theme
+    @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
+        if inForm { formSection } else { card }
+    }
+
+    private var formSection: some View {
+        Section {
+            content.listRowBackground(theme.colors.card)
+        } header: {
+            if let header {
+                Text(header).textCase(uppercaseHeader ? .uppercase : nil)
+            }
+        } footer: {
+            if let footer { Text(footer) }
+        }
+    }
+
+    private var card: some View {
         let c = theme.colors
-        VStack(alignment: .leading, spacing: 7) {
+        return VStack(alignment: .leading, spacing: 7) {
             if let header {
                 Text(header)
                     .textStyle(uppercaseHeader ? theme.type.sectionHeader : theme.type.footnote)

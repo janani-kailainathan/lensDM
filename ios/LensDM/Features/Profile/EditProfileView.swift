@@ -10,7 +10,7 @@ struct EditProfileView: View {
     var body: some View {
         @Bindable var app = app
         let c = theme.colors
-        FormPage(spacing: 28, topPadding: 20) {
+        FormPage {
             GroupedSection { verificationRow }
 
             GroupedSection(header: "About you", uppercaseHeader: false) {
@@ -30,12 +30,9 @@ struct EditProfileView: View {
                 TextRow(title: "Lives in", text: $app.me.city, prompt: "City", content: .addressCity)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("About me").textStyle(theme.type.footnote).foregroundStyle(c.mut).padding(.horizontal, 16)
-                    .accessibilityAddTraits(.isHeader)
+            GroupedSection(header: "About me", footer: "Shown on your profile to people who fit what they're looking for.",
+                           uppercaseHeader: false) {
                 FormTextArea(placeholder: "A few lines about you", text: $app.me.bio)
-                Text("Shown on your profile to people who fit what they're looking for.")
-                    .textStyle(theme.type.footnote).foregroundStyle(c.mut).padding(.horizontal, 16)
             }
 
             GroupedSection(header: "Looking for", uppercaseHeader: false) {
@@ -52,7 +49,6 @@ struct EditProfileView: View {
             app.showToast("Profile saved")
             dismiss()
         })
-        .hidesTabBar()
         .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
         .tint(c.pri)
     }
@@ -74,15 +70,10 @@ struct EditProfileView: View {
             Spacer(minLength: 8)
             if status == .none {
                 Button("Verify", action: onVerify)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(c.pfg)
-                    .padding(.horizontal, 14)
-                    .frame(height: 34)
-                    .background(Capsule().fill(c.pri))
-                    .buttonStyle(.plain)
+                    .buttonStyle(.ld(.primary, size: .compact, fullWidth: false))
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 4)
     }
 }
 

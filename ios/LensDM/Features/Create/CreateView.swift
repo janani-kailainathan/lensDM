@@ -63,7 +63,7 @@ struct CreateView: View {
             }
             .sheet(isPresented: $showSounds) {
                 SoundPickerSheet(selection: $sound)
-                    .themed(themeStore.theme(.dark))
+                    .sheetThemed(themeStore.theme(.dark))
             }
             .task(id: recording) { await record() }
             .task {

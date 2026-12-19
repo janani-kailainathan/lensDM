@@ -30,14 +30,12 @@ struct PeopleListView: View {
         let rows = filtered
         List {
             Section {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(tabs, id: \.0) { k, label in
-                            Chip(label: label, isOn: kind == k) { kind = k; query = "" }
-                        }
-                    }
+                Picker("List", selection: $kind) {
+                    ForEach(tabs, id: \.0) { k, label in Text(label).tag(k) }
                 }
-                .scrollIndicators(.hidden)
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .onChange(of: kind) { query = "" }
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)

@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// The app's button looks. Use as `.buttonStyle(.ld(.primary))`.
-struct LDButtonStyle: ButtonStyle {
+/// The app's buttons: stock iOS button styles, sizes and shapes, tinted
+/// with the brand red (see "Design rule" in the iOS README). Use as
+/// `.buttonStyle(.ld(.primary))`.
+struct LDButtonStyle: PrimitiveButtonStyle {
     enum Kind {
-        /// Filled with the brand colour.
+        /// The main action: `.glassProminent`, filled with the tint.
         case primary
-        /// Card fill.
+        /// A second action: `.bordered`. (Glass buttons barely show on
+        /// glass sheets, so bordered is used everywhere for consistency.)
         case secondary
-        /// iOS gray fill ("tertiary fill").
+        /// Same as `secondary`.
         case tonal
-        /// Text only, in the brand colour.
+        /// Text only, in the tint: `.borderless`.
         case link
-        /// Text only, in the muted colour.
+        /// Text only, in the secondary text colour.
         case quiet
     }
 
@@ -20,16 +23,15 @@ struct LDButtonStyle: ButtonStyle {
     }
 
     enum Shape {
-        /// 12pt corners: most buttons.
+        /// The system's shape for the style (a capsule on iOS 26).
+        case automatic
         case rounded
-        /// 16pt corners: the main button at the end of a form.
-        case card
         case capsule
     }
 
     var kind: Kind
     var size: Size = .regular
-    var shape: Shape = .capsule
+    var shape: Shape = .automatic
     var fullWidth = true
     var enabled = true
 
@@ -39,98 +41,51 @@ struct LDButtonStyle: ButtonStyle {
 }
 
 private struct LDButtonBody: View {
-    let configuration: ButtonStyle.Configuration
+    let configuration: PrimitiveButtonStyle.Configuration
     let style: LDButtonStyle
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let c = theme.colors
-        let (bg, fg, border): (Color, Color, Color) = {
-            if !style.enabled { return (c.fill, c.mut, .clear) }
-            switch style.kind {
-            case .primary: return (configuration.isPressed ? c.priPressed : c.pri, c.pfg, .clear)
-            case .secondary: return (c.card, c.fg, .clear)
-            case .tonal: return (c.fill, c.fg, .clear)
-            case .link: return (.clear, c.pri, .clear)
-            case .quiet: return (.clear, c.mut, .clear)
-            }
-        }()
-        let height: CGFloat = switch style.size {
-        case .compact: theme.metrics.buttonCompact
-        case .regular: theme.metrics.button
-        case .large: theme.metrics.buttonLarge
-        case .hero: theme.metrics.buttonHero
+        let button = Button(configuration)
+            .controlSize(controlSize)
+            .buttonBorderShape(borderShape)
+            .buttonSizing(style.fullWidth && style.kind != .link && style.kind != .quiet ? .flexible : .fitted)
+            .disabled(!style.enabled)
+        switch style.kind {
+        case .primary: button.buttonStyle(.glassProminent)
+        case .secondary, .tonal: button.buttonStyle(.bordered)
+        case .link: button.buttonStyle(.borderless)
+        case .quiet: button.buttonStyle(.borderless).tint(theme.colors.mut)
         }
-        let radius: CGFloat = switch style.shape {
-        case .capsule: height / 2
-        case .card: theme.metrics.radiusL
-        case .rounded: theme.metrics.radiusM
-        }
-        let textStyle = style.size == .compact ? theme.type.labelStrong : theme.type.bodyStrong
+    }
 
-        configuration.label
-            .textStyle(textStyle)
-            .lineLimit(1...2)
-            .multilineTextAlignment(.center)
-            .minimumScaleFactor(0.8)
-            .foregroundStyle(fg)
-            .padding(.horizontal, style.fullWidth ? 12 : (style.size == .compact ? 16 : 18))
-            .padding(.vertical, 8)
-            .frame(maxWidth: style.fullWidth ? .infinity : nil, minHeight: height)
-            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(bg))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .opacity(configuration.isPressed && style.kind != .primary ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    private var controlSize: ControlSize {
+        switch style.size {
+        case .compact: .small
+        case .regular: .regular
+        case .large: .large
+        case .hero: .extraLarge
+        }
+    }
+
+    private var borderShape: ButtonBorderShape {
+        switch style.shape {
+        case .automatic: .automatic
+        case .rounded: .roundedRectangle
+        case .capsule: .capsule
+        }
     }
 }
 
-extension ButtonStyle where Self == LDButtonStyle {
+extension PrimitiveButtonStyle where Self == LDButtonStyle {
     static func ld(
         _ kind: LDButtonStyle.Kind,
         size: LDButtonStyle.Size = .regular,
-        shape: LDButtonStyle.Shape = .capsule,
+        shape: LDButtonStyle.Shape = .automatic,
         fullWidth: Bool = true,
         enabled: Bool = true
     ) -> LDButtonStyle {
         LDButtonStyle(kind: kind, size: size, shape: shape, fullWidth: fullWidth, enabled: enabled)
-    }
-}
-
-/// A round icon button, e.g. the back and menu buttons on a profile.
-struct IconButton: View {
-    let icon: Icon
-    let label: String
-    var size: CGFloat = 44
-    var iconSize: CGFloat = 20
-    var foreground: Color? = nil
-    var background: Color? = nil
-    var border: Color? = nil
-    var blur = false
-    let action: () -> Void
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        Button(action: action) {
-            Image(icon)
-                .font(.system(size: iconSize, weight: .regular))
-                .foregroundStyle(foreground ?? theme.colors.fg)
-                .frame(width: size, height: size)
-                .background {
-                    if blur {
-                        Circle().fill(.ultraThinMaterial)
-                            .overlay(Circle().fill(theme.media.base.opacity(0.35)))
-                    } else if let background {
-                        Circle().fill(background)
-                    }
-                }
-                .overlay { if let border { Circle().strokeBorder(border, lineWidth: 1) } }
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .frame(minWidth: theme.metrics.tapTarget, minHeight: theme.metrics.tapTarget)
-        .accessibilityLabel(label)
     }
 }
 

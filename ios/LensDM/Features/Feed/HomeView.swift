@@ -14,11 +14,11 @@ enum FeedSheet: Identifiable {
     }
 }
 
-enum HomeRoute: Hashable { case discover, people(Creator, PeopleListView.Kind) }
+enum HomeRoute: Hashable { case discover, profile(Creator), people(Creator, PeopleListView.Kind) }
 
 /// Home tab: Blind date / For You over full-screen media, search (Discover)
-/// on the left, + (Create) on the right, and a creator's profile that slides
-/// in from the right.
+/// on the left, + (Create) on the right. A creator's profile is pushed, as
+/// any iOS page is (swipe left on a post, or tap the avatar).
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
@@ -26,9 +26,8 @@ struct HomeView: View {
 
     @State private var path: [HomeRoute] = []
     @State private var sheet: FeedSheet?
-    /// The comments panel (not a system sheet: the design's is edge to edge).
-    @State private var commentsPost: Post?
-    @State private var profile: Creator?
+    /// True while a profile is open from the feed, which pauses it.
+    @State private var pausedForProfile = false
     /// Negative while the user swipes left towards a profile.
     @State private var reveal: CGFloat = 0
     @State private var revealCreator: Creator?
@@ -64,70 +63,54 @@ struct HomeView: View {
 
                     HomeTopBar(onSearch: { path.append(.discover) },
                                onCreate: { app.startCreate(.normal, source: nil) })
-
-                    if let creator = profile ?? revealCreator {
-                        ProfileView(subject: .creator(creator), onClose: closeProfile,
-                                    onMatch: { sheet = .match($0) },
-                                    onPeople: { path.append(.people(creator, $0)) },
-                                    isTopmost: path.isEmpty)
-                            .offset(x: profile != nil ? 0 : geo.size.width + reveal)
-                            .transition(.move(edge: .trailing))
-                            .overlay(alignment: .leading) {
-                                Color.clear
-                                    .frame(width: 24)
-                                    .contentShape(Rectangle())
-                                    .gesture(edgeSwipeBack)
-                            }
-                            .zIndex(2)
-                    }
-
-                    if let post = commentsPost {
-                        CommentsPanel(post: post) { closeComments() }
-                            .hidesTabBar()
-                            .zIndex(3)
-                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
+                case let .profile(creator):
+                    ProfileView(subject: .creator(creator),
+                                onMatch: { sheet = .match($0) },
+                                onPeople: { path.append(.people(creator, $0)) },
+                                isTopmost: path.last == .profile(creator))
                 case let .people(owner, kind):
-                    PeopleListView(owner: owner, kind: kind) { creator in
-                        path.removeAll()
-                        openProfile(creator)
-                    }
+                    PeopleListView(owner: owner, kind: kind) { creator in openProfile(creator) }
                 case .discover:
                     DiscoverView { post in
                         path.removeAll()
                         app.feed.select(.forYou)
                         app.feed.go(to: app.feed.posts.firstIndex(of: post) ?? 0, in: app.feed.posts)
                     } openProfile: { creator in
-                        path.removeAll()
                         openProfile(creator)
                     }
                     .pageHeader("Discover")
-                    .hidesTabBar()
                     .background(theme.colors.bg.ignoresSafeArea())
                 }
             }
         }
         .sheet(item: $sheet) { sheet in
             sheetContent(sheet)
-                .themed(themeStore.theme)
+                .sheetThemed(themeStore.theme)
                 .toastHost()
         }
         .task(id: tickerKey) { await runTicker() }
         .onChange(of: overlayOpen, initial: true) { _, open in app.homeOverlayOpen = open }
+        .onChange(of: path.isEmpty) { _, empty in
+            if empty && pausedForProfile {
+                pausedForProfile = false
+                app.feed.paused = false
+            }
+        }
         .onAppear(perform: handleDebugJump)
     }
 
     // MARK: Playback
 
-    private var overlayOpen: Bool { profile != nil || !path.isEmpty }
+    private var overlayOpen: Bool { !path.isEmpty }
 
     private var tickerKey: Bool {
-        app.tab == .home && app.feed.tab == .forYou && sheet == nil && commentsPost == nil && profile == nil
-            && !pickerOpen && path.isEmpty && app.createRequest == nil && !app.assistantOpen
+        app.tab == .home && app.feed.tab == .forYou && sheet == nil
+            && !pickerOpen && path.isEmpty && app.createRequest == nil
     }
 
     private func runTicker() async {
@@ -142,48 +125,28 @@ struct HomeView: View {
     // MARK: Navigation
 
     private func openProfile(_ creator: Creator) {
-        app.feed.paused = true
-        withAnimation(.smooth(duration: 0.34)) {
-            profile = creator
-            revealCreator = nil
-            reveal = 0
+        if path.isEmpty && !app.feed.paused {
+            app.feed.paused = true
+            pausedForProfile = true
         }
+        revealCreator = nil
+        reveal = 0
+        path.append(.profile(creator))
     }
 
     private func present(_ s: FeedSheet) {
-        if case let .comments(post) = s {
-            withAnimation(.smooth(duration: 0.34)) { commentsPost = post }
-        } else {
-            sheet = s
-        }
-    }
-
-    private func closeComments() {
-        withAnimation(.smooth(duration: 0.34)) { commentsPost = nil }
-    }
-
-    private func closeProfile() {
-        withAnimation(.smooth(duration: 0.34)) { profile = nil }
-        app.feed.paused = false
-    }
-
-    /// Swipe right from the left edge closes a profile, like a back swipe.
-    private var edgeSwipeBack: some Gesture {
-        DragGesture(minimumDistance: 10)
-            .onEnded { value in
-                if value.translation.width > 80 { closeProfile() }
-            }
+        sheet = s
     }
 
     @ViewBuilder
     private func sheetContent(_ sheet: FeedSheet) -> some View {
         switch sheet {
-        case let .comments(post): CommentsSheet(post: post) { self.sheet = nil }.ldSheet(height: 580)
+        case let .comments(post): CommentsSheet(post: post) { self.sheet = nil }
         case let .remix(post): RemixSheet(post: post) { mode in
                 self.sheet = nil
                 app.startCreate(mode, source: post)
             }
-        case let .share(post): ShareSheet(post: post) { self.sheet = .remix(post) }
+        case let .share(post): SystemShareSheet(post: post).presentationDetents([.medium, .large]).ignoresSafeArea()
         case let .match(creator): MatchSheet(creator: creator)
         }
     }
@@ -198,8 +161,8 @@ struct HomeView: View {
         case .match: sheet = .match(first.creator)
         case .remix: sheet = .remix(first)
         case .share: sheet = .share(first)
-        case .profile: profile = first.creator
-        case .profile2: profile = MockData.ruwan
+        case .profile: openProfile(first.creator)
+        case .profile2: openProfile(MockData.ruwan)
         case .discover: path.append(.discover)
         default: break
         }

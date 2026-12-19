@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// LDM, the matchmaking assistant: a floating glass card above the tab bar,
-/// opened from its tab over any screen (see `assistantOverlay()`).
+/// LDM, the matchmaking assistant: its own tab, on the right of the tab
+/// bar. A full-screen chat with a native navigation bar. (A full redesign
+/// of LDM is planned.)
 struct AssistantView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -21,21 +22,26 @@ struct AssistantView: View {
     var body: some View {
         let c = theme.colors
         let model = app.assistant
-        VStack(spacing: 0) {
-            header
-            // Hugs its content until it reaches the card's maximum height,
-            // then scrolls.
-            ViewThatFits(in: .vertical) {
-                thread
-                ScrollViewReader { proxy in
-                    ScrollView { thread }
-                        .scrollDismissesKeyboard(.interactively)
-                        .defaultScrollAnchor(.bottom)
-                        .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
-                        .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
+        NavigationStack {
+            ScrollViewReader { proxy in
+                ScrollView { thread }
+                    .scrollDismissesKeyboard(.interactively)
+                    .defaultScrollAnchor(.bottom)
+                    .onChange(of: model.messages.count) { withAnimation { proxy.scrollTo("end") } }
+                    .onChange(of: model.thinking) { withAnimation { proxy.scrollTo("end") } }
+            }
+            .safeAreaBar(edge: .bottom) { composer }
+            .background(c.bg.ignoresSafeArea())
+            .navigationTitle("LDM")
+            .navigationSubtitle(model.thinking ? "Typing…" : "Your matchmaking assistant")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !model.messages.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("New chat", systemImage: "square.and.pencil") { model.reset() }
+                    }
                 }
             }
-            composer
         }
     }
 
@@ -74,38 +80,6 @@ struct AssistantView: View {
         .padding(.top, 4)
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var header: some View {
-        let c = theme.colors
-        let model = app.assistant
-        return HStack(spacing: 10) {
-            sparkle(size: 32)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("LDM").font(.system(size: 16, weight: .semibold)).foregroundStyle(c.fg)
-                Text(model.thinking ? "Typing…" : "Your matchmaking assistant")
-                    .font(.system(size: 12)).foregroundStyle(c.mut)
-            }
-            Spacer()
-            if !model.messages.isEmpty {
-                circleButton("square.and.pencil", "New chat") { model.reset() }
-            }
-            circleButton("xmark", "Close chat") { app.assistantOpen = false }
-        }
-        .padding(.leading, 14).padding(.trailing, 10)
-        .padding(.top, 12).padding(.bottom, 10)
-    }
-
-    private func circleButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(theme.colors.mut)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(theme.colors.fill))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private func sparkle(size: CGFloat) -> some View {
@@ -203,59 +177,5 @@ struct AssistantView: View {
         guard !t.isEmpty else { return }
         draft = ""
         Task { await app.assistant.send(t) }
-    }
-}
-
-extension View {
-    /// Shows the LDM card over this tab when it's open: the screen dims,
-    /// and the card floats 12pt above the tab bar, which stays on top.
-    func assistantOverlay() -> some View { modifier(AssistantOverlay()) }
-}
-
-private struct AssistantOverlay: ViewModifier {
-    @Environment(AppModel.self) private var app
-    @Environment(\.theme) private var theme
-
-    func body(content: Content) -> some View {
-        content.overlay {
-            GeometryReader { geo in
-                ZStack(alignment: .bottom) {
-                    if app.assistantOpen {
-                        Color.black.opacity(0.32)
-                            .ignoresSafeArea()
-                            .onTapGesture { app.assistantOpen = false }
-                            .accessibilityHidden(true)
-                            .transition(.opacity)
-                        CappedHeight(max: (geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom) * 0.58) {
-                            AssistantView()
-                        }
-                            .glassEffect(.regular, in: .rect(cornerRadius: 30))
-                            .shadow(color: .black.opacity(0.4), radius: 30, y: 20)
-                            .padding(.horizontal, 10)
-                            .padding(.bottom, 12)
-                            .transition(.scale(scale: 0.96, anchor: .bottom).combined(with: .opacity).combined(with: .offset(y: 24)))
-                            .accessibilityAddTraits(.isModal)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            }
-            .animation(.smooth(duration: 0.3), value: app.assistantOpen)
-        }
-    }
-}
-
-/// Sizes its content to fit, but no taller than `max`. Unlike
-/// `.frame(maxHeight:)`, it doesn't grow to fill the space offered.
-private struct CappedHeight: Layout {
-    let max: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let child = subviews.first else { return .zero }
-        let height = min(proposal.height ?? max, max)
-        return child.sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

@@ -25,19 +25,34 @@ gives the chrome.
     text and their own logos, as those providers ask, not the tint.
     Sign in with Apple follows Apple's black/white rules.
 
-The sign-in sheet (`OtherSignInOptions` in `OnboardingFlow.swift`) is the
-reference. Screens built before this rule still follow the Tala design
-where it differs from stock iOS, and are converted when touched:
-- the icon-only tab bar that hides on pushed pages
-- custom back chevrons and "Done" buttons
-- grouped lists with 12pt corners and 44pt rows (`FormKit.swift`)
-- sheets with a solid background (`ldSheet`)
-- custom button styles (`LDButtonStyle`)
+The whole app follows this rule. The shared pieces are built on the
+system's:
+- `FormPage` / `GroupedSection` / `Form…Row` (`FormKit.swift`): a native
+  `Form` with `Section`s, `Toggle`s, menu `Picker`s and compact
+  `DatePicker`s. Outside a form (cards within a profile, the horoscope tab
+  or the match sheet), `GroupedSection` draws the same look as a card.
+- `.buttonStyle(.ld(…))`: `.glassProminent` (primary), `.bordered`
+  (secondary), `.borderless` (link), at system control sizes.
+- `pageHeader` / `tabTitle`: the system navigation bar, back button and
+  large title, with toolbar buttons.
+- Sheets: `.sheetThemed(theme)` at their root, so their glass and tint
+  match the theme even over the dark feed.
+- Choices between views or filters are segmented `Picker`s.
 
-Tabs: **Home** (Blind date / For You, search → Discover, + → Create),
-**Inbox** (All / Inbox / Interest / Activity), **LDM** (opens the assistant
-card above the tab bar, over any tab), **Horoscope** (Forecast, Matches,
-My chart) and **Me** (profile, Edit Profile, Settings).
+What stays custom is content, not chrome: the full-screen feed and its
+side rail, blind date, the camera, chat bubbles and composers, chips for
+picking several tags (interests, search tags), and cards inside a page.
+
+Tabs: **Home** (Blind date / For You, search → Discover, + → Create; a
+creator's profile is pushed), **Inbox** (All / Inbox / Interest /
+Activity), **Horoscope** (Forecast, Matches, My chart) and **Me**
+(profile, Edit Profile, Settings) sit together in the tab bar; **LDM**, the
+assistant, sits on its own at the right (a search-role tab). A full
+redesign of LDM is planned. The tab bar stays on pushed pages, except in a
+chat, which hides it for its composer.
+
+On a post, Share opens the system share sheet; ⋯ opens Remix, Save Video,
+Add to Favourites, Not Interested and Report.
 
 - iOS 26+, Swift 6, SwiftUI, no third-party dependencies
 - Open `LensDM.xcodeproj` in Xcode 27 and run the **LensDM** scheme
@@ -56,7 +71,7 @@ LensDM/
 │   ├── Metrics.swift          spacing, radii, control heights
 │   ├── Icons.swift            all icons, mapped to SF Symbols
 │   ├── Theme.swift            Theme + ThemeStore (saved light / dark / automatic choice)
-│   └── Components/            buttons, glass buttons, chips, grouped sections and form rows (FormKit), avatar, toast…
+│   └── Components/            button styles, glass buttons, chips, grouped sections and native form rows (FormKit), avatar, toast…
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)

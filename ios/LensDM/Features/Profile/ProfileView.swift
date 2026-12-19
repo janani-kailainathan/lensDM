@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A creator's profile, or the user's own (Me tab): a short cover, the
-/// person centred under it, an info card, and their posts.
+/// A creator's profile, or the user's own (Me tab): a short cover under the
+/// system navigation bar, the person centred under it, an info card, and
+/// their posts.
 struct ProfileView: View {
     enum Subject { case creator(Creator), me }
 
@@ -24,7 +25,6 @@ struct ProfileView: View {
     }
 
     let subject: Subject
-    var onClose: (() -> Void)?
     var onMatch: ((Creator) -> Void)?
     var onSettings: (() -> Void)?
     var onEdit: (() -> Void)?
@@ -51,8 +51,8 @@ struct ProfileView: View {
             ZStack(alignment: .top) {
                 ScrollView {
                     LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        // 150pt under a 47pt status bar in the design.
-                        cover(height: geo.safeAreaInsets.top + 103)
+                        // Runs up under the navigation bar.
+                        cover(height: geo.safeAreaInsets.top + 50)
                         header
                             .padding(.horizontal, 16)
                             .padding(.top, -58)
@@ -63,7 +63,7 @@ struct ProfileView: View {
                         Section {
                             tabContent
                         } header: {
-                            tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top + 50 : 0)
+                            tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0)
                         }
                     }
                     .padding(.bottom, 100)
@@ -74,48 +74,30 @@ struct ProfileView: View {
                     withAnimation(.easeOut(duration: 0.2)) { scrolled = new }
                 }
                 .ignoresSafeArea(edges: .top)
-
-                topBar
             }
             .background(c.bg.ignoresSafeArea())
         }
-        .shadow(color: .black.opacity(isMe ? 0 : 0.35), radius: 15, x: -12)
+        // The system navigation bar: back (when pushed), the name once the
+        // header has scrolled away, and Settings or More on the right.
+        .navigationTitle(scrolled ? (creator?.name ?? app.me.name) : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if isMe {
+                    Button("Settings", systemImage: Icon.settings.rawValue) { onSettings?() }
+                } else if let creator {
+                    Button("More options", systemImage: Icon.moreHoriz.rawValue) {
+                        app.showToast("Block, report or share @\(creator.handle)")
+                    }
+                }
+            }
+        }
         .onAppear {
             if let initialTab, let t = Tab(rawValue: initialTab) { tab = t }
         }
         // White status bar text over the dark cover; normal once scrolled.
         .onChange(of: !scrolled && isTopmost, initial: true) { _, under in app.setCover(coverID, underStatusBar: under) }
         .onDisappear { app.setCover(coverID, underStatusBar: false) }
-    }
-
-    // MARK: Top bar
-
-    private var topBar: some View {
-        let c = theme.colors
-        let name = creator?.name ?? app.me.name
-        return HStack(spacing: 8) {
-            if let onClose {
-                GlassCircleButton(icon: .back, label: "Back", size: 44, iconSize: 18, action: onClose)
-            } else {
-                Color.clear.frame(width: 44, height: 44)
-            }
-            Text(name)
-                .textStyle(theme.type.h3)
-                .foregroundStyle(c.fg)
-                .frame(maxWidth: .infinity)
-                .opacity(scrolled ? 1 : 0)
-            GlassCircleButton(icon: isMe ? .settings : .moreHoriz, label: isMe ? "Settings" : "More options",
-                              size: 44, iconSize: 19) {
-                if isMe { onSettings?() } else if let creator { app.showToast("Block, report or share @\(creator.handle)") }
-            }
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 52)
-        .background {
-            Rectangle().fill(.bar)
-                .opacity(scrolled ? 1 : 0)
-                .ignoresSafeArea(edges: .top)
-        }
     }
 
     // MARK: Header
@@ -434,7 +416,6 @@ struct MeView: View {
                         onVerify: { showVerify = true },
                         onPeople: { path.append(.people($0)) },
                         isTopmost: path.isEmpty)
-                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .edit: EditProfileView(onVerify: { showVerify = true })
@@ -450,11 +431,11 @@ struct MeView: View {
                         ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { showVerify = false } }
                     }
             }
-            .themed(themeStore.theme)
+            .sheetThemed(themeStore.theme)
             .toastHost()
         }
         .sheet(isPresented: $showType) {
-            TypeSpecimenView().themed(themeStore.theme)
+            TypeSpecimenView().sheetThemed(themeStore.theme)
         }
         .onAppear {
             if app.pendingMeTab == "details" { path = [.edit] }

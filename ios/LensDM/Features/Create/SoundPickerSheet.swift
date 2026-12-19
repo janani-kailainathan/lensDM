@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Pick a background sound. Always drawn with the light palette, as in the
-/// design.
+/// Pick a background sound: a stock iOS sheet with a segmented picker.
 struct SoundPickerSheet: View {
     @Binding var selection: Sound?
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
 
     private enum Tab: String, CaseIterable { case hot = "Hot", forYou = "For You", saved = "Saved", recent = "Recent" }
 
@@ -22,31 +22,7 @@ struct SoundPickerSheet: View {
         case .saved: sounds.filter { saved.contains($0.id) }
         case .recent: recent.compactMap { id in sounds.first { $0.id == id } }
         }
-        VStack(spacing: 0) {
-            Capsule().fill(c.bdStrong.opacity(0.6)).frame(width: 40, height: 4).padding(.vertical, 9)
-            HStack(spacing: 24) {
-                ForEach(Tab.allCases, id: \.self) { t in
-                    Button { tab = t } label: {
-                        Text(t.rawValue)
-                            .textStyle(theme.type.h3)
-                            .foregroundStyle(tab == t ? c.fg : c.mut)
-                            .frame(maxHeight: .infinity)
-                            .overlay(alignment: .bottom) { Capsule().fill(tab == t ? c.fg : .clear).frame(height: 3) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(tab == t ? [.isSelected] : [])
-                }
-                Spacer()
-                Button { app.showToast("Sound search is not built yet") } label: {
-                    Image(.search).font(.system(size: 20)).foregroundStyle(c.fg)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Search sounds")
-            }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            .overlay(alignment: .bottom) { Rectangle().fill(c.bd).frame(height: 1) }
-
+        NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(list) { sound in row(sound) }
@@ -57,11 +33,30 @@ struct SoundPickerSheet: View {
                             .padding(.horizontal, 24).padding(.vertical, 28)
                     }
                 }
-                .padding(.top, 6).padding(.bottom, 24)
+                .padding(.bottom, 24)
+            }
+            .safeAreaBar(edge: .top) {
+                Picker("Sounds", selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+            .navigationTitle("Sounds")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Search sounds", systemImage: Icon.search.rawValue) {
+                        app.showToast("Sound search is not built yet")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
             }
         }
-        .background(c.card.ignoresSafeArea())
-        .ldSheet(height: 430, background: c.card)
+        .presentationDetents([.medium, .large])
         .task { sounds = (try? await app.services.feed.sounds()) ?? [] }
     }
 

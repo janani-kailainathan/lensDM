@@ -162,7 +162,8 @@ final class FeedGestureTests: XCTestCase {
     }
 
     func testProfileSendInterest() {
-        let app = launch("profile")
+        // A profile is pushed over the feed, so don't wait for the feed.
+        let app = launch("profile", waitForFeed: false)
         let send = app.buttons["Send interest"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 3))
         send.tap()

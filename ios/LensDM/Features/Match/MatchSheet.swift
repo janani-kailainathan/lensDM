@@ -41,7 +41,7 @@ struct MatchSheet: View {
                     .navigationDestination(for: MatchSystem.self) { system in
                         MatchSystemDetail(system: system, report: report, creator: creator)
                     }
-                    .safeAreaInset(edge: .bottom) { footer }
+                    .safeAreaBar(edge: .bottom) { footer }
                 } else {
                     ContentUnavailableView("No chart yet", systemImage: Icon.horoscope.rawValue,
                                            description: Text("\(creator.firstName) hasn't shared birth details."))
@@ -54,10 +54,8 @@ struct MatchSheet: View {
                     Button(role: .close) { dismiss() }
                 }
             }
-            .background(c.bg.ignoresSafeArea())
         }
         .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     // MARK: Summary
