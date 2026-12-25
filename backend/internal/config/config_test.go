@@ -95,3 +95,25 @@ func TestAdminSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestWebsiteSettings(t *testing.T) {
+	for _, tc := range []struct {
+		production bool
+		web        WebsiteConfig
+		ok         bool
+	}{
+		{true, WebsiteConfig{}, true}, // off
+		{true, WebsiteConfig{"8082", "https://example.com", "a", "g"}, true},
+		{true, WebsiteConfig{"8082", "http://example.com", "a", "g"}, false},
+		{true, WebsiteConfig{"8082", "https://example.com", "", "g"}, false},
+		{false, WebsiteConfig{"8082", "http://localhost:8082", "", ""}, true},
+		{false, WebsiteConfig{"8082", "", "", ""}, false},
+		{false, WebsiteConfig{"8081", "http://localhost:8081", "", ""}, false}, // the admin's port
+	} {
+		l := &loader{}
+		l.checkWebsite(Config{Production: tc.production, Port: "8080", Admin: AdminConfig{Port: "8081"}, Website: tc.web})
+		if (len(l.errs) == 0) != tc.ok {
+			t.Errorf("%+v: %v", tc, l.errs)
+		}
+	}
+}

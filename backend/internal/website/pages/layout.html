@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}{{if ne .Title "lensDM"}} · lensDM{{end}}</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a class="brand" href="/">lensDM</a></header>
+<main>
+<h1>{{.Title}}</h1>
+{{with .Error}}<p class="problem" role="alert">{{.}}</p>{{end}}
+{{block "body" .}}{{end}}
+</main>
+<footer><a href="/report">Report a profile</a> <a href="/delete-account">Delete your account</a></footer>
+</body>
+</html>

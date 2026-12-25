@@ -1,6 +1,7 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 7 of the build order, and step 8 except the website. Items
+**Status:** approved. Built so far: steps 1 to 7 of the build order, and step 8 except
+paying on the website. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -272,7 +273,8 @@ Each step ends with passing tests and updated API docs.
 5. **Posts, likes and feed (done):** photo posts with sound, five reactions, follows
 6. **Interest, matches, blocks and reports (done):** also compatibility scores
 7. **Chat and push notifications (done):** text, photos, hearts, read marks, typing
-8. **Payments:** free month, plan checks and Apple (done), then the website gateway
+8. **Payments:** free month, plan checks and Apple (done), website pages to report a
+   profile and delete an account (done), then the website gateway
 9. **Production:** `local` environment, deploy command, backups, load test
 
 The iOS app can replace its mock services one at a time from step 2.

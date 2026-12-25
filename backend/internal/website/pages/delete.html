@@ -1,0 +1,9 @@
+{{define "body"}}
+<p>This erases your profile, photos, posts, matches, messages and ID check. It cannot be undone.</p>
+<h2>In the app</h2>
+<p>Open Settings and choose Delete account.</p>
+<h2>Without the app</h2>
+{{if .Data}}<p>Sign in the way you do in the app, so that we know the account is yours. You can still change your mind afterwards.</p>
+<p class="logins">{{range .Data}}<a class="button" href="/delete-account/{{.}}">Continue with {{if eq . "apple"}}Apple{{else}}Google{{end}}</a>{{end}}</p>
+{{else}}<p>Signing in on this website is not available yet. Please use the app.</p>{{end}}
+{{end}}

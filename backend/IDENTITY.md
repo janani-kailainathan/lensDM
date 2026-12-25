@@ -2,7 +2,7 @@
 
 How lensDM knows who someone is. Sign-in, sessions,
 account deletion, verification and bans are built; so are interest requests and
-reports in the app. Reports from the website are not yet. **Now** is for the lensDM app; **Later** is for a separate broker app, which the backend must be
+reports in the app. Reports from the website are too. **Now** is for the lensDM app; **Later** is for a separate broker app, which the backend must be
 able to support without a rebuild. Items marked *(proposed)* are suggestions
 that have not been confirmed.
 
@@ -92,7 +92,7 @@ the main photo would let someone reorder an unreviewed one to the front.
 
 | Case | Action |
 | --- | --- |
-| Someone's photos used by an unverified account | Report option in the app (built) and on the website (step 8). Suspend the account while checking a credible report. |
+| Someone's photos used by an unverified account | Report option in the app and on the website (both built). Suspend the account while checking a credible report. |
 | Someone else verified with their IC | The real owner asks to be verified as usual. The reviewer sees the clash, rechecks both, and removes the first verification. |
 | Confirmed | Remove the account, free the document for its owner, block the impersonator's login and device. |
 

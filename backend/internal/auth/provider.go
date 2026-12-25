@@ -26,6 +26,7 @@ const (
 type Endpoints struct {
 	AppleIssuer, AppleKeys, AppleToken, AppleRevoke string
 	GoogleIssuer, GoogleKeys                        string
+	AppleAuthorize, GoogleAuthorize                 string // sign-in pages for the website
 }
 
 // RealEndpoints are the production addresses.
@@ -36,6 +37,9 @@ var RealEndpoints = Endpoints{
 	AppleRevoke:  "https://appleid.apple.com/auth/revoke",
 	GoogleIssuer: "https://accounts.google.com",
 	GoogleKeys:   "https://www.googleapis.com/oauth2/v3/certs",
+
+	AppleAuthorize:  "https://appleid.apple.com/auth/authorize",
+	GoogleAuthorize: "https://accounts.google.com/o/oauth2/v2/auth",
 }
 
 var providerHTTP = &http.Client{Timeout: 8 * time.Second}

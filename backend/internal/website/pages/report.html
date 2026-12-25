@@ -1,0 +1,21 @@
+{{define "body"}}
+<p>You do not need an account. We never tell the person who reported them.</p>
+<form method="post" action="/report">
+<label for="handle">Username of the profile</label>
+<input id="handle" name="handle" value="{{.Data.In.Handle}}" required maxlength="100" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="handle-help">
+<p class="help" id="handle-help">It starts with @ and is under the name on the profile. If you cannot see it, ask the person who told you about the profile.</p>
+<label for="reason">What is wrong?</label>
+<select id="reason" name="reason" required>
+<option value="">Choose…</option>
+{{$chosen := .Data.In.Reason}}{{range .Data.Reasons}}<option value="{{.Value}}"{{if eq .Value $chosen}} selected{{end}}>{{.Label}}</option>{{end}}
+</select>
+<label for="details">Tell us more</label>
+<textarea id="details" name="details" required maxlength="1000" rows="5" aria-describedby="details-help">{{.Data.In.Details}}</textarea>
+<p class="help" id="details-help">If it uses your photos, a link to your real profile elsewhere helps. Do not send ID numbers.</p>
+<label for="email">Your email address</label>
+<input id="email" name="email" type="email" value="{{.Data.In.Email}}" required maxlength="200" autocomplete="email" aria-describedby="email-help">
+<p class="help" id="email-help">Only to ask you questions about this report. We erase it 30 days after we close the report.</p>
+<div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+<button>Send report</button>
+</form>
+{{end}}

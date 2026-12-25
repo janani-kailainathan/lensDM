@@ -1,0 +1,33 @@
+:root {
+	color-scheme: light dark;
+	--bg: light-dark(#FAF8F5, #121011); --card: light-dark(#FFFFFF, #1F1A18); --line: light-dark(#8A8178, #7D726B);
+	--text: light-dark(#1F1D1B, #F5F0EB); --muted: light-dark(#5C554E, #A89F96);
+	--brand: light-dark(#8E1B3A, #E05275); --on-brand: light-dark(#FFFFFF, #121011);
+	--bad: light-dark(#A61E1E, #F87171);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+	font: 1.0625rem/1.6 system-ui, -apple-system, "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif; }
+header, main, footer { width: 100%; max-width: 38rem; margin: 0 auto; padding: 1rem 1.25rem; }
+main { flex: 1; }
+.brand { color: var(--brand); font: 700 1.375rem Georgia, serif; text-decoration: none; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 1rem 0; }
+h2 { font-size: 1.125rem; margin: 2rem 0 0; }
+p { margin: .5rem 0 1rem; }
+a { color: var(--brand); }
+.lead { font-size: 1.25rem; }
+label { display: block; font-weight: 600; margin-top: 1.25rem; }
+input, select, textarea { display: block; width: 100%; margin-top: .375rem; padding: .75rem; font: inherit; color: inherit;
+	background: var(--card); border: 1px solid var(--line); border-radius: .625rem; }
+.help { color: var(--muted); font-size: .9375rem; margin: .375rem 0 0; }
+button, .button { display: inline-block; margin: 1.5rem .75rem 0 0; padding: .75rem 1.5rem; min-height: 2.75rem; font: inherit; font-weight: 600;
+	color: var(--on-brand); background: var(--brand); border: 0; border-radius: .75rem; text-decoration: none; cursor: pointer; }
+.danger { background: var(--bad); }
+.logins .button { margin-top: .5rem; }
+.check { font-weight: 400; }
+.check input { display: inline; width: 1.25rem; height: 1.25rem; margin: 0 .5rem 0 0; vertical-align: -.2rem; accent-color: var(--brand); }
+.problem { border: 1px solid var(--bad); border-radius: .625rem; padding: .75rem 1rem; }
+.trap { position: absolute; left: -100vw; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+footer { color: var(--muted); font-size: .9375rem; }
+footer a { margin-right: 1.25rem; }

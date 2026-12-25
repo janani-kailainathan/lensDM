@@ -31,6 +31,7 @@ import (
 	"lensdm/internal/secret"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
+	"lensdm/internal/website"
 )
 
 const requestTimeout = 10 * time.Second
@@ -77,6 +78,8 @@ func run() error {
 	authCfg := auth.Config{
 		AppleClientIDs:  cfg.Auth.AppleClientIDs,
 		GoogleClientIDs: cfg.Auth.GoogleClientIDs,
+		AppleWebID:      cfg.Website.AppleClientID,
+		GoogleWebID:     cfg.Website.GoogleClientID,
 		Endpoints:       auth.RealEndpoints,
 		ClientIPHeader:  cfg.ClientIPHeader,
 	}
@@ -136,6 +139,7 @@ func run() error {
 	pusher.OnEnqueue(runner.Wake)
 	runner.Every(24*time.Hour, "delete old jobs", runner.DeleteOld)
 	runner.Every(24*time.Hour, "forget old free months", plansSvc.CleanUp)
+	runner.Every(24*time.Hour, "erase old report emails", links.CleanUp)
 	runner.Every(time.Hour, "erase old ID files", verify.CleanUp) // before the next line
 	runner.Every(time.Hour, "clean up unused files", uploads.CleanUp)
 	jobsCtx, stopJobs := context.WithCancel(context.Background())
@@ -169,6 +173,18 @@ func run() error {
 		servers = append(servers, newServer(net.JoinHostPort(host, cfg.Admin.Port), recoverJSON(logger)(site)))
 	} else {
 		logger.Warn("the admin website is off: ADMIN_PORT is not set")
+	}
+
+	if cfg.Website.Port != "" {
+		site, err := website.New(
+			website.Deps{Logger: logger, Auth: authSvc, Reports: links, Plans: plansSvc, Box: box},
+			website.Config{URL: cfg.Website.URL, ClientIPHeader: cfg.ClientIPHeader})
+		if err != nil {
+			return err
+		}
+		servers = append(servers, newServer(":"+cfg.Website.Port, recoverJSON(logger)(site)))
+	} else {
+		logger.Warn("the public website is off: WEBSITE_PORT is not set")
 	}
 
 	serveErr := make(chan error, len(servers))

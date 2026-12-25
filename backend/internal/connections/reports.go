@@ -3,6 +3,7 @@ package connections
 import (
 	"context"
 	"errors"
+	"net/mail"
 	"slices"
 	"strings"
 	"time"
@@ -68,6 +69,59 @@ VALUES ($1, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6) ON CONFLICT 
 	})
 }
 
+// PublicReport comes from the website, from someone who may have no account.
+type PublicReport struct{ Handle, Reason, Details, Email string }
+
+// Problem is a mistake in a PublicReport, in words for the person.
+type Problem string
+
+func (p Problem) Error() string { return string(p) }
+
+// A limit for everyone together, so that robots cannot fill the database.
+const publicReportsPerDay = 500
+
+// ReportPublicly saves a report from the website.
+func (s *Service) ReportPublicly(ctx context.Context, in PublicReport) error {
+	in.Handle = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(in.Handle), "@"))
+	in.Details, in.Email = strings.TrimSpace(in.Details), strings.TrimSpace(in.Email)
+	address, err := mail.ParseAddress(in.Email)
+	switch {
+	case strings.ContainsRune(in.Handle+in.Details+in.Email, 0) || !utf8.ValidString(in.Handle+in.Details+in.Email):
+		return Problem("The form contains characters we cannot read.")
+	case in.Handle == "":
+		return Problem("Write the username of the profile.")
+	case !slices.Contains(reportReasons, in.Reason):
+		return Problem("Choose what is wrong.")
+	case in.Details == "" || utf8.RuneCountInString(in.Details) > 1000:
+		return Problem("Tell us more, in at most 1000 characters.")
+	case err != nil || address.Address != in.Email || len(in.Email) > 200:
+		return Problem("Check your email address.")
+	}
+	var profileID string
+	var today int
+	err = s.pool.QueryRow(ctx, `
+SELECT id::text, (SELECT count(*) FROM reports WHERE reporter_email IS NOT NULL AND created_at > NOW() - INTERVAL '1 day')
+FROM profiles WHERE handle = $1`, in.Handle).Scan(&profileID, &today)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Problem("There is no profile with this username. Check the spelling.")
+	}
+	if err != nil {
+		return err
+	}
+	if today >= publicReportsPerDay {
+		return Problem("We cannot take more reports today. Please try again tomorrow.")
+	}
+	_, err = s.pool.Exec(ctx, `INSERT INTO reports (reporter_email, profile_id, reason, details) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+		in.Email, profileID, in.Reason, in.Details)
+	return err
+}
+
+// CleanUp erases email addresses 30 days after their report was closed.
+func (s *Service) CleanUp(ctx context.Context) error {
+	_, err := s.pool.Exec(ctx, `UPDATE reports SET reporter_email = NULL WHERE reporter_email IS NOT NULL AND resolved_at < NOW() - INTERVAL '30 days'`)
+	return err
+}
+
 // OpenReport is a report on the admin website.
 type OpenReport struct {
 	ID, Reason, Details               string
@@ -77,6 +131,7 @@ type OpenReport struct {
 	Verified                          bool
 	Others                            int    // other open reports about them
 	ReporterAccountID, ReporterHandle string // empty if they left
+	ReporterEmail                     string // if they used the website; nobody checked that it is theirs
 	ReporterDismissed                 int    // how many of their reports were dismissed before
 	PostID, Caption                   string
 	PostHidden                        bool
@@ -93,6 +148,7 @@ SELECT r.id::text, r.reason, r.details, r.created_at, a.id::text, p.first_name, 
        (SELECT count(*) - 1 FROM reports o WHERE o.profile_id = p.id AND o.status = 'open'),
        COALESCE(r.reporter_account_id::text, ''),
        COALESCE((SELECT rp.handle FROM profile_members rm JOIN profiles rp ON rp.id = rm.profile_id WHERE rm.account_id = r.reporter_account_id AND rm.role = 'self'), ''),
+       COALESCE(r.reporter_email, ''),
        (SELECT count(*) FROM reports o WHERE o.reporter_account_id = r.reporter_account_id AND o.status = 'dismissed'),
        COALESCE(po.id::text, ''), COALESCE(po.caption, ''), po.hidden_at IS NOT NULL,
        ARRAY(SELECT object_key FROM post_media WHERE post_id = po.id ORDER BY position),

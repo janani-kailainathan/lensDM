@@ -41,11 +41,12 @@ var (
 
 // Config sets up a Service.
 type Config struct {
-	AppleClientIDs  []string // app bundle IDs
-	GoogleClientIDs []string
-	AppleKey        *AppleKey // nil only in dev: deletion then cannot revoke Apple access
-	Endpoints       Endpoints
-	ClientIPHeader  string // set by our proxy; empty = use the connection's address
+	AppleClientIDs          []string // app bundle IDs
+	GoogleClientIDs         []string
+	AppleWebID, GoogleWebID string    // for the website; empty = no button
+	AppleKey                *AppleKey // nil only in dev: deletion then cannot revoke Apple access
+	Endpoints               Endpoints
+	ClientIPHeader          string // set by our proxy; empty = use the connection's address
 }
 
 // Service handles sign-in, sessions and account deletion.
@@ -56,6 +57,7 @@ type Service struct {
 	hasher    *secret.Hasher
 	verifiers map[Provider]*tokenVerifier
 	apple     *appleClient
+	web       map[Provider]webLogin
 	ipHeader  string
 	wakeJobs  func()
 }
@@ -75,6 +77,13 @@ func New(pool *pgxpool.Pool, logger *slog.Logger, box *secret.Box, hasher *secre
 		if s.apple, err = newAppleClient(*cfg.AppleKey, cfg.Endpoints); err != nil {
 			return nil, err
 		}
+	}
+	s.web = map[Provider]webLogin{}
+	if id := cfg.AppleWebID; id != "" {
+		s.web[Apple] = webLogin{id, cfg.Endpoints.AppleAuthorize, newTokenVerifier(cfg.Endpoints.AppleIssuer, cfg.Endpoints.AppleKeys, []string{id})}
+	}
+	if id := cfg.GoogleWebID; id != "" {
+		s.web[Google] = webLogin{id, cfg.Endpoints.GoogleAuthorize, newTokenVerifier(cfg.Endpoints.GoogleIssuer, cfg.Endpoints.GoogleKeys, []string{id})}
 	}
 	return s, nil
 }

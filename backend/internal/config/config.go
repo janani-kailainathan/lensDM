@@ -27,6 +27,14 @@ type Config struct {
 	Auth            AuthConfig
 	R2              R2Config
 	Admin           AdminConfig
+	Website         WebsiteConfig
+}
+
+// WebsiteConfig holds the public website settings.
+type WebsiteConfig struct {
+	Port                          string // empty = off
+	URL                           string // public address, without a slash at the end
+	AppleClientID, GoogleClientID string // for signing in on the website
 }
 
 // AdminConfig holds the private admin website settings.
@@ -113,6 +121,11 @@ func Load() (Config, error) {
 		AccessAudience: l.str("CF_ACCESS_AUDIENCE", ""),
 	}
 	l.checkAdmin(cfg)
+	cfg.Website = WebsiteConfig{
+		Port: l.str("WEBSITE_PORT", ""), URL: strings.TrimRight(l.str("WEBSITE_URL", ""), "/"),
+		AppleClientID: l.str("APPLE_WEB_CLIENT_ID", ""), GoogleClientID: l.str("GOOGLE_WEB_CLIENT_ID", ""),
+	}
+	l.checkWebsite(cfg)
 
 	if cfg.R2.Endpoint == "" {
 		if account := l.str("R2_ACCOUNT_ID", ""); account != "" {
@@ -201,6 +214,20 @@ func (l *loader) checkAdmin(cfg Config) {
 	}
 	if a.AccessURL != "" && !strings.HasPrefix(a.AccessURL, "https://") {
 		l.fail(errors.New("CF_ACCESS_URL must look like https://your-team.cloudflareaccess.com"))
+	}
+}
+
+func (l *loader) checkWebsite(cfg Config) {
+	w := cfg.Website
+	if w.Port == "" {
+		return
+	}
+	if _, err := strconv.Atoi(w.Port); err != nil || w.Port == cfg.Port || w.Port == cfg.Admin.Port {
+		l.fail(errors.New("WEBSITE_PORT must be a number, and not the same as PORT or ADMIN_PORT"))
+	}
+	l.checkURL("WEBSITE_URL", w.URL)
+	if cfg.Production && (!strings.HasPrefix(w.URL, "https://") || w.AppleClientID == "" || w.GoogleClientID == "") {
+		l.fail(errors.New("in production, WEBSITE_PORT needs an https WEBSITE_URL, APPLE_WEB_CLIENT_ID and GOOGLE_WEB_CLIENT_ID"))
 	}
 }
 

@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -52,18 +51,7 @@ func (s *Service) Routes(r chi.Router) {
 	})
 }
 
-func (s *Service) clientIP(r *http.Request) string {
-	if s.ipHeader != "" {
-		if ip := strings.TrimSpace(r.Header.Get(s.ipHeader)); ip != "" {
-			return httprate.CanonicalizeIP(ip)
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	return httprate.CanonicalizeIP(host)
-}
+func (s *Service) clientIP(r *http.Request) string { return httpx.ClientIP(r, s.ipHeader) }
 
 type sessionKey struct{}
 

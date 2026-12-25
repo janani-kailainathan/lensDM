@@ -1,7 +1,7 @@
 {{define "body"}}
 {{range .Data}}
 <h2>{{.Reason}}: <a href="/accounts/{{.AccountID}}">{{.FirstName}}</a> @{{.Handle}}{{if not .Verified}} (not verified){{end}}{{if ne .AccountStatus "active"}} · {{.AccountStatus}}{{end}}</h2>
-<p>{{when .CreatedAt}}, by {{if .ReporterAccountID}}<a href="/accounts/{{.ReporterAccountID}}">{{or .ReporterHandle "someone"}}</a>{{if .ReporterDismissed}} ({{.ReporterDismissed}} earlier reports dismissed){{end}}{{else}}someone who left{{end}}.
+<p>{{when .CreatedAt}}, by {{if .ReporterAccountID}}<a href="/accounts/{{.ReporterAccountID}}">{{or .ReporterHandle "someone"}}</a>{{if .ReporterDismissed}} ({{.ReporterDismissed}} earlier reports dismissed){{end}}{{else if .ReporterEmail}}a website visitor, <a href="mailto:{{.ReporterEmail}}">{{.ReporterEmail}}</a> (address not checked){{else}}someone who left{{end}}.
 {{if .Others}}<b>{{.Others}} more open about this person.</b>{{end}}{{with .Details}}<br>“{{.}}”{{end}}</p>
 {{if .PostID}}<p>About a post{{if .PostHidden}} (hidden){{end}}{{with .Caption}}: {{.}}{{end}}</p>
 <div class="files photos">{{range .Photos}}<figure><img src="{{.}}" alt="Reported post"></figure>{{end}}</div>

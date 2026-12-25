@@ -6,7 +6,8 @@ a **1 vCPU / 1 GB** server.
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
 sessions, deletion), profiles and files, verification with its admin website,
 posts with the feed, interest requests, matches, blocks, reports, chat
-push notifications, the free month and Apple payments. Paying on the website is next.
+push notifications, the free month, Apple payments, and a website to report a profile
+or delete an account. Paying on the website is next.
 
 | Read | For |
 | --- | --- |
@@ -29,7 +30,7 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | Command | What it does |
 | --- | --- |
 | `make up` / `make down` | Start / stop Postgres and MinIO (data is kept) |
-| `make run` | Run the API on `dev`, and the admin website at http://localhost:8081 |
+| `make run` | Run the API on `dev`, the admin website at http://localhost:8081 and the public website at http://localhost:8082 |
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |
 | `make db-reset` | Erase the `dev` database |
@@ -63,6 +64,7 @@ backend/
 │   ├── profile/             # profile, photos, preferences, settings, horoscope
 │   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
 │   ├── verification/        # ID checks and the reviewer's decisions
+│   ├── website/             # the public website
 │   ├── matching/            # matching engines and orchestrator 
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
 │   └── docs/                # /docs page, only with -tags devdocs
@@ -205,6 +207,23 @@ Family Sharing off, and set both notification addresses (version 2) to
 They need a profile with a photo first. ID photos and videos are erased 30 days
 after the decision.
 
+## Public website
+
+For people without the app, on its own port, `WEBSITE_PORT`. No JavaScript is needed.
+
+- `/report`: report a profile without an account. The email address is erased 30 days
+  after the report is closed. The admin website shows that nobody checked the address.
+- `/delete-account`: sign in with Apple or Google, confirm, and the account is erased.
+  Signing in here never creates an account.
+
+Signing in needs a public https address, so it cannot be tried on `dev` with the real
+Apple and Google:
+
+- **Apple:** create a Services ID, grouped with the app's ID so that people keep the same
+  user ID, with the return address `<WEBSITE_URL>/delete-account/callback/apple`.
+- **Google:** create an OAuth client of type "Web application" with the redirect address
+  `<WEBSITE_URL>/delete-account/callback/google`.
+
 ## Admin website
 
 It has its own port, `ADMIN_PORT`, and is never served by the public API. On `dev`
@@ -251,6 +270,7 @@ without Docker, but skips those tests.
 | Matching and safety (`connections`) | Every request path, both people acting at the same moment, waiting times, limits, names and charts before and after a match, blocks, reports |
 | Chat (`chat`, `live`, `push`) | Real WebSockets, retries and both people sending at the same moment, blocking during a send, read marks, private photos and their clean-up, notifications against a fake Apple server |
 | Plans (`plans`) | A fake Apple that signs like the App Store: buying, renewing, failed payments, refunds, old and repeated news, forged and stolen purchases; Apple's real certificates |
+| Public website (`website`) | Reports without an account, spam and limits; deleting with a fake Apple and Google; stolen, old and swapped sign-ins; forms sent by other websites |
 | Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
@@ -278,6 +298,8 @@ without Docker, but skips those tests.
 | `R2_USE_PATH_STYLE` | `false` | `true` for MinIO |
 | `UPLOAD_URL_TTL` | `5m` | Also how long a reviewer's link to an ID file works |
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | empty | Push notifications. The `.p8` file in base64. Required in production |
+| `WEBSITE_PORT`, `WEBSITE_URL` | off | The public website and its address |
+| `APPLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID` | required* with `WEBSITE_PORT` | Signing in on the public website |
 | `ADMIN_PORT` | off | The admin website |
 | `ADMIN_EMAILS`, `CF_ACCESS_URL`, `CF_ACCESS_AUDIENCE` | required* with `ADMIN_PORT` | Who may enter, and the Cloudflare Access application |
 | `SHUTDOWN_TIMEOUT` | `15s` | |
