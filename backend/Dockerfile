@@ -14,8 +14,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ENV CGO_ENABLED=1
+ARG VERSION=unknown
 RUN go build -trimpath \
-      -ldflags '-s -w -linkmode external -extldflags "-static"' \
+      -ldflags "-s -w -X main.version=$VERSION -linkmode external -extldflags '-static'" \
       -o /out/api ./cmd/api
 
 FROM scratch

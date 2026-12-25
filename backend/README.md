@@ -5,9 +5,9 @@ a **1 vCPU / 1 GB** server.
 
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
 sessions, deletion), profiles and files, verification with its admin website,
-posts with the feed, interest requests, matches, blocks, reports, chat
-push notifications, the free month, Apple payments, and a website to report a profile
-or delete an account. Paying on the website is next.
+posts with the feed, interest requests, matches, blocks, reports, chat,
+push notifications, the free month, Apple payments, a website to report a profile
+or delete an account, and the tools to deploy and back up. Paying on the website is next.
 
 | Read | For |
 | --- | --- |
@@ -34,6 +34,9 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |
 | `make db-reset` | Erase the `dev` database |
+| `make local` | The production setup on this Mac, checked: [deploy/README.md](deploy/README.md) |
+| `make load` | Measure how much `local` can take |
+| `make deploy` | Put this commit on the server |
 
 Settings come from `.env.example`. To change any on your Mac, put them in `.env`,
 which git ignores.
@@ -43,6 +46,7 @@ which git ignores.
 ```text
 backend/
 ├── cmd/api/                 # start-up, router, shutdown
+├── cmd/loadtest/            # measures how much `local` can take
 ├── cmd/vakyafit/            # checks reference charts, suggests Vakya bija slopes
 ├── internal/
 │   ├── admin/               # the private admin website
@@ -68,6 +72,7 @@ backend/
 │   ├── matching/            # matching engines and orchestrator 
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
 │   └── docs/                # /docs page, only with -tags devdocs
+├── deploy/                  # local, deploy, backups: see deploy/README.md
 └── docs/openapi.yaml        # the API contract
 ```
 

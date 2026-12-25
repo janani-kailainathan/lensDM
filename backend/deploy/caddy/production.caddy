@@ -1,0 +1,15 @@
+# Only Cloudflare may connect: it shows a certificate that we check here
+# (Cloudflare calls this "Authenticated Origin Pulls"). Without it, anyone who
+# finds the server's address could invent the CF-Connecting-IP header.
+(certificate) {
+	tls /certs/origin.pem /certs/origin.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /certs/cloudflare-ca.pem
+		}
+	}
+}
+
+# Cloudflare already sends CF-Connecting-IP.
+(visitor) {
+}

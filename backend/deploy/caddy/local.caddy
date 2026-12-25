@@ -1,0 +1,8 @@
+# Caddy makes its own certificate, and plays Cloudflare's part.
+(certificate) {
+	tls internal
+}
+
+(visitor) {
+	header_up CF-Connecting-IP {remote_host}
+}

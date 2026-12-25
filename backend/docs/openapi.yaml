@@ -57,7 +57,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
-              example: { status: ok }
+              example: { status: ok, version: a4e4ee5 }
         "503":
           description: Database unreachable.
           content:
@@ -2258,6 +2258,7 @@ components:
       required: [status]
       properties:
         status: { type: string, enum: [ok, database unavailable] }
+        version: { type: string, description: The commit this server was built from }
     Error:
       type: object
       required: [error]

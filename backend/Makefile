@@ -5,7 +5,7 @@ DEV_ENV := set -a; . ./.env.example; [ ! -f .env ] || . ./.env; set +a;
 TEST_DATABASE_URL ?= postgres://lensdm:lensdm@localhost:5432/lensdm_test?sslmode=disable
 R2_TEST_ENDPOINT  ?= http://localhost:9000
 
-.PHONY: help up down run docs test db-reset
+.PHONY: help up down run docs test db-reset local local-down load deploy
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -31,3 +31,16 @@ test: up ## Run every test on the separate lensdm_test database
 
 db-reset: up ## Erase the dev database (the next run recreates it)
 	$(COMPOSE) exec -T postgres psql -U lensdm -d lensdm -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public'
+
+local: ## Run the production setup on this Mac and check it
+	./deploy/local.sh up
+	./deploy/local.sh check
+
+local-down: ## Stop it and erase its data
+	./deploy/local.sh down
+
+load: ## Measure how much the local environment can take (erases its data)
+	go run ./cmd/loadtest
+
+deploy: ## Test, back up, and put this commit on the server
+	./deploy/deploy.sh

@@ -1,0 +1,60 @@
+# What runs on the server: the program, the web server in front of it, and the
+# nightly backup. `local` uses this same file, plus compose.local.yml.
+# The .env file next to it is written by deploy.sh or local.sh.
+name: ${PROJECT:?}
+
+x-common: &common
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  api:
+    <<: *common
+    image: lensdm-api:${VERSION:?}
+    env_file: [{ path: "${ENV_DIR:?}/api.env", format: raw }]
+    read_only: true
+    cpus: 1
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "/api", "health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+      retries: 3
+    stop_grace_period: 20s
+
+  caddy:
+    <<: *common
+    image: caddy:2-alpine
+    cap_add: [NET_BIND_SERVICE, DAC_READ_SEARCH] # the second to read the key in certs
+    labels: { release: "${RELEASE:-}" } # starts it again with the new files on every deploy
+    environment:
+      API_HOST: ${API_HOST:?}
+      WEB_HOST: ${WEB_HOST:?}
+      ADMIN_HOST: ${ADMIN_HOST:?}
+    ports: ["${HTTPS_PORT:-443}:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/${CADDY_ENV:?}.caddy:/etc/caddy/env.caddy:ro
+      - ${ENV_DIR:?}/certs:/certs:ro
+      - caddy:/data
+    cpus: 1
+    mem_limit: 384m
+    depends_on: [api]
+
+  backup:
+    <<: *common
+    image: lensdm-backup:${VERSION:?}
+    env_file: [{ path: "${ENV_DIR:?}/backup.env", format: raw }]
+    mem_limit: 192m
+    init: true
+    volumes: ["backup:/work"]
+
+volumes:
+  caddy:
+  backup:

@@ -1,4 +1,9 @@
 bin/
 .env
+.env.*
+!.env.example
 *.test
 coverage.out
+# Real settings and keys
+/deploy/local/
+/deploy/production/

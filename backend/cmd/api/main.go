@@ -36,11 +36,38 @@ import (
 
 const requestTimeout = 10 * time.Second
 
+// version is the commit this was built from, set by the Dockerfile.
+var version = "dev"
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "health" { // used by Docker, whose image has no curl
+		if err := checkHealth(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); err != nil {
 		slog.Error("server exited with error", "error", err)
 		os.Exit(1)
 	}
+}
+
+func checkHealth() error {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	client := http.Client{Timeout: 4 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return nil
 }
 
 func run() error {
@@ -64,7 +91,7 @@ func run() error {
 	if err := database.Migrate(ctx, pool); err != nil {
 		return err
 	}
-	logger.Info("database ready", "max_conns", cfg.DBMaxConns)
+	logger.Info("database ready", "max_conns", cfg.DBMaxConns, "version", version)
 
 	// --- Features and background jobs ----------------------------------------
 	box, err := secret.NewBox(cfg.EncryptionKey)

@@ -8,8 +8,8 @@ redesigned, so existing code and file names may change to fit this document.
 | --- | --- | --- | --- | --- |
 | `dev` | Mac | Day-to-day development (`go run`) | Fake, safe to wipe | Works: `make run` |
 | `test` | Mac | Automated tests | Own `lensdm_test` database, reset on each run | Works: `make test` |
-| `local` | Mac | Production image and settings, run locally before a deploy | Fake, own database and bucket | Planned |
-| `production` | Cloud | Real users | Real | Planned, shortly before launch |
+| `local` | Mac | Production image and settings, run locally before a deploy | Fake, own database and buckets | Works: `make local` |
+| `production` | Cloud | Real users | Real | Deploy command works; needs the accounts in `deploy/README.md` |
 | `staging` | Cloud | Production setup without real users | Fake | **Not now**, see below |
 
 ## Rules
@@ -25,7 +25,8 @@ redesigned, so existing code and file names may change to fit this document.
 The closest copy of production that can run on the Mac:
 
 - the image built from `Dockerfile`, not `go run`, and without `-tags devdocs`
-- limited to 1 CPU and 1 GB RAM, like the real server
+- the same containers and settings files as the server (`deploy/`), sharing 1 CPU and
+  960 MB of memory
 - production settings, with Postgres and MinIO in Docker
 - the same Postgres major version as production
 
@@ -39,9 +40,9 @@ It cannot reproduce everything. These need checking on the real services:
 Before launch, `production` has no real users, so it can be used to check these,
 then wiped.
 
-## Deploying (planned)
+## Deploying
 
-One command, run from the Mac. It stops at the first failure:
+`make deploy`, run from the Mac. Setup and other commands: `deploy/README.md`. It stops at the first failure:
 
 1. Refuse if there are uncommitted changes.
 2. Run all tests in `test`.

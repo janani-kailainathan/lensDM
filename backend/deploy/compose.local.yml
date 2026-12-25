@@ -1,0 +1,48 @@
+# Stands in for Neon and Cloudflare R2 on the Mac.
+services:
+  # Both share one CPU, like on the real server.
+  caddy: { cpuset: "0" }
+  api:
+    cpuset: "0"
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: lensdm, POSTGRES_PASSWORD: lensdm, POSTGRES_DB: lensdm_local }
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lensdm -d lensdm_local -h 127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  storage:
+    image: chainguard/minio:latest
+    command: ["server", "/data", "--address", ":9100"]
+    user: "0:0"
+    environment: { MINIO_ROOT_USER: lensdmlocal, MINIO_ROOT_PASSWORD: lensdmlocalsecret }
+    ports: ["127.0.0.1:9100:9100"]
+    volumes: ["storage:/data"]
+    # One address that works both on the Mac and between the containers.
+    networks: { default: { aliases: [storage.localhost] } }
+
+  storage-init:
+    image: amazon/aws-cli:2.27.50
+    depends_on: [storage]
+    environment: { AWS_ACCESS_KEY_ID: lensdmlocal, AWS_SECRET_ACCESS_KEY: lensdmlocalsecret, AWS_DEFAULT_REGION: us-east-1 }
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        s3() { aws --endpoint-url http://storage:9100 s3api "$$@"; }
+        for i in $$(seq 1 60); do s3 list-buckets >/dev/null 2>&1 && break; sleep 0.5; done
+        for b in lensdm-media-local lensdm-chat-local lensdm-verification-local lensdm-backup-local; do
+          s3 head-bucket --bucket $$b 2>/dev/null || s3 create-bucket --bucket $$b
+        done
+        s3 put-bucket-policy --bucket lensdm-media-local --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::lensdm-media-local/*"]}]}'
+
+volumes:
+  pgdata:
+  storage:

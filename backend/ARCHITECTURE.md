@@ -1,8 +1,7 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 7 of the build order, and step 8 except
-paying on the website. Items
-marked *(proposed)* have not been confirmed. Related:
+**Status:** approved. Built so far: steps 1 to 9 of the build order, except
+paying on the website (step 8) and the production accounts (step 9). Items marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
 
@@ -275,7 +274,8 @@ Each step ends with passing tests and updated API docs.
 7. **Chat and push notifications (done):** text, photos, hearts, read marks, typing
 8. **Payments:** free month, plan checks and Apple (done), website pages to report a
    profile and delete an account (done), then the website gateway
-9. **Production:** `local` environment, deploy command, backups, load test
+9. **Production:** `local` environment, deploy command, backups, load test (done); then
+   the server and the accounts, see `deploy/README.md`
 
 The iOS app can replace its mock services one at a time from step 2.
 

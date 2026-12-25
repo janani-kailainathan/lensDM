@@ -44,7 +44,8 @@ type routerDeps struct {
 
 // healthResponse is the body of GET /healthz.
 type healthResponse struct {
-	Status string `json:"status"`
+	Status  string `json:"status"`
+	Version string `json:"version"`
 }
 
 func newRouter(d routerDeps) http.Handler {
@@ -60,7 +61,7 @@ func newRouter(d routerDeps) http.Handler {
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		resp, code := healthResponse{Status: "ok"}, http.StatusOK
+		resp, code := healthResponse{Status: "ok", Version: version}, http.StatusOK
 		if err := d.ping(pingCtx); err != nil {
 			resp.Status, code = "database unavailable", http.StatusServiceUnavailable
 		}
