@@ -64,7 +64,6 @@ final class LiveAccountTests: XCTestCase {
         app.buttons["Continue"].tap()
         let next = app.buttons["Continue"]
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 5))
-        if bride { app.buttons["Bride"].tap() }
         setBirthYear(app, "1998")
         replace(app.textFields["First name"], with: "Amaya")
         app.typeText("\n") // Next: goes to the last name
@@ -73,6 +72,12 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertFalse(next.isEnabled, "went on without a username")
         replace(app.textFields["Username"], with: username + "\n")
         XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(next.isEnabled, "went on without choosing bride or groom")
+        let choice = app.buttons[bride ? "Bride" : "Groom"]
+        for _ in 0..<3 where !choice.isHittable { app.swipeDown() }
+        XCTAssertFalse(choice.isSelected)
+        choice.tap()
+        XCTAssertTrue(next.isEnabled)
         snap(app, "about-you")
         next.tap()
     }

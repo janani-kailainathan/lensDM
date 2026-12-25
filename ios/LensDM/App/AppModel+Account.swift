@@ -26,6 +26,7 @@ extension AppModel {
                 phase = .onboarding
             case .needsProfile:
                 me = .blank
+                choseGender = false
                 horoscope = blankHoroscope(name: "", dateOfBirth: .now) // so that nobody keeps a made-up birthday
                 withAnimation(.smooth(duration: 0.3)) {
                     onboardingStep = 1

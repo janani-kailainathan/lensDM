@@ -83,6 +83,9 @@ final class AppModel {
         return phase == .app && tab == .home && !homeOverlayOpen
     }
 
+    /// Whether a new person chose Bride or Groom. Nothing is chosen for them,
+    /// since it can't change after the ID check.
+    var choseGender = false
     /// Someone who isn't verified tried something only verified people can.
     var asksToVerify = false
 

@@ -5,7 +5,7 @@ DEV_ENV := set -a; . ./.env.example; [ ! -f .env ] || . ./.env; set +a;
 TEST_DATABASE_URL ?= postgres://lensdm:lensdm@localhost:5432/lensdm_test?sslmode=disable
 R2_TEST_ENDPOINT  ?= http://localhost:9000
 
-.PHONY: help up down run docs test db-reset local local-down load deploy
+.PHONY: help up down run docs people test db-reset local local-down load deploy
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -19,6 +19,9 @@ down: ## Stop them (data is kept)
 
 run: up ## Run the API on the dev environment
 	$(DEV_ENV) go run -tags devlogin ./cmd/api
+
+people: ## Add made-up people to a running dev server; TO=<username> also sends you interests
+	go run ./cmd/people -to "$(TO)"
 
 docs: up ## Run the API with docs at http://localhost:8080/docs
 	$(DEV_ENV) go run -tags devdocs,devlogin ./cmd/api

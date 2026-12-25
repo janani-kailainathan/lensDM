@@ -794,15 +794,16 @@ private struct AboutYouStep: View {
 
     var body: some View {
         @Bindable var app = app
-        let ready = !app.me.firstName.trimmingCharacters(in: .whitespaces).isEmpty
+        let ready = iAmA.wrappedValue != nil && !app.me.firstName.trimmingCharacters(in: .whitespaces).isEmpty
             && app.me.handleIsValid && CalendarDay.age(app.horoscope.dateOfBirth) >= 18
         FormPage {
             StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.")
             GroupedSection(header: "I am a",
-                           footer: "You'll see \(app.me.gender == .male ? "brides" : "grooms") with match scores.") {
+                           footer: iAmA.wrappedValue.map { "You'll see how well \($0 == .male ? "brides" : "grooms") fit." }
+                               ?? "This can't change after your ID is checked.") {
                 Picker("I am a", selection: iAmA) {
-                    Text("Groom").tag(MyProfile.Gender.male)
-                    Text("Bride").tag(MyProfile.Gender.female)
+                    Text("Groom").tag(MyProfile.Gender?.some(.male))
+                    Text("Bride").tag(MyProfile.Gender?.some(.female))
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -828,11 +829,13 @@ private struct AboutYouStep: View {
         }
     }
 
-    /// Groom / Bride: sets gender, and who the user is looking for.
-    private var iAmA: Binding<MyProfile.Gender> {
+    /// Groom / Bride, or nothing yet: sets gender, and who the user is looking for.
+    private var iAmA: Binding<MyProfile.Gender?> {
         Binding(
-            get: { app.me.gender },
+            get: { app.isLive && !app.choseGender ? nil : app.me.gender },
             set: { g in
+                guard let g else { return }
+                app.choseGender = true
                 app.me.gender = g
                 app.me.seeking = g == .male ? .bride : .groom
             }
