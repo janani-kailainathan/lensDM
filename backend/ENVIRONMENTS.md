@@ -6,8 +6,8 @@ redesigned, so existing code and file names may change to fit this document.
 
 | Env | Runs on | Purpose | Data | Status |
 | --- | --- | --- | --- | --- |
-| `dev` | Mac | Day-to-day development (`go run`) | Fake, safe to wipe | Works today, still named "local" in the code and README |
-| `test` | Mac | Automated tests | Own `lensdm_test` database, reset on each run | Planned: tests currently share the development database |
+| `dev` | Mac | Day-to-day development (`go run`) | Fake, safe to wipe | Works: `make run` |
+| `test` | Mac | Automated tests | Own `lensdm_test` database, reset on each run | Works: `make test` |
 | `local` | Mac | Production image and settings, run locally before a deploy | Fake, own database and bucket | Planned |
 | `production` | Cloud | Real users | Real | Planned, shortly before launch |
 | `staging` | Cloud | Production setup without real users | Fake | **Not now**, see below |
@@ -18,14 +18,7 @@ redesigned, so existing code and file names may change to fit this document.
 - Environments never share a database, bucket or secrets.
 - No CI, now or later, to keep costs low. Tests and deploys run from the Mac.
 - Never commit secrets. Only `.env.example` belongs in git.
-- Tests that wipe data must refuse to run unless the database name ends in `_test`.
-
-## Renames to make
-
-- `docker-compose.local.yml` is the development stack today: rename it to
-  `docker-compose.dev.yml`, so `docker-compose.local.yml` can be the
-  production-like setup.
-- Update the README and `.env.example` to say `dev`.
+- Tests wipe their database, so they refuse to run unless the database name ends in `_test`.
 
 ## `local`
 
@@ -33,7 +26,7 @@ The closest copy of production that can run on the Mac:
 
 - the image built from `Dockerfile`, not `go run`, and without `-tags devdocs`
 - limited to 1 CPU and 1 GB RAM, like the real server
-- production settings, with Postgres + pgvector and MinIO in Docker
+- production settings, with Postgres and MinIO in Docker
 - the same Postgres major version as production
 
 It cannot reproduce everything. These need checking on the real services:

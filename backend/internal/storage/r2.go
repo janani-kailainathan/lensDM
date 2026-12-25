@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -19,8 +18,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
-
-	"lensdm/internal/httpx"
 )
 
 // Purpose namespaces uploaded objects.
@@ -186,29 +183,4 @@ func (r *R2) ObjectExists(ctx context.Context, key string) (bool, error) {
 // It stops clients from attaching arbitrary bucket paths to posts/messages.
 func ValidKey(key string, purpose Purpose) bool {
 	return keyPattern.MatchString(key) && strings.HasPrefix(key, string(purpose)+"/")
-}
-
-// UploadURLRequest is the body of POST /api/v1/upload-url.
-type UploadURLRequest struct {
-	FileType string  `json:"file_type"`
-	Purpose  Purpose `json:"purpose"`
-}
-
-// HandleUploadURL serves POST /api/v1/upload-url.
-func (r *R2) HandleUploadURL(w http.ResponseWriter, req *http.Request) {
-	var body UploadURLRequest
-	if err := httpx.DecodeJSON(w, req, &body); err != nil {
-		httpx.Error(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	out, err := r.PresignUpload(req.Context(), body.FileType, body.Purpose)
-	switch {
-	case errors.Is(err, ErrInvalidFileType), errors.Is(err, ErrInvalidPurpose):
-		httpx.Error(w, http.StatusBadRequest, err.Error())
-	case err != nil:
-		slog.ErrorContext(req.Context(), "presign upload", "error", err)
-		httpx.Error(w, http.StatusInternalServerError, "could not create upload URL")
-	default:
-		httpx.WriteJSON(w, http.StatusOK, out)
-	}
 }

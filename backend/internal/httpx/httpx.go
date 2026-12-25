@@ -26,9 +26,33 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
-// Error writes a JSON error envelope: {"error": "..."}.
-func Error(w http.ResponseWriter, status int, msg string) {
-	WriteJSON(w, status, map[string]string{"error": msg})
+// Code is a fixed error identifier. Apps translate it into the user's
+// language, so never change a code once an app uses it.
+type Code string
+
+// Codes used across the whole API. Features add their own next to their
+// handlers, such as "verification_required".
+const (
+	CodeInvalidRequest   Code = "invalid_request"
+	CodeNotFound         Code = "not_found"
+	CodeMethodNotAllowed Code = "method_not_allowed"
+	CodeInternal         Code = "internal"
+)
+
+// ErrorBody is the JSON body of every error response.
+type ErrorBody struct {
+	Error ErrorDetail `json:"error"`
+}
+
+// ErrorDetail holds the code for apps and an English message for developers.
+type ErrorDetail struct {
+	Code    Code   `json:"code"`
+	Message string `json:"message"`
+}
+
+// Error writes {"error": {"code": "...", "message": "..."}}.
+func Error(w http.ResponseWriter, status int, code Code, msg string) {
+	WriteJSON(w, status, ErrorBody{ErrorDetail{Code: code, Message: msg}})
 }
 
 // DecodeJSON strictly decodes a single JSON object from the request body.

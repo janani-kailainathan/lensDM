@@ -1,7 +1,6 @@
 package main
 
 import (
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -16,18 +15,10 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	apispec "lensdm/docs"
-	"lensdm/internal/astrology"
-	"lensdm/internal/astrology/numerology"
-	"lensdm/internal/astrology/vedic"
-	"lensdm/internal/astrology/western"
-	"lensdm/internal/chat"
-	"lensdm/internal/feed"
-	"lensdm/internal/matching"
-	"lensdm/internal/storage"
+	"lensdm/internal/httpx"
 )
 
-// These tests keep docs/openapi.yaml and docs/asyncapi.yaml in lock-step with
-// the code. When one fails, update the spec (or the code) so they agree again.
+// These tests keep docs/openapi.yaml in lock-step with the code. When one fails, update the spec (or the code) so they agree again.
 
 func loadSpec(t *testing.T, name string) map[string]any {
 	t.Helper()
@@ -68,23 +59,12 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	registry, err := matching.DefaultRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	router := newRouter(routerDeps{
-		logger:   logger,
-		feed:     feed.NewHandler(nil, nil, logger),
-		uploads:  func(http.ResponseWriter, *http.Request) {},
-		chat:     &chat.Handler{},
-		matching: matching.NewHandler(nil, nil, registry, logger),
-	})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler)})
 
 	var code []string
-	err = chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		// Only the public API surface is documented (dev docs routes are not).
-		if strings.HasPrefix(route, "/api/") || route == "/healthz" {
+		if strings.HasPrefix(route, "/v1/") || route == "/healthz" {
 			code = append(code, normalize(method, route))
 		}
 		return nil
@@ -119,64 +99,17 @@ func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
 
 func TestSpecSchemasMatchGoStructs(t *testing.T) {
 	openapi := loadSpec(t, "openapi.yaml")
-	asyncapi := loadSpec(t, "asyncapi.yaml")
-
 	cases := []struct {
-		spec   map[string]any
-		file   string
 		schema string
 		value  any
 	}{
-		{openapi, "openapi.yaml", "Health", healthResponse{}},
-		{openapi, "openapi.yaml", "ChatStorageStats", chat.WorkerStats{}},
-		{openapi, "openapi.yaml", "User", feed.User{}},
-		{openapi, "openapi.yaml", "CreateUserRequest", feed.CreateUserRequest{}},
-		{openapi, "openapi.yaml", "PreferencesRequest", feed.PreferencesRequest{}},
-		{openapi, "openapi.yaml", "UploadURLRequest", storage.UploadURLRequest{}},
-		{openapi, "openapi.yaml", "UploadURL", storage.UploadURL{}},
-		{openapi, "openapi.yaml", "CreatePostRequest", feed.CreatePostRequest{}},
-		{openapi, "openapi.yaml", "Post", feed.Post{}},
-		{openapi, "openapi.yaml", "FeedPage", feed.FeedPage{}},
-		{openapi, "openapi.yaml", "ChatMessage", chat.MessageView{}},
-		{openapi, "openapi.yaml", "HistoryResponse", chat.HistoryResponse{}},
-		{openapi, "openapi.yaml", "BirthDetailsRequest", matching.BirthDetailsRequest{}},
-		{openapi, "openapi.yaml", "BirthDetails", astrology.BirthDetails{}},
-		{openapi, "openapi.yaml", "ResolvedBirth", astrology.ResolvedBirth{}},
-		{openapi, "openapi.yaml", "BirthProfile", matching.BirthProfile{}},
-		{openapi, "openapi.yaml", "Charts", astrology.Charts{}},
-		{openapi, "openapi.yaml", "ChartVersions", astrology.Versions{}},
-		{openapi, "openapi.yaml", "VedicChart", vedic.Chart{}},
-		{openapi, "openapi.yaml", "VedicPosition", vedic.Position{}},
-		{openapi, "openapi.yaml", "Dosha", vedic.Dosha{}},
-		{openapi, "openapi.yaml", "PapaEntry", vedic.PapaEntry{}},
-		{openapi, "openapi.yaml", "WesternChart", western.Chart{}},
-		{openapi, "openapi.yaml", "WesternPlacement", western.Placement{}},
-		{openapi, "openapi.yaml", "NumerologyProfile", numerology.Profile{}},
-		{openapi, "openapi.yaml", "NumerologyNumbers", numerology.Numbers{}},
-		{openapi, "openapi.yaml", "Dealbreakers", matching.Dealbreakers{}},
-		{openapi, "openapi.yaml", "MatchPreferencesRequest", matching.PreferencesRequest{}},
-		{openapi, "openapi.yaml", "MatchPreferences", matching.Preferences{}},
-		{openapi, "openapi.yaml", "EngineInfo", matching.EngineInfo{}},
-		{openapi, "openapi.yaml", "EnginesResponse", matching.EnginesResponse{}},
-		{openapi, "openapi.yaml", "EvaluateRequest", matching.EvaluateRequest{}},
-		{openapi, "openapi.yaml", "MatchReport", matching.MatchReport{}},
-		{openapi, "openapi.yaml", "EngineResult", matching.EngineResult{}},
-		{openapi, "openapi.yaml", "VedicMatchDetails", matching.VedicDetails{}},
-		{openapi, "openapi.yaml", "VedicSummary", matching.VedicSummary{}},
-		{openapi, "openapi.yaml", "PoruthamReport", vedic.PoruthamReport{}},
-		{openapi, "openapi.yaml", "Porutham", vedic.Porutham{}},
-		{openapi, "openapi.yaml", "SynastryReport", western.SynastryReport{}},
-		{openapi, "openapi.yaml", "InterAspect", western.InterAspect{}},
-		{openapi, "openapi.yaml", "NumerologyMatchDetails", matching.NumerologyDetails{}},
-		{openapi, "openapi.yaml", "NumerologyComparison", numerology.Comparison{}},
-		{openapi, "openapi.yaml", "NumerologyPair", numerology.Pair{}},
-		{asyncapi, "asyncapi.yaml", "InboundMessage", chat.InboundMessage{}},
-		{asyncapi, "asyncapi.yaml", "OutboundFrame", chat.OutboundFrame{}},
-		{asyncapi, "asyncapi.yaml", "MessageView", chat.MessageView{}},
+		{"Health", healthResponse{}},
+		{"Error", httpx.ErrorBody{}},
+		{"ErrorDetail", httpx.ErrorDetail{}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.file+"/"+tc.schema, func(t *testing.T) {
-			props := dig(t, tc.spec, "components", "schemas", tc.schema, "properties")
+		t.Run(tc.schema, func(t *testing.T) {
+			props := dig(t, openapi, "components", "schemas", tc.schema, "properties")
 			var documented []string
 			for name := range props {
 				documented = append(documented, name)
@@ -184,22 +117,15 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 			sort.Strings(documented)
 			actual := jsonFields(reflect.TypeOf(tc.value))
 			if !slices.Equal(documented, actual) {
-				t.Errorf("%s schema %s has fields %v but Go type %T encodes %v",
-					tc.file, tc.schema, documented, tc.value, actual)
+				t.Errorf("schema %s has fields %v but Go type %T encodes %v",
+					tc.schema, documented, tc.value, actual)
 			}
 		})
 	}
 }
 
-func TestAsyncAPIChannelIsTheServedSocket(t *testing.T) {
-	address := dig(t, loadSpec(t, "asyncapi.yaml"), "channels", "chat")["address"]
-	if address != "/api/v1/chat/ws" {
-		t.Errorf("asyncapi channel address = %v, want /api/v1/chat/ws", address)
-	}
-}
-
 func TestSpecRefsResolve(t *testing.T) {
-	for _, name := range []string{"openapi.yaml", "asyncapi.yaml"} {
+	for _, name := range []string{"openapi.yaml"} {
 		doc := loadSpec(t, name)
 		walk(doc, func(ref string) {
 			if !strings.HasPrefix(ref, "#/") {

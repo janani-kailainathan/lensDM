@@ -3,9 +3,7 @@ package storage
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"os"
 	"strings"
@@ -156,44 +154,6 @@ func TestValidKey(t *testing.T) {
 		if got := ValidKey(tc.key, tc.purpose); got != tc.want {
 			t.Errorf("ValidKey(%q, %q) = %v, want %v", tc.key, tc.purpose, got, tc.want)
 		}
-	}
-}
-
-func TestHandleUploadURL(t *testing.T) {
-	r := newTestR2(t, true, "http://localhost:9000")
-
-	t.Run("ok", func(t *testing.T) {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/upload-url",
-			strings.NewReader(`{"file_type":"image/webp","purpose":"chat"}`))
-		req.Header.Set("Content-Type", "application/json")
-		r.HandleUploadURL(rec, req)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
-		}
-		var out UploadURL
-		if err := json.NewDecoder(rec.Body).Decode(&out); err != nil {
-			t.Fatal(err)
-		}
-		if !strings.HasPrefix(out.ObjectKey, "chat/") || out.UploadURL == "" {
-			t.Errorf("unexpected response %+v", out)
-		}
-	})
-
-	for name, body := range map[string]string{
-		"bad type":      `{"file_type":"video/mp4","purpose":"post"}`,
-		"bad purpose":   `{"file_type":"image/webp","purpose":"x"}`,
-		"unknown field": `{"file_type":"image/webp","purpose":"post","size":1}`,
-		"not json":      `nope`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			rec := httptest.NewRecorder()
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/upload-url", strings.NewReader(body))
-			r.HandleUploadURL(rec, req)
-			if rec.Code != http.StatusBadRequest {
-				t.Errorf("status = %d, want 400 (body %s)", rec.Code, rec.Body)
-			}
-		})
 	}
 }
 

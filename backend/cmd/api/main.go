@@ -1,5 +1,4 @@
-// Command api runs the lensDM backend: feed, presigned uploads and
-// real-time chat, all in one small process.
+// Command api runs the lensDM backend in one small process.
 package main
 
 import (
@@ -15,21 +14,12 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"lensdm/internal/chat"
 	"lensdm/internal/config"
 	"lensdm/internal/database"
-	"lensdm/internal/feed"
-	"lensdm/internal/matching"
-	"lensdm/internal/storage"
 )
 
-const (
-	retentionInterval = 24 * time.Hour
-	retentionSQL      = `DELETE FROM chat_messages WHERE created_at < NOW() - INTERVAL '30 days';`
-	requestTimeout    = 10 * time.Second
-)
+const requestTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
@@ -61,66 +51,15 @@ func run() error {
 	}
 	logger.Info("database ready", "max_conns", cfg.DBMaxConns)
 
-	r2, err := storage.New(storage.Config{
-		Endpoint:        cfg.R2.Endpoint,
-		Region:          cfg.R2.Region,
-		AccessKeyID:     cfg.R2.AccessKeyID,
-		SecretAccessKey: cfg.R2.SecretAccessKey,
-		Bucket:          cfg.R2.Bucket,
-		PublicBaseURL:   cfg.R2.PublicBaseURL,
-		UsePathStyle:    cfg.R2.UsePathStyle,
-		URLTTL:          cfg.R2.UploadURLTTL,
-	})
-	if err != nil {
-		return err
-	}
-
-	// --- Domain services ----------------------------------------------------
-	feedSvc := feed.NewService(pool, cfg.FeedCacheTTL, r2.PublicURL)
-	feedHandler := feed.NewHandler(feedSvc, r2, logger)
-
-	matchRegistry, err := matching.DefaultRegistry()
-	if err != nil {
-		return fmt.Errorf("matching engines: %w", err)
-	}
-	matchStore := matching.NewPGStore(pool, logger)
-	matchHandler := matching.NewHandler(matchStore, matching.NewOrchestrator(matchRegistry, matchStore, logger), matchRegistry, logger)
-
-	chatStore := chat.NewPGStore(pool)
-	chatWorker := chat.NewWorker(chatStore, chat.WorkerConfig{
-		BatchSize:     cfg.Chat.BatchSize,
-		FlushInterval: cfg.Chat.FlushInterval,
-		Workers:       cfg.Chat.Workers,
-		QueueSize:     cfg.Chat.QueueSize,
-	}, logger)
-	chatWorker.Start()
-	hub := chat.NewHub(chatWorker, r2.PublicURL, logger)
-	chatHandler := chat.NewHandler(hub, chatStore, chatStore, cfg.AllowedOrigins, logger)
-
-	retentionDone := make(chan struct{})
-	go func() {
-		defer close(retentionDone)
-		runRetention(ctx, pool, logger)
-	}()
-
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{
-		logger:   logger,
-		ping:     pool.Ping,
-		hub:      hub,
-		worker:   chatWorker,
-		feed:     feedHandler,
-		uploads:  r2.HandleUploadURL,
-		chat:     chatHandler,
-		matching: matchHandler,
-	})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping})
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second, // WebSocket pumps set their own deadlines
+		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
@@ -137,74 +76,19 @@ func run() error {
 	select {
 	case err := <-serveErr:
 		if err != nil {
-			stop()
-			<-retentionDone
-			return errors.Join(fmt.Errorf("http server: %w", err), shutdownChat(hub, chatWorker, cfg.ShutdownTimeout))
+			return fmt.Errorf("http server: %w", err)
 		}
 	case <-ctx.Done():
 	}
 
-	// --- Graceful shutdown ----------------------------------------------------
-	// Order matters: stop new HTTP traffic, close sockets (so no new messages
-	// arrive), then drain the persistence queue, then close the DB pool.
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
-
-	var errs []error
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		errs = append(errs, fmt.Errorf("http shutdown: %w", err))
+		return fmt.Errorf("http shutdown: %w", err)
 	}
-	if err := shutdownChat(hub, chatWorker, cfg.ShutdownTimeout); err != nil {
-		errs = append(errs, err)
-	}
-	<-retentionDone
-	logger.Info("shutdown complete", "chat_storage", chatWorker.Stats())
-	return errors.Join(errs...)
-}
-
-func shutdownChat(hub *chat.Hub, worker *chat.Worker, timeout time.Duration) error {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	var errs []error
-	if err := hub.Shutdown(ctx); err != nil {
-		errs = append(errs, err)
-	}
-	if err := worker.Close(ctx); err != nil {
-		errs = append(errs, err)
-	}
-	return errors.Join(errs...)
-}
-
-// runRetention deletes chat messages older than 30 days once at start-up and
-// then every 24 hours until ctx is cancelled.
-func runRetention(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) {
-	purge := func() {
-		qctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-		defer cancel()
-		start := time.Now()
-		tag, err := pool.Exec(qctx, retentionSQL)
-		if err != nil {
-			if ctx.Err() == nil {
-				logger.Error("chat retention purge failed", "error", err)
-			}
-			return
-		}
-		logger.Info("chat retention purge complete",
-			"deleted", tag.RowsAffected(), "took", time.Since(start).Round(time.Millisecond).String())
-	}
-
-	purge()
-	ticker := time.NewTicker(retentionInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			purge()
-		}
-	}
+	logger.Info("shutdown complete")
+	return nil
 }
 
 func newLogger(level string) *slog.Logger {

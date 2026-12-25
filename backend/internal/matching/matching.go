@@ -40,7 +40,7 @@ const (
 type Matcher interface {
 	ID() EngineID
 	// Version changes whenever Evaluate can produce a different result for
-	// the same input; it keys the match_requests cache.
+	// the same input; it keys the match_reports cache.
 	Version() string
 	Evaluate(ctx context.Context, requester, target UserProfile, opts MatchOptions) (EngineResult, error)
 }

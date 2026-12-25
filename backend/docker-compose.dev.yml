@@ -1,11 +1,11 @@
-# Local development stack for lensDM.
-#   postgres   – Postgres 16 with the pgvector extension
+# `dev` stack for lensDM: also hosts the separate `test` database and bucket.
+#   postgres   – Postgres 16 with the pgvector extension (not used yet)
 #   minio      – S3-compatible object store standing in for Cloudflare R2
-#   minio-init – one-shot job that creates the bucket and makes it publicly readable
+#   minio-init – one-shot job that creates the buckets and makes them publicly readable
 #
-# Start:  docker compose -f docker-compose.local.yml up -d
-# Reset:  docker compose -f docker-compose.local.yml down -v
-name: lensdm
+# Start:  docker compose -f docker-compose.dev.yml up -d
+# Reset:  docker compose -f docker-compose.dev.yml down -v
+name: lensdm-dev
 
 services:
   postgres:
@@ -57,17 +57,19 @@ services:
           $$S3 s3api list-buckets >/dev/null 2>&1 && break
           echo "waiting for minio..."; sleep 1
         done
-        $$S3 s3api head-bucket --bucket lensdm-media 2>/dev/null || $$S3 s3api create-bucket --bucket lensdm-media
-        $$S3 s3api put-bucket-policy --bucket lensdm-media --policy '{
-          "Version": "2012-10-17",
-          "Statement": [{
-            "Effect": "Allow",
-            "Principal": {"AWS": ["*"]},
-            "Action": ["s3:GetObject"],
-            "Resource": ["arn:aws:s3:::lensdm-media/*"]
-          }]
-        }'
-        echo "bucket lensdm-media ready (public read)"
+        for b in lensdm-media lensdm-media-test; do
+          $$S3 s3api head-bucket --bucket $$b 2>/dev/null || $$S3 s3api create-bucket --bucket $$b
+          $$S3 s3api put-bucket-policy --bucket $$b --policy '{
+            "Version": "2012-10-17",
+            "Statement": [{
+              "Effect": "Allow",
+              "Principal": {"AWS": ["*"]},
+              "Action": ["s3:GetObject"],
+              "Resource": ["arn:aws:s3:::'$$b'/*"]
+            }]
+          }'
+          echo "bucket $$b ready (public read)"
+        done
     restart: "no"
 
 volumes:

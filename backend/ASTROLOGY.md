@@ -30,17 +30,17 @@ PUT /users/{id}/birth-details
         └── numerology.Compute   → NumerologyProfile
         │
         ▼
-  birth_profiles row: raw details + 4 JSONB charts + chart_versions
+  birth_details + charts rows: raw details, 4 JSONB charts, versions
                       + indexed filter columns
 
-POST /matches/evaluate {requester_id, target_id[, engines]}
+Match request (its endpoint is rebuilt in step 6)
         │
         ▼
   Orchestrator ── requester's preferences (engines, dealbreakers, numerology system)
         ├── load both profiles (stale chart versions are recomputed from raw details)
         ├── cache key = hash(engine versions, options, both chart versions)
         ├── cached? → return stored report (cached: true)
-        └── run engines concurrently (errgroup) → MatchReport → match_requests
+        └── run engines concurrently (errgroup) → MatchReport → match_reports
 ```
 
 ## Birth time and place
@@ -233,11 +233,15 @@ Tamil convention.
 
 ## Storage and caching
 
+The tables exist. The code that fills them is rebuilt in steps 3 and 6 of the
+build order in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 | Table | Holds |
 | --- | --- |
-| `birth_profiles` | Raw birth details, the resolved birth instant, 4 JSONB charts, `chart_versions`, and indexed filters: `vakya_nakshatra`, `thiru_nakshatra`, `vakya_dosha`, `thiru_dosha`, `western_sun`, `life_path` |
-| `match_preferences` | Preferred engines, dealbreakers, numerology system |
-| `match_requests` | Every report, unique on `(requester_id, target_id, engine_versions_hash)` |
+| `birth_details` | Raw birth details, the source of truth |
+| `charts` | The resolved birth instant, 4 JSONB charts, `versions`, and filter columns for nakshatra and dosha |
+| `partner_preferences` | Preferred engines, dealbreakers, numerology system |
+| `match_reports` | Every report, unique on `(requester_profile_id, target_profile_id, engine_versions_hash)` |
 
 - **Chart versions** (current: Vakya `ss3-…`, Thirukanitham
   `lahiri-ae2.1.19-3`, Western `placidus-ae2.1.19-2`, Numerology `1`).
@@ -250,28 +254,19 @@ Tamil convention.
 
 ## API
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| PUT / GET | `/api/v1/users/{userID}/birth-details` | Save details and compute charts / read them |
-| PUT / GET | `/api/v1/users/{userID}/match-preferences` | Engines, dealbreakers, numerology system |
-| GET | `/api/v1/matches/engines` | Registered engines and versions |
-| POST | `/api/v1/matches/evaluate` | Run a match |
-
-Full schemas are in `docs/openapi.yaml`, browsable at `/docs` in dev builds.
+No endpoints yet. The old ones had no sign-in and were removed.
 
 ## Testing
 
 **How we test it:** table-driven unit tests for every engine and rule, run
 with `go test -race`. Positions are checked against published reference
 values: Meeus examples, Burgess's Surya Siddhanta tables and the traditional
-Chandravakyas. Integration tests run against Postgres. The modern ephemeris
+Chandravakyas.  The modern ephemeris
 was cross-checked once against Swiss Ephemeris, used only as an external
 reference.
 
 ```bash
 go test -race ./internal/astrology/... ./internal/matching/...   # unit tests
-TEST_DATABASE_URL='postgres://lensdm:lensdm@localhost:5432/lensdm?sslmode=disable' \
-  go test -race -count=1 ./internal/matching/...                 # + Postgres integration
 go test -run '^$' -bench . ./internal/matching/ ./internal/astrology/   # speed
 ```
 
@@ -282,7 +277,7 @@ go test -run '^$' -bench . ./internal/matching/ ./internal/astrology/   # speed
 | `vedic` | Table integrity, boundaries, every rule above with hand-worked values, `RuleConfig` validation. |
 | `astrology` | Sri Lanka and India time-zone edge cases, Local Mean Time, full chart computation, 24 goroutines computing concurrently. |
 | `numerology`, `western` | Hand-checked numbers including master numbers. Synastry orbs and symmetry. |
-| `matching` | All engines table-driven. Preferences, dealbreakers and defaults. Cache, plus failing and panicking engines. 400 concurrent requests. Evaluation under 1 ms. Postgres round trip and stale-chart recomputation. |
+| `matching` | All engines table-driven. Preferences, dealbreakers and defaults. Cache, plus failing and panicking engines. 400 concurrent requests. Evaluation under 1 ms. |
 | `cmd/api` | Docs sync: every route and JSON field matches `openapi.yaml`. |
 
 **Swiss Ephemeris cross-check (one-off, local).** Swiss Ephemeris is AGPL. It

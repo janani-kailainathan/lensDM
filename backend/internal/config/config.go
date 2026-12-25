@@ -17,11 +17,8 @@ type Config struct {
 	DatabaseURL     string
 	DBMaxConns      int32
 	LogLevel        string
-	AllowedOrigins  []string
 	ShutdownTimeout time.Duration
-	FeedCacheTTL    time.Duration
 	R2              R2Config
-	Chat            ChatConfig
 }
 
 // R2Config holds Cloudflare R2 (or any S3-compatible store) settings.
@@ -36,14 +33,6 @@ type R2Config struct {
 	UploadURLTTL    time.Duration
 }
 
-// ChatConfig tunes the asynchronous chat persistence pipeline.
-type ChatConfig struct {
-	BatchSize     int
-	FlushInterval time.Duration
-	Workers       int
-	QueueSize     int
-}
-
 // Load reads and validates configuration from the environment.
 // It reports every invalid or missing variable at once.
 func Load() (Config, error) {
@@ -54,9 +43,7 @@ func Load() (Config, error) {
 		DatabaseURL:     l.required("DATABASE_URL"),
 		DBMaxConns:      int32(l.integer("DB_MAX_CONNS", 8, 1, 100)),
 		LogLevel:        strings.ToLower(l.str("LOG_LEVEL", "info")),
-		AllowedOrigins:  l.list("ALLOWED_ORIGINS"),
 		ShutdownTimeout: l.duration("SHUTDOWN_TIMEOUT", 15*time.Second),
-		FeedCacheTTL:    l.duration("FEED_CACHE_TTL", 30*time.Second),
 		R2: R2Config{
 			Endpoint:        l.str("R2_ENDPOINT", ""),
 			Region:          l.str("R2_REGION", "auto"),
@@ -66,12 +53,6 @@ func Load() (Config, error) {
 			PublicBaseURL:   strings.TrimRight(l.required("R2_PUBLIC_BASE_URL"), "/"),
 			UsePathStyle:    l.boolean("R2_USE_PATH_STYLE", false),
 			UploadURLTTL:    l.duration("UPLOAD_URL_TTL", 5*time.Minute),
-		},
-		Chat: ChatConfig{
-			BatchSize:     l.integer("CHAT_BATCH_SIZE", 50, 1, 1000),
-			FlushInterval: l.duration("CHAT_FLUSH_INTERVAL", 2*time.Second),
-			Workers:       l.integer("CHAT_WORKERS", 2, 1, 32),
-			QueueSize:     l.integer("CHAT_QUEUE_SIZE", 8192, 1, 1_000_000),
 		},
 	}
 
@@ -161,20 +142,6 @@ func (l *loader) boolean(key string, def bool) bool {
 		return def
 	}
 	return v
-}
-
-func (l *loader) list(key string) []string {
-	raw := l.str(key, "")
-	if raw == "" {
-		return nil
-	}
-	var out []string
-	for _, part := range strings.Split(raw, ",") {
-		if p := strings.TrimSpace(part); p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
 }
 
 func (l *loader) checkURL(key, raw string) {

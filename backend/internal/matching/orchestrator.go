@@ -50,7 +50,7 @@ func NewOrchestrator(reg *Registry, store Store, logger *slog.Logger) *Orchestra
 
 // EvaluateMatchRequest evaluates target for requester with the requester's
 // preferred engines (or `engines`, when given) and dealbreakers. Results are
-// cached in match_requests keyed by the engine versions and inputs.
+// cached in match_reports keyed by the engine versions and inputs.
 func (o *Orchestrator) EvaluateMatchRequest(ctx context.Context, requesterID, targetID string, engines []EngineID) (MatchReport, error) {
 	if requesterID == targetID {
 		return MatchReport{}, fmt.Errorf("%w: requester and target must differ", ErrInvalid)

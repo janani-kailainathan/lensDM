@@ -1,6 +1,6 @@
 # Architecture
 
-**Status: draft for review.** Nothing here is built unless it says so. Items
+**Status:** approved. Built so far: step 1 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -110,7 +110,7 @@ Identity tables are in [IDENTITY.md](IDENTITY.md). The rest *(proposed)*:
 | Matching | `interests`, `matches`, `blocks` |
 | Chat | `conversations`, `messages`, `read_markers` |
 | Payments | `subscriptions`, `trials`, `payment_events` |
-| Safety | `reports`, `disputes`, `admin_actions` |
+| Safety | `reports`, `disputes`, `admin_actions`, `banned_identifiers` |
 | System | `uploads`, `jobs` |
 
 Rules the database itself enforces:
@@ -243,7 +243,7 @@ The iOS design has these, but we have not discussed them:
 
 Each step ends with passing tests and updated API docs.
 
-1. **Foundation:** environment renames, `lensdm_test`, numbered migrations, new
+1. **Foundation (done):** environment renames, `lensdm_test`, numbered migrations, new
    schema, error format
 2. **Accounts:** Apple and Google sign-in, sessions, deletion
 3. **Profiles and files:** three buckets, profile, photos, birth details

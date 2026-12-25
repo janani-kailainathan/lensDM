@@ -4,42 +4,38 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"lensdm/internal/chat"
 	"lensdm/internal/docs"
-	"lensdm/internal/feed"
 	"lensdm/internal/httpx"
-	"lensdm/internal/matching"
 )
 
 // routerDeps holds everything the HTTP router needs. Keeping route
 // registration in one function lets tests walk the real route table (see
 // docs_sync_test.go, which keeps docs/openapi.yaml honest).
 type routerDeps struct {
-	logger   *slog.Logger
-	ping     func(context.Context) error
-	hub      *chat.Hub
-	worker   *chat.Worker
-	feed     *feed.Handler
-	uploads  http.HandlerFunc
-	chat     *chat.Handler
-	matching *matching.Handler
+	logger *slog.Logger
+	ping   func(context.Context) error
 }
 
 // healthResponse is the body of GET /healthz.
 type healthResponse struct {
-	Status      string           `json:"status"`
-	ChatOnline  int              `json:"chat_online"`
-	ChatStorage chat.WorkerStats `json:"chat_storage"`
+	Status string `json:"status"`
 }
 
 func newRouter(d routerDeps) http.Handler {
 	router := chi.NewRouter()
-	router.Use(middleware.RequestID, middleware.Recoverer)
+	router.Use(middleware.RequestID, recoverJSON(d.logger))
+	router.NotFound(func(w http.ResponseWriter, _ *http.Request) {
+		httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound, "no such endpoint")
+	})
+	router.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
+		httpx.Error(w, http.StatusMethodNotAllowed, httpx.CodeMethodNotAllowed, "method not allowed for this endpoint")
+	})
 
 	router.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
@@ -48,27 +44,38 @@ func newRouter(d routerDeps) http.Handler {
 		if err := d.ping(pingCtx); err != nil {
 			resp.Status, code = "database unavailable", http.StatusServiceUnavailable
 		}
-		resp.ChatOnline = d.hub.Online()
-		resp.ChatStorage = d.worker.Stats()
 		httpx.WriteJSON(w, code, resp)
 	})
 
-	router.Route("/api/v1", func(api chi.Router) {
-		// Plain request/response endpoints get a deadline and access logs.
-		api.Group(func(g chi.Router) {
-			g.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
-			d.feed.Routes(g)
-			g.Post("/upload-url", d.uploads)
-			g.Get("/chat/history", d.chat.History)
-			d.matching.Routes(g)
-		})
-		// Long-lived WebSocket: no request timeout.
-		api.Get("/chat/ws", d.chat.ServeWS)
+	// Every feature mounts its routes here as it is built.
+	router.Route("/v1", func(v1 chi.Router) {
+		v1.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
 	})
 
-	// Local API docs (/docs, /ws-docs). Compiled in only with `-tags devdocs`;
-	// in normal builds this is a no-op and nothing is embedded.
+	// API docs (/docs). Compiled in only with `-tags devdocs`; in normal
+	// builds this is a no-op and nothing is embedded.
 	docs.RegisterRoutes(router, d.logger)
 
 	return router
+}
+
+// recoverJSON turns a panic into a logged 500 in the standard error format.
+func recoverJSON(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer func() {
+				p := recover()
+				if p == nil {
+					return
+				}
+				if p == http.ErrAbortHandler { // net/http's own way to drop a connection
+					panic(p)
+				}
+				logger.Error("handler panicked", "panic", p, "path", r.URL.Path,
+					"request_id", middleware.GetReqID(r.Context()), "stack", string(debug.Stack()))
+				httpx.Error(w, http.StatusInternalServerError, httpx.CodeInternal, "internal error")
+			}()
+			next.ServeHTTP(w, r)
+		})
+	}
 }

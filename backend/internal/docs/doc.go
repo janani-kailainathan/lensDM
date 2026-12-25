@@ -1,9 +1,7 @@
 // Package docs serves local, development-only API documentation:
 //
 //	/docs           Scalar API reference for docs/openapi.yaml
-//	/ws-docs        interactive WebSocket chat playground (docs/asyncapi.yaml)
 //	/openapi.yaml   raw OpenAPI 3.1 spec
-//	/asyncapi.yaml  raw AsyncAPI 3.0 spec (also /asyncapi.json)
 //
 // It is compiled in only with the build tag `devdocs`:
 //
