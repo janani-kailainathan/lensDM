@@ -12,6 +12,8 @@ that have not been confirmed.
 - An IC or passport proves who a person is. Phone, email, Apple and Google are
   only ways to log in.
 - One account can have several login methods over time.
+- Launch with **Sign in with Apple and Google only**. Phone codes may come later,
+  because SMS costs money.
 - A person can add an IC, a passport or both, and still counts as one person.
 - Verification is reviewed by hand at first.
 - Broker-added profiles will share the same pool and be visible in lensDM.
@@ -104,7 +106,5 @@ themselves, then create profiles for other people.
 
 ## Open questions
 
-- Which login methods to launch with. Suggested: Apple and Google, adding phone
-  codes later because SMS costs money.
 - What else unverified users can and cannot do.
 - Whether a broker can complete a match before the person verifies. Suggested: no.
