@@ -10,8 +10,9 @@ struct HoroscopeSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch system {
-            case .porondam: porondam
-            case .thirukanitham: thirukanitham
+            case .porondam: if let p = chart.porondam { porondam(p) }
+            case .vakya: if let v = chart.vakya { tamil(v, "Vakya · Tamil") }
+            case .thirukanitham: tamil(chart.tamil, "Thirukanitham · Tamil")
             case .astrology: astrology
             case .numerology: numerology
             }
@@ -22,8 +23,7 @@ struct HoroscopeSection: View {
     // MARK: Systems
 
     @ViewBuilder
-    private var porondam: some View {
-        let p = chart.porondam
+    private func porondam(_ p: PorondamChart) -> some View {
         SectionHeading(title: "Porondam · Sinhala", trailing: "20-factor chart", trailingGold: true)
         FactTiles(facts: [("Nakath", p.nakath), ("Lagnam", p.lagna.sinhala), ("Ganaya", p.ganaya)])
         ChartCard(title: "Lagna kendara", meta: birthMeta) {
@@ -35,11 +35,10 @@ struct HoroscopeSection: View {
     }
 
     @ViewBuilder
-    private var thirukanitham: some View {
-        let t = chart.tamil
-        SectionHeading(title: "Thirukanitham · Tamil", trailing: "Rasi & navamsam")
+    private func tamil(_ t: TamilChart, _ title: String) -> some View {
+        SectionHeading(title: title, trailing: "Rasi & navamsam")
         FactTiles(facts: [("Nakshatram", "\(t.nakshatram) · \(t.padam)"), ("Rasi", t.rasi.tamil), ("Dosham", t.dosham)])
-        ChartCard(title: "Rasi & navamsam", meta: t.dasa, metaMono: false) {
+        ChartCard(title: "Rasi & navamsam", meta: t.dasa ?? "Lagnam \(t.rasiChart.ascendant.tamil)", metaMono: false) {
             labelled("Rasi chart (D1)") {
                 SquareChart(chart: t.rasiChart, centre: .init(title: "Rasi", detail: t.rasi.tamil)) { sign in
                     sign == t.rasiChart.ascendant ? "Lag" : sign.tamilShort

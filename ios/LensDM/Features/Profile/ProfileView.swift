@@ -259,11 +259,11 @@ struct ProfileView: View {
                 }
             }
         } else {
-            let names = HoroscopeSystem.allCases.filter(app.horoscope.systems.contains).map(\.name)
+            let names = app.chosenSystems.map(\.name)
             GroupedSection(separatorInset: 58) {
                 Button { app.tab = .horoscope } label: {
                     infoRow(symbol: "cloud.moon.fill", tone: .gold, label: "My horoscope",
-                            sub: names.joined(separator: " · "), value: app.myChart.star, chevron: true)
+                            sub: names.joined(separator: " · "), value: app.hasChart ? app.myChart.star : "Add", chevron: true)
                 }
                 .buttonStyle(.plain)
                 Button { onVerify?() } label: {
@@ -271,7 +271,7 @@ struct ProfileView: View {
                     infoRow(symbol: status == .verified ? Icon.verified.rawValue : "person.text.rectangle.fill",
                             tone: status == .verified ? .verified : .warning,
                             label: "Verification",
-                            value: status == .verified ? "Verified" : status == .pending ? "In review" : "Not verified",
+                            value: status.label,
                             chevron: true)
                 }
                 .buttonStyle(.plain)
@@ -415,22 +415,18 @@ struct MeView: View {
     @State private var showVerify = false
     @State private var showType = false
 
-    private func verify() {
-        if app.isLive { app.showToast("The ID check is not connected yet") } else { showVerify = true }
-    }
-
     var body: some View {
         NavigationStack(path: $path) {
             ProfileView(subject: .me,
                         onSettings: { path.append(.settings) },
                         onEdit: { path.append(.edit) },
-                        onVerify: verify,
+                        onVerify: { showVerify = true },
                         onPeople: { path.append(.people($0)) },
                         isTopmost: path.isEmpty)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .edit: EditProfileView(onVerify: verify)
-                    case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: verify)
+                    case .edit: EditProfileView(onVerify: { showVerify = true })
+                    case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
                     case let .people(kind): PeopleListView(owner: nil, kind: kind)
                     }
                 }
@@ -440,7 +436,13 @@ struct MeView: View {
         }
         .sheet(isPresented: $showVerify) {
             NavigationStack {
-                IDCheckStep(inSheet: true) { showVerify = false }
+                Group {
+                    if app.isLive {
+                        LiveIDCheck(inSheet: true) { showVerify = false }
+                    } else {
+                        IDCheckStep(inSheet: true) { showVerify = false }
+                    }
+                }
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { showVerify = false } }
                     }

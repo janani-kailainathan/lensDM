@@ -27,7 +27,7 @@ extension AppModel {
                 phase = .onboarding
             case .needsProfile:
                 me = .blank
-                horoscope.dateOfBirth = .now // so that nobody keeps a made-up birthday
+                horoscope = blankHoroscope(name: "", dateOfBirth: .now) // so that nobody keeps a made-up birthday
                 withAnimation(.smooth(duration: 0.3)) {
                     onboardingStep = 1
                     phase = .onboarding
@@ -55,12 +55,93 @@ extension AppModel {
     private func apply(_ account: AccountSnapshot) {
         saved = account
         me = account.profile
-        horoscope.dateOfBirth = account.dateOfBirth
-        horoscope.nameAtBirth = account.profile.name
-        verification.status = account.verified ? .verified : .none
+        show(account.horoscope)
+        verification = account.verification
         myPostCount = account.posts
         show(account.settings)
     }
+
+    private func blankHoroscope(name: String, dateOfBirth: Date) -> Horoscope {
+        var h = Horoscope(nameAtBirth: name, dateOfBirth: dateOfBirth, timeOfBirth: dateOfBirth, placeOfBirth: "")
+        h.timeIsSet = false
+        h.systems = Self.savedSystems
+        return h
+    }
+
+    private func show(_ s: SavedHoroscope?) {
+        guard let saved else { return }
+        if let s {
+            horoscope = s.details
+            horoscope.systems = Self.savedSystems
+            myChart = s.chart
+        } else {
+            horoscope = blankHoroscope(name: saved.profile.name, dateOfBirth: saved.dateOfBirth)
+        }
+    }
+
+    // MARK: Horoscope
+
+    /// False while a real account has no birth details, so nothing to show.
+    var hasChart: Bool { !isLive || saved?.horoscope != nil }
+
+    /// The systems to choose from, and the chosen ones.
+    var offeredSystems: [HoroscopeSystem] { isLive ? HoroscopeSystem.live : HoroscopeSystem.sample }
+    var chosenSystems: [HoroscopeSystem] { offeredSystems.filter(horoscope.systems.contains) }
+
+    /// At least one always stays chosen.
+    func toggle(_ system: HoroscopeSystem) {
+        if !horoscope.systems.contains(system) {
+            horoscope.systems.insert(system)
+        } else if chosenSystems.count > 1 {
+            horoscope.systems.remove(system)
+        }
+        if isLive { UserDefaults.standard.set(horoscope.systems.map(\.rawValue), forKey: Self.systemsKey) }
+    }
+
+    /// The choice only changes what this phone shows, so it stays here.
+    private static let systemsKey = "horoscopeSystems"
+    private static var savedSystems: Set<HoroscopeSystem> {
+        let chosen = (UserDefaults.standard.stringArray(forKey: systemsKey) ?? []).compactMap(HoroscopeSystem.init)
+        return chosen.isEmpty ? Set(HoroscopeSystem.live) : Set(chosen)
+    }
+
+    /// Saves birth details; the server works out the charts.
+    func saveHoroscope() async -> Bool {
+        do {
+            let new = try await services.account.save(horoscope)
+            if let new {
+                saved?.horoscope = new
+                show(new)
+            }
+            await refreshChart()
+            return true
+        } catch {
+            showError(error)
+            return false
+        }
+    }
+
+    // MARK: ID check
+
+    func submit(_ id: IDSubmission) async throws {
+        verification = try await services.account.submit(id)
+        saved?.verification = verification
+        Haptics.success()
+        showToast("Sent. We'll check it within 24 hours.")
+    }
+
+    /// The decision may have come while the app was away.
+    func refreshVerification() async {
+        guard isLive, saved != nil, verification.status == .pending,
+              let new = try? await services.account.verification() else { return }
+        verification = new
+        saved?.verification = new
+        saved?.verified = new.status == .verified
+        if new.status == .verified { showToast("You're verified") }
+    }
+
+    /// Verified people can't change what was on their ID.
+    var isLocked: Bool { isLive && verification.status == .verified }
 
     // MARK: Profile
 
@@ -77,17 +158,13 @@ extension AppModel {
         }
     }
 
-    /// The end of sign-up with a real account.
+    /// "About you" at sign-up with a real account.
     func finishSignUp() async {
         let chosen = language
         guard await saveProfile() else { return }
         language = chosen
         await saveSettings()
-        withAnimation(.easeInOut(duration: 0.3)) {
-            tab = .home
-            phase = .app
-        }
-        showToast("Welcome, \(me.firstName)")
+        nextOnboardingStep()
     }
 
     /// Forgets changes to the profile that were not saved with Done.
@@ -184,6 +261,9 @@ extension AppModel {
         if isLive {
             me = .blank
             verification = Verification()
+            horoscope = blankHoroscope(name: "", dateOfBirth: .now)
+            myChart = MockData.myChart // for the sample people's scores
+            UserDefaults.standard.removeObject(forKey: Self.systemsKey)
             prefs = SettingsPrefs()
             language = .english
         }

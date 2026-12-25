@@ -9,7 +9,7 @@ enum PhotoPreparer {
 
     /// A smaller JPEG with nothing but the picture in it: the place, time and
     /// camera that phones save in photos are left out.
-    @concurrent nonisolated static func jpeg(from data: Data) async throws -> Data {
+    @concurrent nonisolated static func jpeg(from data: Data, maxSide: Int = maxSide, maxBytes: Int = maxBytes) async throws -> Data {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true, // turn it the right way up

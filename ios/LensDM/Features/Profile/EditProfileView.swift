@@ -16,10 +16,14 @@ struct EditProfileView: View {
 
             if app.isLive { PhotosSection() }
 
-            GroupedSection(header: "About you", uppercaseHeader: false) {
+            GroupedSection(header: "About you",
+                           footer: app.isLocked ? "Your name, birthday and gender were checked with your ID and can't change." : nil,
+                           uppercaseHeader: false) {
                 NameRows()
                 FormPickerRow(title: "I am", selection: $app.me.gender, options: MyProfile.Gender.allCases) { $0.rawValue }
+                    .disabled(app.isLocked)
                 FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
+                    .disabled(app.isLocked)
                 TextRow(title: "Height", text: $app.me.height, prompt: "5' 6\"")
                 FormPickerRow(title: "Religion", selection: $app.me.community, options: communities) { $0.isEmpty ? "Not set" : $0 }
                 FormPickerRow(title: "Mother tongue", selection: $app.me.tongue, options: [nil] + MyProfile.Tongue.allCases) { t in
@@ -73,6 +77,7 @@ struct EditProfileView: View {
         let (symbol, tone, title, sub): (String, Tone, String, String) = switch status {
         case .verified: (Icon.verified.rawValue, .verified, "Verified member", "Your ID has been checked.")
         case .pending: ("hourglass", .warning, "Verification in review", "We'll let you know within 24 hours.")
+        case .rejected: ("exclamationmark.shield.fill", .warning, "ID not accepted", app.verification.rejection ?? "Please try again.")
         case .none: ("exclamationmark.shield.fill", .warning, "Not verified yet", "Get a badge and show up first in matches.")
         }
         return HStack(spacing: 12) {
@@ -82,8 +87,8 @@ struct EditProfileView: View {
                 Text(sub).textStyle(theme.type.label).foregroundStyle(c.mut)
             }
             Spacer(minLength: 8)
-            if status == .none {
-                Button("Verify", action: onVerify)
+            if status == .none || status == .rejected {
+                Button(status == .none ? "Verify" : "Try again", action: onVerify)
                     .buttonStyle(.ld(.primary, size: .compact, fullWidth: false))
             }
         }

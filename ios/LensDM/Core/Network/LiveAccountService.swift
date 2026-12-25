@@ -84,8 +84,13 @@ final class LiveAccountService: AccountService {
         async let settings: SettingsData = api.get("me/settings")
         async let seeking: Seeking = api.get("me/partner-preferences")
         async let account: AccountData = api.get("me")
-        return try await snapshot(profile, settings: settings, seeking: seeking.seeking,
-                                  logins: account.loginMethods.map(\.type.capitalized))
+        async let horoscope = loadHoroscope()
+        async let verification = verification()
+        var out = try await snapshot(profile, settings: settings, seeking: seeking.seeking,
+                                     logins: account.loginMethods.map(\.type.capitalized))
+        out.horoscope = try await horoscope
+        out.verification = try await verification
+        return out
     }
 
     private func snapshot(_ p: ProfileData, settings s: SettingsData, seeking: String, logins: [String]) throws -> AccountSnapshot {
@@ -149,18 +154,21 @@ final class LiveAccountService: AccountService {
     private nonisolated struct Photos: Decodable, Sendable { let photos: [ProfilePhoto] }
 
     func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto] {
-        struct UploadInput: Encodable { let purpose, contentType: String; let sizeBytes: Int }
-        struct Upload: Decodable { let id: String; let url: URL }
-        struct Headers: Decodable { let headers: [String: String] }
         struct Add: Encodable { let uploadId: String }
-
-        let answer = try await api.send("POST", "uploads", json: JSONSerialization.data(withJSONObject:
-            ["purpose": "profile_photo", "content_type": "image/jpeg", "size_bytes": jpeg.count]))
-        guard let upload = try? JSONDecoder().decode(Upload.self, from: answer),
-              let headers = try? JSONDecoder().decode(Headers.self, from: answer).headers else { throw APIError.unexpected }
-        try await api.upload(jpeg, to: upload.url, headers: headers)
-        let out: Photos = try await api.send("POST", "me/photos", Add(uploadId: upload.id))
+        let id = try await upload(jpeg, for: "profile_photo", type: "image/jpeg")
+        let out: Photos = try await api.send("POST", "me/photos", Add(uploadId: id))
         return out.photos
+    }
+
+    /// Stores a file and returns the ID to use it with.
+    private func upload(_ file: Data, for purpose: String, type: String) async throws -> String {
+        struct Upload: Decodable { let id: String; let url: URL; let headers: [String: String] }
+        let answer = try await api.send("POST", "uploads", json: JSONSerialization.data(withJSONObject:
+            ["purpose": purpose, "content_type": type, "size_bytes": file.count]))
+        // A plain decoder, because the usual one would change the header names.
+        guard let upload = try? JSONDecoder().decode(Upload.self, from: answer) else { throw APIError.unexpected }
+        try await api.upload(file, to: upload.url, headers: upload.headers)
+        return upload.id
     }
 
     func removePhoto(_ id: String) async throws -> [ProfilePhoto] {
@@ -175,8 +183,83 @@ final class LiveAccountService: AccountService {
         return out.photos
     }
 
-    // Connected in a later step.
+    // MARK: Horoscope
+
+    private func loadHoroscope() async throws -> SavedHoroscope? {
+        do {
+            let data: HoroscopeData = try await api.get("me/horoscope")
+            return try data.saved()
+        } catch let error as APIError where error.code == "not_found" {
+            return nil
+        }
+    }
+
+    func save(_ horoscope: Horoscope) async throws -> SavedHoroscope? {
+        let data: HoroscopeData = try await api.send("PUT", "me/horoscope", HoroscopeInput(horoscope))
+        return try data.saved()
+    }
+
+    // MARK: ID check
+
+    private nonisolated struct VerificationData: Decodable, Sendable {
+        struct Request: Decodable { let status: String; let reason: String? }
+        let verified: Bool
+        let request: Request?
+
+        func state() -> Verification {
+            var v = Verification()
+            switch request?.status {
+            case _ where verified: v.status = .verified
+            case "pending": v.status = .pending
+            case "rejected":
+                v.status = .rejected
+                v.rejection = Self.explain(request?.reason)
+            default: break
+            }
+            return v
+        }
+
+        private static func explain(_ reason: String?) -> String {
+            switch reason {
+            case "document_unclear": "The photo of your ID was unclear or cut off."
+            case "document_mismatch": "Your ID did not match the number you typed or the name on your profile."
+            case "date_of_birth_mismatch": "The birthday on your ID is not the one on your profile."
+            case "selfie_unclear": "The video was unclear, or you did not turn your head."
+            case "wrong_code": "The code in the video was not the right one."
+            case "selfie_mismatch": "The person in the video did not look like the person on the ID."
+            case "photos_mismatch": "Your profile photos seem to show someone else."
+            case "document_in_use": "You are already verified on another account."
+            default: "We could not accept this request."
+            }
+        }
+    }
+
+    func verification() async throws -> Verification {
+        let data: VerificationData = try await api.get("me/verification")
+        return data.state()
+    }
+
+    func verificationCode() async throws -> String {
+        struct Code: Decodable { let code: String }
+        let data = try await api.send("POST", "me/verification/code")
+        guard let out = try? JSONDecoder().decode(Code.self, from: data) else { throw APIError.unexpected }
+        return out.code
+    }
+
+    func submit(_ id: IDSubmission) async throws -> Verification {
+        struct Input: Encodable { let documentType, country, documentNumber, frontUploadId, backUploadId, videoUploadId: String }
+        try id.check()
+        async let front = upload(id.front, for: "verification_photo", type: "image/jpeg")
+        async let video = upload(id.video, for: "verification_video", type: "video/mp4")
+        var back = ""
+        if let file = id.back { back = try await upload(file, for: "verification_photo", type: "image/jpeg") }
+        let data: VerificationData = try await api.send("POST", "me/verification", Input(
+            documentType: id.isPassport ? "passport" : "ic", country: id.country, documentNumber: id.number,
+            frontUploadId: front, backUploadId: back, videoUploadId: video))
+        return data.state()
+    }
+
     func currentUser() async throws -> MyProfile { try await load().profile }
-    func save(_ horoscope: Horoscope) async throws { throw APIError.unexpected }
+    /// Only the sample data has this one.
     func submit(_ verification: Verification) async throws -> Verification.Status { throw APIError.unexpected }
 }

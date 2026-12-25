@@ -1,14 +1,12 @@
 import SwiftUI
 
-/// Sign in, then five steps: language, about you, horoscope, ID check and
-/// interests. Always dark, like the welcome video wall it starts on.
+/// Sign in, then five steps: language, about you, photos, horoscope and ID
+/// check. The sample data has interests at the end and no photos. Always dark, like the welcome video wall it starts on.
 struct OnboardingFlow: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
-    /// With a real account only the first two steps exist so far. The others
-    /// are connected to the backend in later steps.
-    private var stepCount: Int { app.isLive ? 2 : 5 }
+    private let stepCount = 5
 
     var body: some View {
         let step = app.onboardingStep
@@ -23,6 +21,9 @@ struct OnboardingFlow: View {
                         switch step {
                         case 1: LanguageStep()
                         case 2: AboutYouStep()
+                        case 3 where app.isLive: PhotosStep()
+                        case 4 where app.isLive: HoroscopeStep()
+                        case 5 where app.isLive: LiveIDCheck(inSheet: false) { app.finishOnboarding() }
                         case 3: HoroscopeStep()
                         case 4: IDCheckStep(inSheet: false) { app.nextOnboardingStep() }
                         default: InterestsStep()
@@ -81,7 +82,7 @@ extension AppModel {
 }
 
 /// Large title and subtitle at the top of a step.
-private struct StepTitle: View {
+struct StepTitle: View {
     let title: String
     let subtitle: String
     @Environment(\.theme) private var theme
@@ -849,10 +850,12 @@ struct NameRows: View {
     var body: some View {
         @Bindable var app = app
         TextRow(title: "First name", text: $app.me.firstName, prompt: "Required", content: .givenName)
+            .disabled(app.isLocked)
             .focused($focus, equals: .first)
             .submitLabel(.next)
             .onSubmit { focus = .last }
         TextRow(title: "Last name", text: $app.me.lastName, prompt: "As on your ID", content: .familyName)
+            .disabled(app.isLocked)
             .focused($focus, equals: .last)
             .submitLabel(.next)
             .onSubmit { focus = .handle }
@@ -889,42 +892,76 @@ struct TextRow: View {
     }
 }
 
-// MARK: - 3 Horoscope
+// MARK: - Photos (real accounts)
+
+private struct PhotosStep: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let ready = !app.me.photos.isEmpty
+        FormPage {
+            StepTitle(title: "Add your photos", subtitle: "Start with a clear photo of your face. You need one to get verified and match.")
+            PhotosSection()
+        }
+        .stepButtons {
+            Button("Continue") { app.nextOnboardingStep() }
+                .buttonStyle(.ld(.primary, size: .large, enabled: ready))
+                .disabled(!ready)
+            if !ready {
+                Button("Add later") { app.nextOnboardingStep() }
+                    .buttonStyle(.ld(.link, size: .compact))
+            }
+        }
+    }
+}
+
+// MARK: - Horoscope
 
 private struct HoroscopeStep: View {
+    @State private var saving = false
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
     var body: some View {
         @Bindable var app = app
+        let ready = !app.isLive || app.horoscope.isComplete
         FormPage {
             StepTitle(title: "Your horoscope", subtitle: "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart.")
             GroupedSection(header: "Match using") {
-                ForEach(HoroscopeSystem.allCases) { system in
-                    let on = app.horoscope.systems.contains(system)
-                    CheckRow(title: system.name, subtitle: system.detail, isOn: on) {
-                        if on {
-                            if app.horoscope.systems.count > 1 { app.horoscope.systems.remove(system) }
-                        } else {
-                            app.horoscope.systems.insert(system)
-                        }
+                ForEach(app.offeredSystems) { system in
+                    CheckRow(title: system.name, subtitle: system.detail, isOn: app.horoscope.systems.contains(system)) {
+                        app.toggle(system)
                     }
                 }
             }
             GroupedSection(header: "Birth details", footer: "We work out your star, rasi and life path from these.") {
-                FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
-                TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
+                if app.isLive {
+                    BirthRows()
+                } else {
+                    FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
+                    TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
+                }
             }
-            GroupedSection(separatorInset: 58) {
-                ChartUploadRow(fileName: $app.horoscope.uploadedChart)
+            if !app.isLive { // the server has no place for written charts
+                GroupedSection(separatorInset: 58) {
+                    ChartUploadRow(fileName: $app.horoscope.uploadedChart)
+                }
             }
         }
         .stepButtons {
-            Button("Continue") {
-                Task { await app.refreshChart() }
-                app.nextOnboardingStep()
+            Button(saving ? "Working out your charts…" : "Continue") {
+                guard app.isLive else {
+                    Task { await app.refreshChart() }
+                    return app.nextOnboardingStep()
+                }
+                saving = true
+                Task {
+                    if await app.saveHoroscope() { app.nextOnboardingStep() }
+                    saving = false
+                }
             }
-            .buttonStyle(.ld(.primary, size: .large))
+            .buttonStyle(.ld(.primary, size: .large, enabled: ready && !saving))
+            .disabled(!ready || saving)
             Button("Add later") { app.nextOnboardingStep() }
                 .buttonStyle(.ld(.link, size: .compact))
         }
@@ -958,7 +995,7 @@ struct ChartUploadRow: View {
     }
 }
 
-// MARK: - 4 ID check
+// MARK: - ID check (sample data; see LiveIDCheck)
 
 /// Shared by onboarding and Me › Verification.
 struct IDCheckStep: View {

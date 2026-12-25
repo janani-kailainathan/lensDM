@@ -1,0 +1,224 @@
+import PhotosUI
+import SwiftUI
+
+/// The ID check of a real account: a document, its number, and a selfie video
+/// with a spoken code. Someone at lensDM compares them (backend/IDENTITY.md).
+/// Nothing chosen here is kept on the phone.
+struct LiveIDCheck: View {
+    let inSheet: Bool
+    let done: () -> Void
+
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @State private var passport = false
+    @State private var country = "LK"
+    @State private var number = ""
+    @State private var front: Data?
+    @State private var back: Data?
+    @State private var video: Data?
+    @State private var capture: Capture?
+    @State private var busy = false
+    @State private var sending = false
+    #if DEBUG
+    @State private var libraryFor: Capture?
+    @State private var picked: PhotosPickerItem?
+    #endif
+
+    private var ready: Bool {
+        !number.trimmingCharacters(in: .whitespaces).isEmpty && front != nil && (passport || back != nil) && video != nil
+            && !app.me.photos.isEmpty
+    }
+
+    var body: some View {
+        Group {
+            switch app.verification.status {
+            case .verified: result(Icon.verified.rawValue, "You're verified", "People see the badge on your profile.")
+            case .pending: result("hourglass", "We're checking your ID", "This usually takes up to 24 hours. You can use the app in the meantime.")
+            case .none, .rejected: form
+            }
+        }
+        .fullScreenCover(item: $capture) { capture in
+            CameraCapture(capture: capture) { file in
+                self.capture = nil
+                if let file { keep(file, as: capture) }
+            }
+            .ignoresSafeArea()
+        }
+        #if DEBUG
+        .photosPicker(isPresented: Binding(get: { libraryFor != nil && picked == nil }, set: { _ in }), selection: $picked,
+                      matching: libraryFor?.isVideo == true ? .videos : .images)
+        .onChange(of: picked) { _, item in
+            guard let item, let capture = libraryFor else { return }
+            libraryFor = nil
+            picked = nil
+            Task {
+                if capture.isVideo {
+                    if let movie = try? await item.loadTransferable(type: LibraryMovie.self) { keep(.video(movie.url), as: capture) }
+                } else if let data = try? await item.loadTransferable(type: Data.self) {
+                    keep(.photo(data), as: capture)
+                }
+            }
+        }
+        #endif
+    }
+
+    private func result(_ symbol: String, _ title: String, _ text: String) -> some View {
+        ContentUnavailableView(title, systemImage: symbol, description: Text(text))
+            .background(theme.colors.bg.ignoresSafeArea())
+            .stepButtons {
+                Button(inSheet ? "Close" : "Continue", action: done).buttonStyle(.ld(.primary, size: .large))
+            }
+    }
+
+    // MARK: Form
+
+    private var form: some View {
+        FormPage {
+            StepTitle(title: "Get verified", subtitle: "Only verified people can send interests and match. It keeps fake profiles out.")
+            if let reason = app.verification.rejection {
+                GroupedSection(header: "Last time") {
+                    Label(reason, systemImage: "exclamationmark.triangle.fill")
+                        .textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
+                }
+            }
+            if app.me.photos.isEmpty { PhotosSection(note: "Add a photo of yourself first. We compare it with your video.") }
+            GroupedSection(header: "Your ID", footer: "Your name and birthday in LensDM must be the ones on your ID.") {
+                Picker("ID type", selection: $passport) {
+                    Text("NIC").tag(false)
+                    Text("Passport").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                if passport {
+                    Picker("Country", selection: $country) {
+                        ForEach(Self.countries, id: \.code) { Text($0.name).tag($0.code) }
+                    }
+                    .textStyle(theme.type.body)
+                }
+                TextRow(title: passport ? "Passport number" : "NIC number", text: $number, prompt: "Required")
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+            }
+            GroupedSection(header: "Photos", separatorInset: 58) {
+                row(passport ? "Passport photo page" : "Front of NIC", symbol: Icon.idCard.rawValue, isOn: front != nil) { start(.front) }
+                if !passport { row("Back of NIC", symbol: Icon.flip.rawValue, isOn: back != nil) { start(.back) } }
+            }
+            GroupedSection(header: "Selfie video",
+                           footer: "You'll see a 4-digit code. Say it out loud, then slowly turn your head left and right.\n\nOnly our reviewers see your ID and video. We delete them 30 days after the decision.",
+                           separatorInset: 58) {
+                row("Selfie video", symbol: "face.smiling.inverse", isOn: video != nil, action: startVideo)
+            }
+        }
+        .disabled(busy || sending)
+        .onChange(of: passport) { // the photos were of the other document
+            number = ""
+            front = nil
+            back = nil
+        }
+        .stepButtons {
+            Button(sending ? "Sending…" : busy ? "Please wait…" : "Send for review", action: send)
+                .buttonStyle(.ld(.primary, size: .large, enabled: ready && !busy && !sending))
+                .disabled(!ready || busy || sending)
+            Button(inSheet ? "Not now" : "Do this later", action: done)
+                .buttonStyle(.ld(.link, size: .compact))
+                .disabled(sending)
+        }
+        .tint(theme.colors.pri)
+    }
+
+    private func row(_ label: String, symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        let c = theme.colors
+        return Button(action: action) {
+            HStack(spacing: 12) {
+                SettingsIcon(systemName: symbol, tone: isOn ? .verified : .brand)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(label).textStyle(theme.type.body).foregroundStyle(c.fg)
+                    Text(isOn ? "Added · tap to retake" : "Tap to open the camera")
+                        .textStyle(theme.type.footnote).foregroundStyle(isOn ? c.ok : c.mut)
+                }
+                Spacer()
+                Image(systemName: isOn ? "checkmark.circle.fill" : "camera.fill")
+                    .font(.system(size: isOn ? 22 : 19))
+                    .foregroundStyle(isOn ? c.ok : c.pri)
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private static let countries: [(code: String, name: String)] = Locale.Region.isoRegions
+        .filter { $0.subRegions.isEmpty && $0.identifier.count == 2 }
+        .map { ($0.identifier, Locale.current.localizedString(forRegionCode: $0.identifier) ?? $0.identifier) }
+        .sorted { $0.1.localizedCompare($1.1) == .orderedAscending }
+
+    // MARK: Camera
+
+    private func start(_ what: Capture) {
+        guard what.hasCamera else {
+            #if DEBUG
+            libraryFor = what
+            #else
+            app.showToast(what.isVideo ? "This device can't record video." : "This device has no camera.")
+            #endif
+            return
+        }
+        Task {
+            if await Capture.allowed(video: what.isVideo) {
+                capture = what
+            } else {
+                app.showToast("Allow the camera and microphone in Settings › Apps › LensDM.")
+            }
+        }
+    }
+
+    /// Every recording has a new code, so an old video is of no use.
+    private func startVideo() {
+        busy = true
+        Task {
+            do {
+                let code = try await app.services.account.verificationCode()
+                video = nil
+                start(.video(code: code))
+            } catch {
+                app.showError(error)
+            }
+            busy = false
+        }
+    }
+
+    private func keep(_ file: Captured, as what: Capture) {
+        busy = true
+        Task {
+            do {
+                switch file {
+                case let .photo(data):
+                    let jpeg = try await PhotoPreparer.jpeg(from: data, maxSide: 2400, maxBytes: 5 << 20) // small print must stay readable
+                    if what == .front { front = jpeg } else { back = jpeg }
+                case let .video(url):
+                    defer { try? FileManager.default.removeItem(at: url) }
+                    video = try await VideoPreparer.mp4(from: url)
+                }
+            } catch {
+                app.showError(error)
+            }
+            busy = false
+        }
+    }
+
+    private func send() {
+        guard let front, let video else { return }
+        sending = true
+        Task {
+            do {
+                try await app.submit(IDSubmission(isPassport: passport, country: passport ? country : "LK", number: number,
+                                                  front: front, back: passport ? nil : back, video: video))
+                if !inSheet { done() }
+            } catch {
+                if (error as? APIError)?.code == "verification_code_expired" { self.video = nil }
+                app.showError(error)
+            }
+            sending = false
+        }
+    }
+}

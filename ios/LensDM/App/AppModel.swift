@@ -107,7 +107,7 @@ final class AppModel {
     /// Recomputes the user's chart and every match score after the birth
     /// details change.
     func refreshChart() async {
-        if let chart = try? await services.match.chart(for: horoscope) { myChart = chart }
+        if !isLive, let chart = try? await services.match.chart(for: horoscope) { myChart = chart }
         await feed.load(myChart: myChart, seeking: me.seeking)
     }
 
@@ -242,7 +242,8 @@ final class AppModel {
             phase = .app
             tab = .home
         }
-        let names = HoroscopeSystem.allCases.filter(horoscope.systems.contains).map(\.name)
+        guard !isLive else { return showToast("Welcome, \(me.firstName)") }
+        let names = chosenSystems.map(\.name)
         showToast("Matches show \(names.formatted(.list(type: .and)))")
     }
 

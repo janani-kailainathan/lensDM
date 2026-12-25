@@ -6,10 +6,12 @@ import SwiftUI
 struct MyHoroscopeForm: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @State private var saving = false
 
     var body: some View {
         @Bindable var app = app
         let c = theme.colors
+        let ready = !app.isLive || app.horoscope.isComplete
         VStack(alignment: .leading, spacing: 28) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
@@ -19,44 +21,50 @@ struct MyHoroscopeForm: View {
                     autoBadge
                 }
                 .padding(.horizontal, 16)
+                if app.isLive {
+                    GroupedSection(footer: "Your date of birth is in Edit Profile. Even a few minutes can change a chart, so use the time on your birth certificate.") {
+                        FormRow(title: "Date of birth", value: app.horoscope.dateOfBirth.formatted(date: .abbreviated, time: .omitted))
+                        BirthRows()
+                    }
+                } else {
                 GroupedSection {
                     FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                     FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
                     TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
                     TextRow(title: "Name at birth", text: $app.horoscope.nameAtBirth)
                 }
-            }
-            GroupedSection(header: "Preferred horoscope", uppercaseHeader: false) {
-                ForEach(HoroscopeSystem.allCases) { system in
-                    let on = app.horoscope.systems.contains(system)
-                    CheckRow(title: system.name, subtitle: system.detail, largeSubtitle: true, isOn: on) {
-                        if on {
-                            if app.horoscope.systems.count > 1 { app.horoscope.systems.remove(system) }
-                        } else {
-                            app.horoscope.systems.insert(system)
-                        }
-                    }
                 }
             }
-            ForEach(HoroscopeSystem.allCases.filter(app.horoscope.systems.contains)) { system in
-                HoroscopeSection(system: system, chart: app.myChart, horoscope: app.horoscope)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+            GroupedSection(header: "Preferred horoscope", uppercaseHeader: false) {
+                ForEach(app.offeredSystems) { system in
+                    CheckRow(title: system.name, subtitle: system.detail, largeSubtitle: true,
+                             isOn: app.horoscope.systems.contains(system)) { app.toggle(system) }
+                }
             }
-            ChartUploadButton(fileName: $app.horoscope.uploadedChart)
+            if app.hasChart {
+                // The saved details, not what is being typed above.
+                ForEach(app.chosenSystems) { system in
+                    HoroscopeSection(system: system, chart: app.myChart, horoscope: app.saved?.horoscope?.details ?? app.horoscope)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            if !app.isLive { ChartUploadButton(fileName: $app.horoscope.uploadedChart) }
             GroupedSection(header: "Who can see my chart", uppercaseHeader: false) {
                 ForEach(Horoscope.Visibility.allCases, id: \.self) { v in
                     CheckRow(title: v.rawValue, isOn: app.horoscope.visibility == v) { app.horoscope.visibility = v }
                 }
             }
-            Button("Save horoscope") {
-                guard !app.isLive else { return app.showToast("Saving your horoscope is not connected yet") }
+            Button(saving ? "Working out your charts…" : "Save horoscope") {
+                saving = true
                 Task {
-                    try? await app.services.account.save(app.horoscope)
-                    await app.refreshChart()
-                    app.showToast("Horoscope saved. Match scores updated.")
+                    if await app.saveHoroscope() {
+                        app.showToast(app.isLive ? "Horoscope saved" : "Horoscope saved. Match scores updated.")
+                    }
+                    saving = false
                 }
             }
-            .buttonStyle(.ld(.primary))
+            .buttonStyle(.ld(.primary, enabled: ready && !saving))
+            .disabled(!ready || saving)
         }
         .animation(.smooth(duration: 0.24), value: app.horoscope.systems)
         .onChange(of: app.horoscope.dateOfBirth) { Task { await app.refreshChart() } }

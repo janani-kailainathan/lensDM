@@ -5,6 +5,9 @@ import SwiftUI
 struct PhotosSection: View {
     static let limit = 6
 
+    /// Shown under the photos instead of the usual text.
+    var note: String?
+
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @State private var picked: PhotosPickerItem?
@@ -37,7 +40,8 @@ struct PhotosSection: View {
     }
 
     private var footer: String {
-        app.verification.status == .verified
+        if let note { return note }
+        return app.verification.status == .verified
             ? "Up to 6. New photos are checked before others see them."
             : "Up to 6. The first one is your main photo."
     }

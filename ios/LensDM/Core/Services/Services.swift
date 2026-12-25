@@ -75,8 +75,21 @@ protocol AccountService {
     func removePhoto(_ id: String) async throws -> [ProfilePhoto]
     func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto]
 
-    func save(_ horoscope: Horoscope) async throws
+    /// Returns the charts, except with sample data.
+    func save(_ horoscope: Horoscope) async throws -> SavedHoroscope?
+
+    /// The prototype's ID check.
     func submit(_ verification: Verification) async throws -> Verification.Status
+    /// A code to say in the selfie video.
+    func verificationCode() async throws -> String
+    func submit(_ id: IDSubmission) async throws -> Verification
+    func verification() async throws -> Verification
+}
+
+extension AccountService { // for the sample data, which never asks
+    func verificationCode() async throws -> String { "0000" }
+    func submit(_ id: IDSubmission) async throws -> Verification { Verification() }
+    func verification() async throws -> Verification { Verification() }
 }
 
 /// The set of services the app runs on.

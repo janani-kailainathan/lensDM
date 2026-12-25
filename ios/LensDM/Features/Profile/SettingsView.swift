@@ -40,7 +40,7 @@ struct SettingsView: View {
                 Button(action: onVerify) {
                     FormRow(icon: status == .verified ? Icon.verified.rawValue : "checkmark.shield.fill",
                             tone: .verified, title: "Verification",
-                            value: status == .verified ? "Verified" : status == .pending ? "In review" : "Not verified",
+                            value: status.label,
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
@@ -67,7 +67,7 @@ struct SettingsView: View {
                 }
                 Button { app.tab = .horoscope } label: {
                     FormRow(icon: "cloud.moon.fill", tone: .gold, title: "Horoscope",
-                            value: HoroscopeSystem.allCases.filter(app.horoscope.systems.contains).map(\.name).joined(separator: ", "),
+                            value: app.chosenSystems.map(\.name).joined(separator: ", "),
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)

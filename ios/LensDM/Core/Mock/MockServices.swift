@@ -39,7 +39,7 @@ struct MockMatchService: MatchService {
         let points = entry.porondam
         // Prototype scoring: 70% porondam, 30% numerology. The real score
         // will come from the backend's matching engines.
-        let numScore = [8, 7, 9, 6, 7, 5, 8, 6, 7][abs(myChart.lifePath - facts.lifePath)]
+        let numScore = [8, 7, 9, 6, 7, 5, 8, 6, 7][abs(Numerology.single(myChart.lifePath) - facts.lifePath)]
         let porondamTotal = points.reduce(0, +)
         let percent = Int((Double(porondamTotal) / 20 * 70 + Double(numScore) / 10 * 30).rounded())
         let mine = myChart.lifePath, theirs = facts.lifePath
@@ -137,6 +137,6 @@ struct MockAccountService: AccountService {
     func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto] { [] }
     func removePhoto(_ id: String) async throws -> [ProfilePhoto] { [] }
     func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto] { [] }
-    func save(_ horoscope: Horoscope) async throws {}
+    func save(_ horoscope: Horoscope) async throws -> SavedHoroscope? { nil }
     func submit(_ verification: Verification) async throws -> Verification.Status { .pending }
 }

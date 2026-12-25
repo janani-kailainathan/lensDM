@@ -3,9 +3,13 @@
 Native SwiftUI app built from the Claude Design prototype ("Tala App",
 10 Dec 2026 redesign): SF Pro, Liquid Glass, SF Symbols.
 
-The account is on the backend (`../backend`): sign-in, profile, photos and
-settings. Everything else still shows sample data: the feed, matches, inbox,
-horoscope, ID check and LDM.
+The account is on the backend (`../backend`): sign-in, profile, photos,
+settings, the birth chart and the ID check. Everything else still shows sample
+data: the feed, matches, inbox, daily readings and LDM.
+
+The server has no Sinhala porondam yet (planned for after launch), so a real
+account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
+searched with Apple Maps, which gives their position and time zone.
 
 ## Running it
 
@@ -23,6 +27,7 @@ Launch arguments for debug builds:
 | `-ldScreen <name>` | The same, opening one screen (see below) |
 | `-ldAPI http://192.168.1.10:8080` | Another server, such as this Mac from a real phone |
 | `-ldSignedOut YES` | Forget the last session |
+| `-ldLibrary YES` | Choose ID photos and the selfie video from the photo library, not the camera |
 
 ## Design rule: default iOS, in our red
 
@@ -152,7 +157,7 @@ Looking for moving match scores, and phone sign-in through onboarding to the
 feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
-settings and deletion. It is skipped unless `make run` is running in `backend/`.
+settings and deletion, birth details and the ID check. It is skipped unless `make run` is running in `backend/`.
 
 ## Not built yet
 
@@ -169,8 +174,7 @@ Placeholders show a toast saying so.
 - Settings rows marked "not built yet" (phone number, security, linked
   sign-ins, match preferences, blocked accounts, hidden words, drafts, saved
   posts, help pages, download my data)
-- Real sign-in (Apple, Google, Facebook, Instagram), ID upload, horoscope
-  file picker
+- Real sign-in (Apple, Google), uploading a written horoscope
 - Astrologer chat, new chat, attachments, voice, sound search/trim, effects,
   gallery upload
 - Localisation into Tamil and Sinhala (the language choice is stored only)

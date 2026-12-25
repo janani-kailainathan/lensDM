@@ -23,7 +23,11 @@ struct MyChart: Hashable, Sendable {
     /// Moon sign.
     var rasi: String
     var lifePath: Int
-    var porondam: PorondamChart
+    /// Sinhala. Comes after launch: only in the sample data.
+    var porondam: PorondamChart?
+    /// Tamil, by the traditional Vakya tables. Not in the sample data.
+    var vakya: TamilChart? = nil
+    /// Tamil, thirukanitham.
     var tamil: TamilChart
     var western: WesternChart
     var numerology: NumerologyChart
@@ -85,7 +89,7 @@ struct PorondamChart: Hashable, Sendable {
     func hash(into h: inout Hasher) { h.combine(nakath); h.combine(chart) }
 }
 
-/// Tamil horoscope (thirukanitham), sidereal: rasi (D1) and navamsam (D9).
+/// Tamil horoscope (thirukanitham or vakya), sidereal: rasi (D1) and navamsam (D9).
 struct TamilChart: Hashable, Sendable {
     var nakshatram: String
     var padam: Int
@@ -94,7 +98,7 @@ struct TamilChart: Hashable, Sendable {
     var rasiChart: SignChart
     var navamsam: SignChart
     /// Current dasa and the time left in it, such as "Chandra dasa · 4y 2m 18d".
-    var dasa: String
+    var dasa: String?
 }
 
 /// Western natal chart, tropical, whole-sign houses.
@@ -126,7 +130,12 @@ struct NumerologyChart: Hashable, Sendable {
 /// A system someone reads their horoscope with. Me › Horoscope shows a
 /// section for each one they pick.
 enum HoroscopeSystem: String, CaseIterable, Identifiable, Sendable {
-    case porondam, thirukanitham, astrology, numerology
+    case porondam, vakya, thirukanitham, astrology, numerology
+
+    static let sample: [Self] = [.porondam, .thirukanitham, .astrology, .numerology]
+    /// What the server works out.
+    static let live: [Self] = [.vakya, .thirukanitham, .astrology, .numerology]
+
     var id: String { rawValue }
 
     var name: String { rawValue.capitalized }
@@ -134,6 +143,7 @@ enum HoroscopeSystem: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .porondam: "Sinhala"
+        case .vakya: "Tamil, traditional tables"
         case .thirukanitham: "Tamil"
         case .astrology: "English"
         case .numerology: "Life path"
@@ -210,7 +220,10 @@ enum Numerology {
         6: "Nurturer", 7: "Seeker", 8: "Achiever", 9: "Humanitarian",
     ]
 
-    static func trait(_ n: Int) -> String { traits[n] ?? "Seeker" }
+    static func trait(_ n: Int) -> String { traits[digitRoot(n)] ?? "Seeker" }
+
+    /// 11, 22 and 33 are kept as they are in charts; here they count as 2, 4 and 6.
+    static func single(_ n: Int) -> Int { digitRoot(n) }
 
     /// Destiny (expression) number: every letter of the name at birth.
     static func destiny(_ name: String) -> Int { digitRoot(letters(name).reduce(0, +)) }
@@ -222,7 +235,7 @@ enum Numerology {
 
     /// Numbers that traditionally go well together: 1·5·7, 2·4·8 and 3·6·9.
     static func bestMatches(_ n: Int) -> [Int] {
-        [[1, 5, 7], [2, 4, 8], [3, 6, 9]].first { $0.contains(n) } ?? [n]
+        [[1, 5, 7], [2, 4, 8], [3, 6, 9]].first { $0.contains(digitRoot(n)) } ?? [n]
     }
 
     /// Pythagorean letter values: A=1 … I=9, J=1 …

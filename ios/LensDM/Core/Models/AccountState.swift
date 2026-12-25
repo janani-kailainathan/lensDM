@@ -17,6 +17,9 @@ struct AccountSnapshot {
     var settings: AccountSettings
     /// Such as "Apple" and "Google".
     var logins: [String]
+    /// Nil until birth details are saved.
+    var horoscope: SavedHoroscope?
+    var verification = Verification()
 }
 
 /// The settings that the server keeps.
@@ -64,6 +67,21 @@ enum CalendarDay {
     }
 
     static func age(_ born: Date) -> Int { calendar.dateComponents([.year], from: born, to: .now).year ?? 0 }
+}
+
+/// A time on the clock, wherever that clock was.
+enum ClockTime {
+    static func text(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+
+    /// Reads 06:42 and 06:42:00.
+    static func date(from text: String, on day: Date) -> Date? {
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2 else { return nil }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: day)
+    }
 }
 
 enum Height {
