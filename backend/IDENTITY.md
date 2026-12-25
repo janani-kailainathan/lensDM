@@ -39,10 +39,14 @@ profile_members  account_id, profile_id, role   only "self" for now
 
 ### What users can do
 
+Everything below also needs an active plan or free trial. See
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
 | | Unverified | Verified |
 | --- | --- | --- |
 | Browse, set up a profile | Yes | Yes |
 | Like photos | Yes, with a daily limit *(proposed)* | Yes |
+| Post photos | Yes | Yes |
 | Send interest requests, match | No | Yes |
 | Other features | Not decided | Not decided |
 
