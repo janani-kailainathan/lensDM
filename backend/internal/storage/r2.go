@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -114,9 +115,38 @@ func (r *R2) presignPut(ctx context.Context, b Bucket, key, contentType string, 
 	return req.URL, map[string]string{"Content-Type": contentType, "If-None-Match": "*"}, nil
 }
 
+func (r *R2) presignGet(ctx context.Context, b Bucket, key string) (string, error) {
+	req, err := r.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(r.buckets[b]), Key: aws.String(key),
+	}, s3.WithPresignExpires(r.ttl))
+	if err != nil {
+		return "", fmt.Errorf("presign download: %w", err)
+	}
+	return req.URL, nil
+}
+
 // PublicURL returns the CDN link of a file in the media bucket.
 func (r *R2) PublicURL(key string) string {
 	return r.publicBaseURL + "/" + key
+}
+
+// Origins returns the scheme and host of every address our files are served
+// from, for a page's security policy.
+func (r *R2) Origins() ([]string, error) {
+	links := []string{r.publicBaseURL}
+	private, err := r.presignGet(context.Background(), Verification, "x")
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, link := range append(links, private) {
+		u, err := url.Parse(link)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, u.Scheme+"://"+u.Host)
+	}
+	return out, nil
 }
 
 var errNoObject = errors.New("file does not exist")

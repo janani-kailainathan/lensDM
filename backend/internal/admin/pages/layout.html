@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · lensDM admin</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<nav><b>lensDM admin</b> <a href="/">Verification</a> <a href="/photos">Photos</a> <a href="/accounts">Accounts</a> <span>{{.Admin}}</span></nav>
+<main>
+<h1>{{.Title}}</h1>
+{{with .Error}}<p class="problem" role="alert">{{.}}</p>{{end}}
+{{block "body" .}}{{end}}
+</main>
+</body>
+</html>

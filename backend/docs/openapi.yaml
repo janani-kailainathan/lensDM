@@ -21,6 +21,8 @@ tags:
     description: Sign-in, sessions and account deletion.
   - name: Profile
     description: My profile, photos, preferences, settings and horoscope, and other people's profiles.
+  - name: Verification
+    description: Proving who I am with an IC or passport.
   - name: Files
     description: Uploads go straight to storage, never through this API.
   - name: System
@@ -752,6 +754,105 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/me/verification:
+    get:
+      tags: [Verification]
+      operationId: getVerification
+      summary: How my verification stands
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationStatus" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [Verification]
+      operationId: submitVerification
+      summary: Ask to be verified
+      description: |
+        First get a code, record the video, and upload the files with purpose
+        `verification_photo` (JPEG) and `verification_video` (MP4, H.264).
+        A person reviews it. An IC needs both sides.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerificationInput" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationStatus" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`upload_not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`, `profile_photo_required`, `verification_code_expired`, `verification_pending`, `already_verified` or `file_not_uploaded`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`file_not_allowed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`rate_limited`: at most 5 requests a week"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/verification/code:
+    post:
+      tags: [Verification]
+      operationId: newVerificationCode
+      summary: Get a code to say in the selfie video
+      description: Replaces any earlier code. It works for 30 minutes, for one request.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VerificationCode" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 security:
   - session: []
 
@@ -815,9 +916,12 @@ components:
       type: object
       required: [purpose, content_type, size_bytes]
       properties:
-        purpose: { type: string, enum: [profile_photo] }
-        content_type: { type: string, enum: [image/jpeg, image/webp] }
-        size_bytes: { type: integer, minimum: 1, maximum: 2097152 }
+        purpose: { type: string, enum: [profile_photo, verification_photo, verification_video] }
+        content_type:
+          type: string
+          description: Profile photos may be JPEG or WebP, document photos JPEG, videos MP4
+          enum: [image/jpeg, image/webp, video/mp4]
+        size_bytes: { type: integer, minimum: 1, description: "At most 2 MiB for a profile photo, 5 MiB for a document photo, 20 MiB for a video" }
     Upload:
       type: object
       properties:
@@ -1102,3 +1206,39 @@ components:
         soul_urge: { type: integer, description: "Vowels A, E, I, O, U." }
         destiny_compound: { type: integer, description: "Letter total before reduction." }
         soul_urge_compound: { type: integer }
+    VerificationInput:
+      type: object
+      required: [document_type, country, document_number, front_upload_id, video_upload_id]
+      properties:
+        document_type: { type: string, enum: [ic, passport] }
+        country: { type: string, examples: [LK], description: Two-letter code. Only LK for an IC }
+        document_number: { type: string }
+        front_upload_id: { type: string, format: uuid }
+        back_upload_id: { type: string, description: Upload ID. Required for an IC }
+        video_upload_id: { type: string, format: uuid }
+    VerificationStatus:
+      type: object
+      properties:
+        verified: { type: boolean }
+        request:
+          description: The latest request, or null
+          oneOf:
+            - $ref: "#/components/schemas/VerificationRequest"
+            - type: "null"
+    VerificationRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        document_type: { type: string, enum: [ic, passport] }
+        status: { type: string, enum: [pending, approved, rejected] }
+        reason:
+          type: [string, "null"]
+          description: Set when rejected
+          enum: [document_unclear, document_mismatch, date_of_birth_mismatch, selfie_unclear, wrong_code, selfie_mismatch, photos_mismatch, document_in_use, not_accepted, null]
+        created_at: { type: string, format: date-time }
+        reviewed_at: { type: [string, "null"], format: date-time }
+    VerificationCode:
+      type: object
+      properties:
+        code: { type: string, examples: ["4821"] }
+        expires_at: { type: string, format: date-time }

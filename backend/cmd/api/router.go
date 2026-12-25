@@ -15,6 +15,7 @@ import (
 	"lensdm/internal/httpx"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
+	"lensdm/internal/verification"
 )
 
 // routerDeps holds everything the HTTP router needs. Keeping route
@@ -26,6 +27,7 @@ type routerDeps struct {
 	auth     *auth.Service
 	uploads  *storage.Uploads
 	profiles *profile.Service
+	verify   *verification.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -61,6 +63,7 @@ func newRouter(d routerDeps) http.Handler {
 			app.Use(d.auth.RequireSession, auth.RequireActive)
 			d.uploads.Routes(app)
 			d.profiles.Routes(app)
+			d.verify.Routes(app)
 		})
 	})
 

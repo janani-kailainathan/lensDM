@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
+	"lensdm/internal/admin"
 	"lensdm/internal/auth"
 	"lensdm/internal/config"
 	"lensdm/internal/database"
@@ -23,6 +24,7 @@ import (
 	"lensdm/internal/profile"
 	"lensdm/internal/secret"
 	"lensdm/internal/storage"
+	"lensdm/internal/verification"
 )
 
 const requestTimeout = 10 * time.Second
@@ -102,8 +104,12 @@ func run() error {
 		return fmt.Errorf("matching engines: %w", err)
 	}
 
+	profiles := profile.New(pool, uploads, engines, logger)
+	verify := verification.New(pool, uploads, hasher, logger)
+
 	runner := jobs.NewRunner(pool, logger, authSvc.Jobs())
 	authSvc.OnEnqueue(runner.Wake)
+	runner.Every(time.Hour, "erase old ID files", verify.CleanUp) // before the next line
 	runner.Every(time.Hour, "clean up unused files", uploads.CleanUp)
 	jobsCtx, stopJobs := context.WithCancel(context.Background())
 	jobsDone := make(chan struct{})
@@ -117,44 +123,64 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads,
-		profiles: profile.New(pool, uploads, engines, logger)})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify})
 
-	srv := &http.Server{
-		Addr:              net.JoinHostPort("", cfg.Port),
-		Handler:           router,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    16 << 10,
+	servers := []*http.Server{newServer(":"+cfg.Port, router)}
+
+	if cfg.Admin.Port != "" {
+		site, err := admin.New(
+			admin.Deps{Pool: pool, Logger: logger, R2: r2, Auth: authSvc, Profiles: profiles, Verify: verify},
+			admin.Config{AccessURL: cfg.Admin.AccessURL, AccessAudience: cfg.Admin.AccessAudience, Emails: cfg.Admin.Emails})
+		if err != nil {
+			return err
+		}
+		host := ""
+		if cfg.Admin.AccessURL == "" { // no sign-in: never listen beyond this computer
+			host = "127.0.0.1"
+		}
+		servers = append(servers, newServer(net.JoinHostPort(host, cfg.Admin.Port), recoverJSON(logger)(site)))
+	} else {
+		logger.Warn("the admin website is off: ADMIN_PORT is not set")
 	}
 
-	serveErr := make(chan error, 1)
-	go func() {
-		logger.Info("http server listening", "addr", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			serveErr <- err
-		}
-		close(serveErr)
-	}()
+	serveErr := make(chan error, len(servers))
+	for _, srv := range servers {
+		go func() {
+			logger.Info("http server listening", "addr", srv.Addr)
+			if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+				serveErr <- err
+			}
+		}()
+	}
 
 	select {
 	case err := <-serveErr:
-		if err != nil {
-			return fmt.Errorf("http server: %w", err)
-		}
+		return fmt.Errorf("http server: %w", err)
 	case <-ctx.Done():
 	}
 
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("http shutdown: %w", err)
+	for _, srv := range servers {
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("http shutdown: %w", err)
+		}
 	}
 	logger.Info("shutdown complete")
 	return nil
+}
+
+func newServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+	}
 }
 
 func newLogger(level string) *slog.Logger {

@@ -1,0 +1,32 @@
+{{define "body"}}{{with .Data}}
+<p><b>{{or .FirstName "No profile yet"}}</b>{{with .Handle}} @{{.}}{{end}}{{with .LegalName}}, legal name {{.}}{{end}}<br>
+Status: <b>{{.Status}}</b>, {{if .Verified}}verified{{else}}not verified{{end}}. Joined {{when .CreatedAt}}.<br>
+{{range .Emails}}{{.}}<br>{{end}}</p>
+
+<h2>Verification requests</h2>
+<ul>{{range .Requests}}<li><a href="/requests/{{.ID}}">{{when .CreatedAt}}</a>, {{doc .DocumentType}}: {{.Status}}{{with .Reason}} ({{reason .}}){{end}}</li>{{else}}<li>None</li>{{end}}</ul>
+
+<h2>Actions</h2>
+<div class="columns">
+<form class="box" method="post" action="/accounts/{{.ID}}/status">
+<label>Change status
+<select name="status" required><option value="">Choose…</option>
+{{if ne .Status "active"}}<option value="active">Active: lift the {{if eq .Status "banned"}}ban{{else}}suspension{{end}}</option>{{end}}
+{{if ne .Status "suspended"}}<option value="suspended">Suspended: hidden while you investigate</option>{{end}}
+{{if ne .Status "banned"}}<option value="banned">Banned: ends matches and blocks their logins</option>{{end}}
+</select></label>
+{{if and .Approved (ne .Status "banned")}}<label>If you ban them, ban the ID document too?
+<select name="documents"><option value="">Choose…</option><option value="ban">Yes, it is their own ID</option><option value="keep">No, it belongs to someone else</option></select></label>{{end}}
+<label>Why (no names or ID numbers) <textarea name="reason" required maxlength="1000"></textarea></label>
+<button>Change status</button>
+</form>
+{{if .Verified}}<form class="box" method="post" action="/accounts/{{.ID}}/revoke">
+<p><b>Remove verification.</b> The document can then be used by its real owner.</p>
+<label>Why (no names or ID numbers) <textarea name="reason" required maxlength="1000"></textarea></label>
+<button>Remove verification</button>
+</form>{{end}}
+</div>
+
+<h2>What administrators did</h2>
+<div class="scroll"><table>{{range .Log}}<tr><td>{{when .CreatedAt}}</td><td>{{.Admin}}</td><td>{{.Action}}</td><td>{{.Details}}</td></tr>{{else}}<tr><td>Nothing yet</td></tr>{{end}}</table></div>
+{{end}}{{end}}

@@ -26,6 +26,15 @@ type Config struct {
 	IdentifierKey   []byte
 	Auth            AuthConfig
 	R2              R2Config
+	Admin           AdminConfig
+}
+
+// AdminConfig holds the private admin website settings.
+type AdminConfig struct {
+	Port           string // empty = off
+	Emails         []string
+	AccessURL      string // Cloudflare Access; empty = no sign-in (dev only)
+	AccessAudience string
 }
 
 // AuthConfig holds the Apple and Google sign-in settings.
@@ -93,6 +102,14 @@ func Load() (Config, error) {
 		},
 	}
 
+	cfg.Admin = AdminConfig{
+		Port:           l.str("ADMIN_PORT", ""),
+		Emails:         l.list("ADMIN_EMAILS"),
+		AccessURL:      strings.TrimRight(l.str("CF_ACCESS_URL", ""), "/"),
+		AccessAudience: l.str("CF_ACCESS_AUDIENCE", ""),
+	}
+	l.checkAdmin(cfg)
+
 	if cfg.R2.Endpoint == "" {
 		if account := l.str("R2_ACCOUNT_ID", ""); account != "" {
 			cfg.R2.Endpoint = fmt.Sprintf("https://%s.r2.cloudflarestorage.com", account)
@@ -154,6 +171,25 @@ func (l *loader) checkAuth(cfg Config) {
 	}
 	if bytes.Equal(cfg.EncryptionKey, cfg.IdentifierKey) {
 		l.fail(errors.New("ENCRYPTION_KEY and IDENTIFIER_HASH_KEY must differ"))
+	}
+}
+
+func (l *loader) checkAdmin(cfg Config) {
+	a := cfg.Admin
+	if a.Port == "" {
+		return
+	}
+	if _, err := strconv.Atoi(a.Port); err != nil || a.Port == cfg.Port {
+		l.fail(errors.New("ADMIN_PORT must be a number, and not the same as PORT"))
+	}
+	if a.AccessURL == "" && a.AccessAudience == "" && !cfg.Production {
+		return
+	}
+	if a.AccessURL == "" || a.AccessAudience == "" || len(a.Emails) == 0 {
+		l.fail(errors.New("ADMIN_PORT needs CF_ACCESS_URL, CF_ACCESS_AUDIENCE and ADMIN_EMAILS"))
+	}
+	if a.AccessURL != "" && !strings.HasPrefix(a.AccessURL, "https://") {
+		l.fail(errors.New("CF_ACCESS_URL must look like https://your-team.cloudflareaccess.com"))
 	}
 }
 

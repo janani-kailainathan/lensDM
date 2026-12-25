@@ -1,0 +1,9 @@
+{{define "body"}}
+{{if .Data.Photos}}<p><a href="/photos">{{.Data.Photos}} new photos to check</a></p>{{end}}
+{{if .Data.Requests}}
+<div class="scroll"><table>
+<tr><th>Sent</th><th>Name</th><th>Handle</th><th>Document</th></tr>
+{{range .Data.Requests}}<tr><td><a href="/requests/{{.ID}}">{{when .CreatedAt}}</a></td><td>{{.FirstName}}</td><td>@{{.Handle}}</td><td>{{doc .DocumentType}}</td></tr>
+{{end}}</table></div>
+{{else}}<p>Nobody is waiting.</p>{{end}}
+{{end}}

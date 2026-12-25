@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; --line: #8884; --red: #b3261e; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--line); }
+nav span { margin-left: auto; opacity: .7; }
+main { max-width: 70rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.files { display: flex; flex-wrap: wrap; gap: 1rem; }
+figure { margin: 0; } figure img, figure video { display: block; max-width: 100%; max-height: 26rem; border: 1px solid var(--line); }
+.photos img { height: 14rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+form.box { border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; }
+label { display: block; margin-bottom: .75rem; }
+input:not([type=checkbox]), select, textarea { display: block; width: 100%; padding: .5rem; font: inherit; }
+button { padding: .5rem 1rem; font: inherit; cursor: pointer; }
+.problem, .warn { border-left: 4px solid var(--red); padding: .5rem 1rem; background: #b3261e1a; }
+.code { font-size: 2rem; font-weight: 700; letter-spacing: .2em; }

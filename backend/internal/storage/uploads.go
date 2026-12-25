@@ -16,8 +16,12 @@ import (
 // Purpose says what an upload is for. It decides the bucket and the limits.
 type Purpose string
 
-// ProfilePhoto is a photo on someone's profile.
-const ProfilePhoto Purpose = "profile_photo"
+// What files are for.
+const (
+	ProfilePhoto      Purpose = "profile_photo"
+	VerificationPhoto Purpose = "verification_photo" // of an IC or passport
+	VerificationVideo Purpose = "verification_video" // the selfie video
+)
 
 type rule struct {
 	bucket   Bucket
@@ -25,9 +29,11 @@ type rule struct {
 	maxBytes int64
 }
 
-// Later steps add posts, chat photos and verification files here.
+// Later steps add posts and chat photos here.
 var rules = map[Purpose]rule{
-	ProfilePhoto: {Media, map[string]string{"image/jpeg": "jpg", "image/webp": "webp"}, 2 << 20},
+	ProfilePhoto:      {Media, map[string]string{"image/jpeg": "jpg", "image/webp": "webp"}, 2 << 20},
+	VerificationPhoto: {Verification, map[string]string{"image/jpeg": "jpg"}, 5 << 20},
+	VerificationVideo: {Verification, map[string]string{"video/mp4": "mp4"}, 20 << 20},
 }
 
 const (
@@ -62,6 +68,12 @@ func NewUploads(pool *pgxpool.Pool, r2 *R2, logger *slog.Logger) *Uploads {
 
 // PublicURL returns the CDN link of a file in the media bucket.
 func (u *Uploads) PublicURL(key string) string { return u.r2.PublicURL(key) }
+
+// PrivateURL returns a link to a private file that works for a few minutes.
+// Check who is asking first.
+func (u *Uploads) PrivateURL(ctx context.Context, b Bucket, key string) (string, error) {
+	return u.r2.presignGet(ctx, b, key)
+}
 
 // Upload tells an app how to send one file.
 type Upload struct {

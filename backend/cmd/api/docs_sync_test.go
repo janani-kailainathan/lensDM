@@ -24,6 +24,7 @@ import (
 	"lensdm/internal/matching"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
+	"lensdm/internal/verification"
 )
 
 // These tests keep docs/openapi.yaml in lock-step with the code. When one fails, update the spec (or the code) so they agree again.
@@ -67,7 +68,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -132,6 +133,10 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"Settings", profile.Settings{}},
 		{"BirthInput", profile.Birth{}},
 		{"Horoscope", profile.Horoscope{}},
+		{"VerificationInput", verification.Input{}},
+		{"VerificationStatus", verification.Status{}},
+		{"VerificationRequest", verification.Request{}},
+		{"VerificationCode", verification.Code{}},
 		{"Charts", astrology.Charts{}},
 		{"ResolvedBirth", astrology.ResolvedBirth{}},
 		{"VedicChart", vedic.Chart{}},

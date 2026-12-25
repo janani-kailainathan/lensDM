@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -61,5 +62,33 @@ func TestDevNeedsNoProviderSetup(t *testing.T) {
 		"APPLE_TEAM_ID": "", "APPLE_KEY_ID": "", "APPLE_PRIVATE_KEY": ""})
 	if _, err := Load(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAdminSettings(t *testing.T) {
+	check := func(env string, port, url, audience, emails string) error {
+		l := &loader{}
+		l.checkAdmin(Config{Production: env == "production", Port: "8080", Admin: AdminConfig{
+			Port: port, AccessURL: url, AccessAudience: audience, Emails: strings.Fields(emails)}})
+		return errors.Join(l.errs...)
+	}
+	const team = "https://x.cloudflareaccess.com"
+	for _, tc := range []struct {
+		env, port, url, audience, emails string
+		ok                               bool
+	}{
+		{"production", "", "", "", "", true}, // off
+		{"production", "8081", team, "aud", "a@example.com", true},
+		{"production", "8081", "", "", "", false}, // must never run without sign-in
+		{"production", "8081", team, "aud", "", false},
+		{"production", "8081", "http://x.example", "aud", "a@example.com", false},
+		{"dev", "8081", "", "", "", true},
+		{"dev", "8081", team, "", "", false},
+		{"dev", "8080", "", "", "", false},
+		{"dev", "x", "", "", "", false},
+	} {
+		if err := check(tc.env, tc.port, tc.url, tc.audience, tc.emails); (err == nil) != tc.ok {
+			t.Errorf("%+v: %v", tc, err)
+		}
 	}
 }

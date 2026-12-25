@@ -1,0 +1,45 @@
+{{define "others"}}<ul>{{range .}}<li><a href="/accounts/{{.AccountID}}">{{or .LegalName "No name"}}</a>{{with .Handle}} @{{.}}{{end}}</li>{{end}}</ul>{{end}}
+{{define "body"}}{{$form := .Form}}{{$reasons := .Data.Reasons}}{{with .Data.D}}
+<p>{{doc .DocumentType}} from {{.Country}}, sent {{when .CreatedAt}}. <a href="/accounts/{{.AccountID}}">Open the account</a>{{if ne .AccountStatus "active"}} ({{.AccountStatus}}){{end}}</p>
+{{if ne .Status "pending"}}<p><b>{{.Status}}</b> by {{.ReviewedBy}}, {{when .ReviewedAt}}{{with .Reason}}: {{reason .}}{{end}}</p>{{end}}
+{{if .Banned}}<p class="warn">This document belongs to a banned person.</p>{{end}}
+{{if .SameDocument}}<div class="warn"><b>Another account is already verified with this document.</b> Either this is the same person, so reject this request, or one of them is an impostor. Compare both before deciding.{{template "others" .SameDocument}}</div>{{end}}
+{{if .SameBirthday}}<div class="warn"><b>Verified people with the same date of birth.</b> Check that none is the same person using another document.{{template "others" .SameBirthday}}</div>{{end}}
+
+<h2>1. Document and video</h2>
+{{if .FilesDeleted}}<p>The files were erased after the decision.</p>{{else}}
+<div class="files">
+<figure><img src="/requests/{{.ID}}/front" alt="Front of the document"><figcaption>Front</figcaption></figure>
+{{if .HasBack}}<figure><img src="/requests/{{.ID}}/back" alt="Back of the document"><figcaption>Back</figcaption></figure>{{end}}
+<figure><video src="/requests/{{.ID}}/video" controls preload="none"></video><figcaption>Selfie video</figcaption></figure>
+</div>{{end}}
+<p>They must turn their head and say <span class="code">{{.SpokenCode}}</span></p>
+
+<h2>2. Profile</h2>
+<p>{{.FirstName}} {{.LastName}}, {{.Gender}}, born {{date .DateOfBirth}}</p>
+<div class="files photos">{{range .Photos}}<figure><img src="{{.URL}}" alt="Profile photo"></figure>{{end}}</div>
+
+{{if eq .Status "pending"}}
+<h2>3. Decide</h2>
+<div class="columns">
+<form class="box" method="post" action="/requests/{{.ID}}/approve">
+<h2>Approve</h2>
+<p>Type these from the document, not from the profile.</p>
+<input type="hidden" name="seen" value="{{.Seen}}">
+{{range .Photos}}<input type="hidden" name="photo" value="{{.ID}}">{{end}}
+<label>Full name <input name="legal_name" required maxlength="300" autocomplete="off" value="{{$form.Get "legal_name"}}"></label>
+<label>Date of birth <input type="date" name="date_of_birth" required value="{{$form.Get "date_of_birth"}}"></label>
+<label>Document number <input name="number" required autocomplete="off" value="{{$form.Get "number"}}"></label>
+<label><input type="checkbox" name="confirmed"> I checked again; approve despite the warning</label>
+<button>Approve</button>
+</form>
+<form class="box" method="post" action="/requests/{{.ID}}/reject">
+<h2>Reject</h2>
+<label>Reason the person will see
+<select name="reason" required><option value="">Choose…</option>{{range $reasons}}<option value="{{.Reason}}">{{.Label}}</option>{{end}}</select></label>
+<label>Private note (no names or ID numbers) <textarea name="note" maxlength="1000"></textarea></label>
+<button>Reject</button>
+</form>
+</div>
+{{end}}
+{{end}}{{end}}

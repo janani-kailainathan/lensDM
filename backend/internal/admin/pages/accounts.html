@@ -1,0 +1,8 @@
+{{define "body"}}
+<form method="get" action="/accounts"><label>Name, @handle, email or account ID <input type="search" name="q" value="{{.Data.Query}}"></label><button>Search</button></form>
+<div class="scroll"><table>
+<tr><th>Joined</th><th>Profile</th><th>Legal name</th><th>Status</th></tr>
+{{range .Data.List}}<tr><td><a href="/accounts/{{.ID}}">{{when .CreatedAt}}</a></td><td>{{.FirstName}}{{with .Handle}} @{{.}}{{end}}</td><td>{{.LegalName}}</td><td>{{.Status}}{{if .Verified}}, verified{{end}}</td></tr>
+{{else}}<tr><td colspan="4">No accounts found.</td></tr>{{end}}
+</table></div>
+{{end}}

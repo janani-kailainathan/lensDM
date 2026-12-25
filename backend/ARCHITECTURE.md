@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 3 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 4 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -196,10 +196,12 @@ Website gateway --------+
 
 ## Admin
 
-Part of the same Go program, on its own address, limited to your Google account and
-protected by a second layer such as Cloudflare Access *(proposed)*. It has the
-verification queue, reports, disputes, bans and payment lookup. Every action is
-recorded.
+Part of the same Go program, on its own port and address. Cloudflare Access does the
+sign-in with your Google account, and the server checks Cloudflare's signed token
+and your email again. Every action is recorded.
+
+Built: the verification queue, photo review, account search, suspensions and bans.
+Reports come with step 6 and payment lookup with step 8.
 
 ## Background jobs
 
@@ -250,7 +252,7 @@ Each step ends with passing tests and updated API docs.
    schema, error format
 2. **Accounts (done):** Apple and Google sign-in, sessions, deletion
 3. **Profiles and files (done):** three buckets, profile, photos, birth details
-4. **Verification and admin**
+4. **Verification and admin (done):** ID checks, photo review, suspensions and bans
 5. **Posts, likes and feed**
 6. **Interest, matches, blocks and reports**
 7. **Chat and push notifications**

@@ -1,8 +1,8 @@
 # Identity, accounts and verification
 
-How lensDM knows who someone is. Sign-in, sessions and account deletion are built;
-verification is not yet. **Now** is for the
-lensDM app; **Later** is for a separate broker app, which the backend must be
+How lensDM knows who someone is. Sign-in, sessions,
+account deletion, verification and bans are built; likes, interest requests and
+reports are not yet. **Now** is for the lensDM app; **Later** is for a separate broker app, which the backend must be
 able to support without a rebuild. Items marked *(proposed)* are suggestions
 that have not been confirmed.
 
@@ -53,13 +53,16 @@ Everything below also needs an active plan or free trial. See
 
 Profiles clearly show when someone is not verified *(proposed)*.
 
-### Verification *(proposed steps)*
+### Verification
 
-1. The user photographs their IC or passport inside the app.
+1. The user photographs their IC (both sides) or passport inside the app.
 2. They record a short selfie video saying a random code and turning their head.
 3. The reviewer compares the video, the document photo and the profile photos.
-4. Name and date of birth must match the document, and are locked once approved.
-5. If unsure, the reviewer does a short video call.
+4. The reviewer types the name, date of birth and number from the document. The
+   server compares them with the profile, the number the user typed, and, for an IC,
+   the birthday and gender inside the number.
+5. Name, date of birth and gender are locked once approved.
+6. If unsure, the reviewer does a short video call.
 
 Every new photo of a verified person is reviewed before others see it. Checking only
 the main photo would let someone reorder an unreviewed one to the front.
@@ -70,20 +73,19 @@ the main photo would let someone reorder an unreviewed one to the front.
   hash is not enough, because IC numbers are easy to guess.
 - Sri Lankan NICs have an old format (9 digits plus V or X) and a new one
   (12 digits). Convert old to new before hashing.
-- If someone uses a passport, also ask for their IC number when their country
-  issues one. To check: whether Sri Lankan passports print the NIC number.
-- A matching name and date of birth goes to manual review, never automatic
-  rejection.
-- If a document is already used, help the person recover the other account or
-  open a dispute. Never merge automatically.
+- The same person could verify one account with an IC and another with a passport.
+  The reviewer therefore sees every verified person with the same date of birth.
+- If a document is already used, the app does not say so: that would let anyone
+  find out who is on lensDM. The reviewer is warned, compares both accounts, and
+  either rejects the request or removes the other verification. Never merge
+  automatically.
 
 ### Document photos and videos
 
 - Keep them in a separate **private** bucket. The media bucket is publicly
   readable and must not be used.
 - Only the reviewer has access, and every view is logged.
-- Delete them soon after the decision. The exact period is not decided, and
-  must allow for disputes.
+- They are erased 30 days after the decision, which leaves time for disputes.
 - The privacy policy must explain what is kept and why.
 
 ### Impersonation *(proposed)*
@@ -91,7 +93,7 @@ the main photo would let someone reorder an unreviewed one to the front.
 | Case | Action |
 | --- | --- |
 | Someone's photos used by an unverified account | Report option in the app and on the website. Hide the profile during review of a credible report. |
-| Someone else verified with their IC | The real owner opens a dispute. Suspend matching on the first account and recheck both. |
+| Someone else verified with their IC | The real owner asks to be verified as usual. The reviewer sees the clash, rechecks both, and removes the first verification. |
 | Confirmed | Remove the account, free the document for its owner, block the impersonator's login and device. |
 
 ## Later: broker app

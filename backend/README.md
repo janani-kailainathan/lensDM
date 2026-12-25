@@ -4,8 +4,8 @@ Go backend for lensDM, a marriage matchmaking app. One small process, sized for
 a **1 vCPU / 1 GB** server.
 
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
-sessions, deletion), and profiles and files. Verification and the admin page are
-next.
+sessions, deletion), profiles and files, and verification with its admin website.
+Posts, likes and the feed are next.
 
 | Read | For |
 | --- | --- |
@@ -28,7 +28,7 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | Command | What it does |
 | --- | --- |
 | `make up` / `make down` | Start / stop Postgres and MinIO (data is kept) |
-| `make run` | Run the API on `dev` |
+| `make run` | Run the API on `dev`, and the admin website at http://localhost:8081 |
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |
 | `make db-reset` | Erase the `dev` database |
@@ -43,7 +43,9 @@ backend/
 ├── cmd/api/                 # start-up, router, shutdown
 ├── cmd/vakyafit/            # checks reference charts, suggests Vakya bija slopes
 ├── internal/
-│   ├── auth/                # Apple and Google sign-in, sessions, account deletion
+│   ├── admin/               # the private admin website
+│   ├── adminlog/            # records what administrators do
+│   ├── auth/                # Apple and Google sign-in, sessions, deletion, bans
 │   ├── config/              # settings from environment variables
 │   ├── database/            # connection pool, migration runner
 │   │   ├── migrations/      # numbered SQL files
@@ -53,6 +55,7 @@ backend/
 │   ├── secret/              # encryption and keyed hashes
 │   ├── profile/             # profile, photos, preferences, settings, horoscope
 │   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
+│   ├── verification/        # ID checks and the reviewer's decisions
 │   ├── matching/            # matching engines and orchestrator (used from step 6)
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
 │   └── docs/                # /docs page, only with -tags devdocs
@@ -109,6 +112,31 @@ There are three buckets: `media` is public, `chat` and `verification` are privat
 Before launch, check on real Cloudflare R2 that only `media` is public, and that a
 link cannot replace an uploaded file (`If-None-Match`). MinIO passes both.
 
+## Verification
+
+1. `POST /v1/me/verification/code` gives four digits, valid for 30 minutes.
+2. The person records a short video (MP4, H.264, under 20 MB): they turn their head
+   and say the digits.
+3. Upload the video and the document photos, then `POST /v1/me/verification`.
+4. A reviewer decides on the admin website. `GET /v1/me/verification` has the result.
+
+They need a profile with a photo first. ID photos and videos are erased 30 days
+after the decision.
+
+## Admin website
+
+It has its own port, `ADMIN_PORT`, and is never served by the public API. On `dev`
+it needs no sign-in and only answers this Mac.
+
+In production, Cloudflare Access handles the sign-in:
+
+1. In Cloudflare Zero Trust, add a self-hosted application for the admin address,
+   with Google as the login and a policy allowing only your email.
+2. Set `CF_ACCESS_URL`, `CF_ACCESS_AUDIENCE` (the application's AUD tag) and
+   `ADMIN_EMAILS`.
+
+The server checks Cloudflare's signed token and the email again on every request.
+
 ## Errors
 
 ```json
@@ -137,6 +165,7 @@ without Docker, but skips those tests.
 | Background jobs (`jobs`), encryption (`secret`), settings (`config`) | One run per job with several servers, retries, tampering and wrong keys, stricter production settings |
 | Files (`storage`) | Real uploads to MinIO: wrong size, disguised files, replacing a file, private buckets, limits, clean-up |
 | Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
+| Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
 | Vedic rules (`astrology/vedic`) | Table integrity, nakshatra/pada/navamsa boundaries, known porutham pairs. Rasi counts including conditional and ashtama, eka nakshatra pass/fail/half. Sevvai with every cancellation path and mutual cancellation, Rahu-Ketu dosha. Papa points worked by hand, the balance window, and `RuleConfig` validation. |
@@ -161,7 +190,9 @@ without Docker, but skips those tests.
 | `R2_MEDIA_BUCKET`, `R2_CHAT_BUCKET`, `R2_VERIFICATION_BUCKET` | **required** | Three different buckets |
 | `R2_REGION` | `auto` | `us-east-1` for MinIO |
 | `R2_USE_PATH_STYLE` | `false` | `true` for MinIO |
-| `UPLOAD_URL_TTL` | `5m` | |
+| `UPLOAD_URL_TTL` | `5m` | Also how long a reviewer's link to an ID file works |
+| `ADMIN_PORT` | off | The admin website |
+| `ADMIN_EMAILS`, `CF_ACCESS_URL`, `CF_ACCESS_AUDIENCE` | required* with `ADMIN_PORT` | Who may enter, and the Cloudflare Access application |
 | `SHUTDOWN_TIMEOUT` | `15s` | |
 | `LOG_LEVEL` | `info` | JSON logs to stdout |
 

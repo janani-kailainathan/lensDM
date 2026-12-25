@@ -1,0 +1,11 @@
+{{define "body"}}
+<p>New photos of verified people. Others cannot see them yet.</p>
+{{range .Data}}
+<h2><a href="/accounts/{{.AccountID}}">{{.FirstName}}</a> @{{.Handle}}</h2>
+<div class="files photos">
+<figure><img src="{{.URL}}" alt="New photo"><figcaption>New</figcaption></figure>
+{{if .CompareURL}}<figure><img src="{{.CompareURL}}" alt="Approved photo"><figcaption>Already approved</figcaption></figure>{{end}}
+</div>
+<form method="post" action="/photos/{{.ID}}"><p><button name="decision" value="approve">Approve</button> <button name="decision" value="remove">Remove</button></p></form>
+{{else}}<p>No photos are waiting.</p>{{end}}
+{{end}}
