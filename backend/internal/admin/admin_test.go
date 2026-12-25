@@ -26,9 +26,11 @@ import (
 	"lensdm/internal/connections"
 	"lensdm/internal/database/dbtest"
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/matching"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/secret"
 	"lensdm/internal/storage"
 	"lensdm/internal/storage/storagetest"
@@ -67,7 +69,12 @@ func newEnv(t *testing.T) *env {
 	e := &env{pool: pool, uploads: storage.NewUploads(pool, r2, quiet), hasher: hasher}
 	profiles := profile.New(pool, e.uploads, engines, quiet)
 	e.verify = verification.New(pool, e.uploads, hasher, quiet)
-	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet), Reports: connections.New(pool, profiles, quiet)}
+	hub := live.NewHub(pool, quiet)
+	pusher, err := push.New(pool, quiet, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet), Reports: connections.New(pool, e.uploads, profiles, hub, pusher, quiet)}
 	if e.site, err = admin.New(e.deps, admin.Config{}); err != nil {
 		t.Fatal(err)
 	}

@@ -20,11 +20,14 @@ import (
 	"lensdm/internal/astrology/vedic"
 	"lensdm/internal/astrology/western"
 	"lensdm/internal/auth"
+	"lensdm/internal/chat"
 	"lensdm/internal/connections"
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/matching"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
 )
@@ -70,7 +73,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -169,6 +172,20 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"Blocked", connections.Blocked{}},
 		{"BlockList", connections.BlockList{}},
 		{"ReportInput", connections.ReportInput{}},
+		{"Message", chat.Message{}},
+		{"MessageList", chat.MessageList{}},
+		{"Conversation", chat.Conversation{}},
+		{"ConversationList", chat.ConversationList{}},
+		{"MessageInput", chat.SendInput{}},
+		{"ReadRequest", chat.ReadRequest{}},
+		{"Device", push.Device{}},
+		{"LiveEvent", live.Event{}},
+		{"LiveInput", live.Incoming{}},
+		{"LikeEvent", chat.LikeEvent{}},
+		{"ReadEvent", chat.ReadEvent{}},
+		{"TypingEvent", chat.TypingEvent{}},
+		{"InterestEvent", connections.InterestEvent{}},
+		{"MatchEvent", connections.MatchEvent{}},
 		{"Charts", astrology.Charts{}},
 		{"ResolvedBirth", astrology.ResolvedBirth{}},
 		{"VedicChart", vedic.Chart{}},

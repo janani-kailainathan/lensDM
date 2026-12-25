@@ -59,9 +59,6 @@ func New(pool *pgxpool.Pool, uploads *storage.Uploads, engines *matching.Registr
 	return &Service{pool: pool, uploads: uploads, engines: engines, compat: matching.NewOrchestrator(engines, logger), logger: logger, now: time.Now}
 }
 
-// PublicURL returns the CDN link of a file in the media bucket.
-func (s *Service) PublicURL(key string) string { return s.uploads.PublicURL(key) }
-
 // Input is what a person fills in about themselves.
 type Input struct {
 	Handle       string `json:"handle"`

@@ -16,7 +16,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
+	"lensdm/internal/storage"
 )
 
 const (
@@ -48,13 +51,16 @@ func invalid(format string, args ...any) error { return invalidError(fmt.Sprintf
 // Service implements the package.
 type Service struct {
 	pool     *pgxpool.Pool
+	uploads  *storage.Uploads
 	profiles *profile.Service
+	hub      *live.Hub
+	push     *push.Service
 	logger   *slog.Logger
 }
 
 // New returns a Service.
-func New(pool *pgxpool.Pool, profiles *profile.Service, logger *slog.Logger) *Service {
-	return &Service{pool, profiles, logger}
+func New(pool *pgxpool.Pool, uploads *storage.Uploads, profiles *profile.Service, hub *live.Hub, pusher *push.Service, logger *slog.Logger) *Service {
+	return &Service{pool, uploads, profiles, hub, pusher, logger}
 }
 
 // Interest is a request to match.
@@ -85,6 +91,17 @@ type Match struct {
 type MatchList struct {
 	Matches    []Match `json:"matches"`
 	NextCursor *string `json:"next_cursor"`
+}
+
+// InterestEvent tells an open app about a new request.
+type InterestEvent struct {
+	InterestID string `json:"interest_id"`
+}
+
+// MatchEvent tells an open app that a match began (match) or ended (match_ended).
+type MatchEvent struct {
+	MatchID        string `json:"match_id"`
+	ConversationID string `json:"conversation_id"`
 }
 
 // lockPair makes everything that happens between two people take turns.
@@ -145,11 +162,16 @@ SELECT profile_visible($1, $2),
 		case today >= interestsPerDay:
 			return errDailyLimit
 		}
-		return tx.QueryRow(ctx, `INSERT INTO interests (from_profile_id, to_profile_id) VALUES ($1, $2) RETURNING id::text`, me, to).Scan(&id)
+		if err := tx.QueryRow(ctx, `INSERT INTO interests (from_profile_id, to_profile_id) VALUES ($1, $2) RETURNING id::text`, me, to).Scan(&id); err != nil {
+			return err
+		}
+		return s.push.Enqueue(ctx, tx, push.Interest, id)
 	})
 	if err != nil {
 		return Interest{}, err
 	}
+	s.push.Wake()
+	s.hub.Send("interest", InterestEvent{id}, to)
 	return s.interest(ctx, me, id)
 }
 
@@ -187,9 +209,9 @@ func answer(ctx context.Context, tx pgx.Tx, id, status string) error {
 
 // Accept turns a received request into a match and opens the conversation.
 func (s *Service) Accept(ctx context.Context, me, id string) (Match, error) {
-	var matchID string
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		other, err := open(ctx, tx, me, id, true)
+	var matchID, other string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		other, err = open(ctx, tx, me, id, true)
 		if err != nil {
 			return err
 		}
@@ -211,19 +233,24 @@ func (s *Service) Accept(ctx context.Context, me, id string) (Match, error) {
 		if err := answer(ctx, tx, id, "accepted"); err != nil {
 			return err
 		}
-		return tx.QueryRow(ctx, `
+		if err := tx.QueryRow(ctx, `
 WITH m AS (INSERT INTO matches (profile_a_id, profile_b_id, interest_id)
     VALUES (LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), $3) RETURNING id),
 c AS (INSERT INTO conversations (match_id) SELECT id FROM m)
-SELECT id::text FROM m`, me, other, id).Scan(&matchID)
+SELECT id::text FROM m`, me, other, id).Scan(&matchID); err != nil {
+			return err
+		}
+		return s.push.Enqueue(ctx, tx, push.Match, matchID)
 	})
 	if err != nil {
 		return Match{}, err
 	}
+	s.push.Wake()
 	list, err := s.matches(ctx, me, ` AND m.id = $2`, matchID)
 	if err != nil || len(list) == 0 {
 		return Match{}, errors.Join(err, errNotFound)
 	}
+	s.hub.Send("match", MatchEvent{matchID, list[0].ConversationID}, me, other)
 	return list[0], nil
 }
 
@@ -354,10 +381,16 @@ func (s *Service) Matches(ctx context.Context, me string, after httpx.Cursor, li
 
 // Unmatch ends a match for both people.
 func (s *Service) Unmatch(ctx context.Context, me, id string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE matches SET ended_at = NOW(), end_reason = 'unmatch', ended_by_profile_id = $2
-WHERE id = $1 AND ended_at IS NULL AND $2 IN (profile_a_id, profile_b_id)`, id, me)
-	if err == nil && tag.RowsAffected() == 0 {
-		err = errNotFound
+	e := MatchEvent{MatchID: id}
+	var a, b string
+	err := s.pool.QueryRow(ctx, `UPDATE matches m SET ended_at = NOW(), end_reason = 'unmatch', ended_by_profile_id = $2
+FROM conversations c WHERE c.match_id = m.id AND m.id = $1 AND m.ended_at IS NULL AND $2 IN (m.profile_a_id, m.profile_b_id)
+RETURNING m.profile_a_id::text, m.profile_b_id::text, c.id::text`, id, me).Scan(&a, &b, &e.ConversationID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNotFound
+	}
+	if err == nil {
+		s.hub.Send("match_ended", e, a, b)
 	}
 	return err
 }
@@ -378,8 +411,14 @@ type BlockList struct {
 // Block hides two people from each other and ends everything between them. The
 // other person is not told.
 func (s *Service) Block(ctx context.Context, me, other string) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	var ended MatchEvent
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := lockPair(ctx, tx, me, other); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `SELECT m.id::text, c.id::text FROM matches m JOIN conversations c ON c.match_id = m.id WHERE `+activeMatchSQL, me, other).
+			Scan(&ended.MatchID, &ended.ConversationID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		for _, sql := range []string{
@@ -395,6 +434,10 @@ WHERE status = 'pending' AND (from_profile_id, to_profile_id) IN (($1, $2), ($2,
 		}
 		return nil
 	})
+	if err == nil && ended.MatchID != "" {
+		s.hub.Send("match_ended", ended, me, other) // looks the same as an unmatch
+	}
+	return err
 }
 
 // Unblock lets two people see each other again. A match does not come back.

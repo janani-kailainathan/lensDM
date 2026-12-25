@@ -2,10 +2,7 @@ package auth
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/x509"
 	"encoding/json"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +13,8 @@ import (
 
 	"github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+
+	"lensdm/internal/secret"
 )
 
 // AppleKey signs our requests to Apple. It comes from the Apple Developer site.
@@ -34,22 +33,9 @@ type appleClient struct {
 }
 
 func newAppleClient(key AppleKey, ep Endpoints) (*appleClient, error) {
-	block, _ := pem.Decode(key.PEM)
-	if block == nil {
-		return nil, errors.New("apple private key is not PEM")
-	}
-	parsed, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	signer, err := secret.AppleSigner(key.KeyID, key.PEM)
 	if err != nil {
-		return nil, fmt.Errorf("apple private key: %w", err)
-	}
-	ec, ok := parsed.(*ecdsa.PrivateKey)
-	if !ok {
-		return nil, errors.New("apple private key is not an EC key")
-	}
-	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.ES256, Key: ec},
-		(&jose.SignerOptions{}).WithHeader("kid", key.KeyID))
-	if err != nil {
-		return nil, fmt.Errorf("apple private key: %w", err)
+		return nil, err
 	}
 	return &appleClient{teamID: key.TeamID, signer: signer, ep: ep}, nil
 }

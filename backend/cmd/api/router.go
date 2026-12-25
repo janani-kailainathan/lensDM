@@ -11,11 +11,14 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"lensdm/internal/auth"
+	"lensdm/internal/chat"
 	"lensdm/internal/connections"
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
 )
@@ -32,6 +35,9 @@ type routerDeps struct {
 	verify      *verification.Service
 	posts       *posts.Service
 	connections *connections.Service
+	chat        *chat.Service
+	live        *live.Hub
+	push        *push.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -68,10 +74,13 @@ func newRouter(d routerDeps) http.Handler {
 			d.uploads.Routes(app)
 			d.profiles.Routes(app)
 			d.verify.Routes(app)
+			d.push.Routes(app)
 			app.Group(func(g chi.Router) {
 				g.Use(d.profiles.RequireProfile)
 				d.posts.Routes(g)
 				d.connections.Routes(g)
+				d.chat.Routes(g)
+				d.live.Routes(g)
 			})
 		})
 	})

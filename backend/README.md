@@ -4,9 +4,9 @@ Go backend for lensDM, a marriage matchmaking app. One small process, sized for
 a **1 vCPU / 1 GB** server.
 
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
-sessions, deletion), profiles and files, verification with its admin website, and
-posts with the feed, and
-interest requests, matches, blocks and reports. Chat and push notifications are next.
+sessions, deletion), profiles and files, verification with its admin website,
+posts with the feed, interest requests, matches, blocks, reports, chat
+and push notifications. Payments are next.
 
 | Read | For |
 | --- | --- |
@@ -48,6 +48,9 @@ backend/
 │   ├── adminlog/            # records what administrators do
 │   ├── auth/                # Apple and Google sign-in, sessions, deletion, bans
 │   ├── connections/         # interest requests, matches, blocks, reports
+│   ├── chat/                # messages between two matched people
+│   ├── live/                # WebSocket connections to open apps
+│   ├── push/                # notifications through Apple
 │   ├── config/              # settings from environment variables
 │   ├── database/            # connection pool, migration runner
 │   │   ├── migrations/      # numbered SQL files
@@ -143,6 +146,27 @@ conversation are created together. Only verified people can ask or accept.
 Reports appear on the admin website, with possible children first, then impersonation
 by people who are not verified.
 
+## Chat and notifications
+
+Messages are sent with `POST /v1/conversations/{id}/messages`. The app chooses a
+`client_id` for each one, so sending it again after a lost connection never makes a
+second message. Both people must be matched and verified.
+
+`GET /v1/live` is a WebSocket for open apps: new messages, hearts, read marks, typing,
+requests and matches. It keeps nothing. After every connect, the app loads its
+conversations again to get what it missed. Signing out or a suspension closes the
+connection within a minute.
+
+Notifications are background jobs, sent for requests, accepted requests and messages.
+They name the other person by first name and never contain the message. The server
+always sends them, also when the app is open, because a phone can lose its connection
+without us knowing; the open app decides whether to show them. The texts in English,
+Sinhala and Tamil are in `internal/push/push.go`.
+
+To send real ones, create a key with "Apple Push Notifications service" at
+developer.apple.com and set `APNS_KEY_ID` and `APNS_PRIVATE_KEY` in `.env`. Apps installed
+from Xcode register with `sandbox: true`.
+
 ## Verification
 
 1. `POST /v1/me/verification/code` gives four digits, valid for 30 minutes.
@@ -198,6 +222,7 @@ without Docker, but skips those tests.
 | Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
 | Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, daily limits under simultaneous requests |
 | Matching and safety (`connections`) | Every request path, both people acting at the same moment, waiting times, limits, names and charts before and after a match, blocks, reports |
+| Chat (`chat`, `live`, `push`) | Real WebSockets, retries and both people sending at the same moment, blocking during a send, read marks, private photos and their clean-up, notifications against a fake Apple server |
 | Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
@@ -224,6 +249,7 @@ without Docker, but skips those tests.
 | `R2_REGION` | `auto` | `us-east-1` for MinIO |
 | `R2_USE_PATH_STYLE` | `false` | `true` for MinIO |
 | `UPLOAD_URL_TTL` | `5m` | Also how long a reviewer's link to an ID file works |
+| `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | empty | Push notifications. The `.p8` file in base64. Required in production |
 | `ADMIN_PORT` | off | The admin website |
 | `ADMIN_EMAILS`, `CF_ACCESS_URL`, `CF_ACCESS_AUDIENCE` | required* with `ADMIN_PORT` | Who may enter, and the Cloudflare Access application |
 | `SHUTDOWN_TIMEOUT` | `15s` | |

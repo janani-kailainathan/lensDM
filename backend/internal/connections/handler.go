@@ -75,13 +75,16 @@ func (s *Service) Routes(r chi.Router) {
 			s.fail(w, r, invalid("%s", err))
 			return
 		}
-		var ok, postOK = false, true
+		var ok, postOK, messageOK = false, true, true
 		in.ProfileID, ok = httpx.ParseUUID(in.ProfileID)
 		if in.PostID != "" {
 			in.PostID, postOK = httpx.ParseUUID(in.PostID)
 		}
-		if !ok || !postOK {
-			s.fail(w, r, invalid("profile_id and post_id must be UUIDs"))
+		if in.MessageID != "" {
+			in.MessageID, messageOK = httpx.ParseUUID(in.MessageID)
+		}
+		if !ok || !postOK || !messageOK {
+			s.fail(w, r, invalid("profile_id, post_id and message_id must be UUIDs"))
 			return
 		}
 		s.answer(w, r, nil, s.Report(r.Context(), auth.CurrentSession(r.Context()).AccountID, profile.Current(r.Context()), in))

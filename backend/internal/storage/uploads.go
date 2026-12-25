@@ -21,6 +21,7 @@ const (
 	ProfilePhoto      Purpose = "profile_photo"
 	PostPhoto         Purpose = "post_photo"
 	PostAudio         Purpose = "post_audio"
+	ChatPhoto         Purpose = "chat_photo"
 	VerificationPhoto Purpose = "verification_photo" // of an IC or passport
 	VerificationVideo Purpose = "verification_video" // the selfie video
 )
@@ -31,11 +32,11 @@ type rule struct {
 	maxBytes int64
 }
 
-// Chat photos are added here in a later step.
 var rules = map[Purpose]rule{
 	ProfilePhoto:      {Media, map[string]string{"image/jpeg": "jpg", "image/webp": "webp"}, 2 << 20},
 	PostPhoto:         {Media, map[string]string{"image/jpeg": "jpg", "image/webp": "webp"}, 2 << 20},
 	PostAudio:         {Media, map[string]string{"audio/mp4": "m4a"}, 3 << 20},
+	ChatPhoto:         {Chat, map[string]string{"image/jpeg": "jpg", "image/webp": "webp"}, 2 << 20},
 	VerificationPhoto: {Verification, map[string]string{"image/jpeg": "jpg"}, 5 << 20},
 	VerificationVideo: {Verification, map[string]string{"video/mp4": "mp4"}, 20 << 20},
 }

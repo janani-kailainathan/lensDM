@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"lensdm/internal/adminlog"
+	"lensdm/internal/storage"
 )
 
 const reportsPerDay = 20
@@ -20,7 +21,8 @@ var reportReasons = []string{"impersonation", "inappropriate", "harassment", "sc
 // ReportInput is the body of POST /v1/reports.
 type ReportInput struct {
 	ProfileID string `json:"profile_id"`
-	PostID    string `json:"post_id"` // optional
+	PostID    string `json:"post_id"`    // optional
+	MessageID string `json:"message_id"` // optional: one I received from them
 	Reason    string `json:"reason"`
 	Details   string `json:"details"`
 }
@@ -32,6 +34,8 @@ func (s *Service) Report(ctx context.Context, accountID, me string, in ReportInp
 	switch {
 	case in.ProfileID == me:
 		return invalid("choose someone else")
+	case in.PostID != "" && in.MessageID != "":
+		return invalid("send post_id or message_id, not both")
 	case !slices.Contains(reportReasons, in.Reason):
 		return invalid("reason must be one of %s", strings.Join(reportReasons, ", "))
 	case utf8.RuneCountInString(in.Details) > 1000 || strings.ContainsRune(in.Details, 0):
@@ -44,9 +48,11 @@ func (s *Service) Report(ctx context.Context, accountID, me string, in ReportInp
 		var exists bool
 		var today int
 		if err := tx.QueryRow(ctx, `
-SELECT EXISTS (SELECT 1 FROM profiles WHERE id = $2) AND ($3 = '' OR EXISTS (SELECT 1 FROM posts WHERE id::text = $3 AND profile_id = $2)),
+SELECT EXISTS (SELECT 1 FROM profiles WHERE id = $2) AND ($3 = '' OR EXISTS (SELECT 1 FROM posts WHERE id::text = $3 AND profile_id = $2))
+       AND ($4 = '' OR EXISTS (SELECT 1 FROM messages g JOIN conversations c ON c.id = g.conversation_id JOIN matches m ON m.id = c.match_id
+           WHERE g.id::text = $4 AND g.sender_profile_id = $2 AND $5 IN (m.profile_a_id, m.profile_b_id))),
        (SELECT count(*) FROM reports WHERE reporter_account_id = $1 AND created_at > NOW() - INTERVAL '1 day')`,
-			accountID, in.ProfileID, in.PostID).Scan(&exists, &today); err != nil {
+			accountID, in.ProfileID, in.PostID, in.MessageID, me).Scan(&exists, &today); err != nil {
 			return err
 		}
 		if !exists {
@@ -55,8 +61,9 @@ SELECT EXISTS (SELECT 1 FROM profiles WHERE id = $2) AND ($3 = '' OR EXISTS (SEL
 		if today >= reportsPerDay {
 			return errDailyLimit
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO reports (reporter_account_id, profile_id, post_id, reason, details)
-VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5) ON CONFLICT DO NOTHING`, accountID, in.ProfileID, in.PostID, in.Reason, in.Details)
+		_, err := tx.Exec(ctx, `INSERT INTO reports (reporter_account_id, profile_id, post_id, message_id, reason, details)
+VALUES ($1, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6) ON CONFLICT DO NOTHING`,
+			accountID, in.ProfileID, in.PostID, in.MessageID, in.Reason, in.Details)
 		return err
 	})
 }
@@ -74,6 +81,8 @@ type OpenReport struct {
 	PostID, Caption                   string
 	PostHidden                        bool
 	Photos                            []string
+	MessageID, Message                string
+	MessagePhoto                      *string
 }
 
 // OpenReports returns what needs a decision. The most harmful come first:
@@ -86,9 +95,10 @@ SELECT r.id::text, r.reason, r.details, r.created_at, a.id::text, p.first_name, 
        COALESCE((SELECT rp.handle FROM profile_members rm JOIN profiles rp ON rp.id = rm.profile_id WHERE rm.account_id = r.reporter_account_id AND rm.role = 'self'), ''),
        (SELECT count(*) FROM reports o WHERE o.reporter_account_id = r.reporter_account_id AND o.status = 'dismissed'),
        COALESCE(po.id::text, ''), COALESCE(po.caption, ''), po.hidden_at IS NOT NULL,
-       ARRAY(SELECT object_key FROM post_media WHERE post_id = po.id ORDER BY position)
+       ARRAY(SELECT object_key FROM post_media WHERE post_id = po.id ORDER BY position),
+       COALESCE(g.id::text, ''), COALESCE(g.body, ''), g.object_key
 FROM reports r JOIN profiles p ON p.id = r.profile_id JOIN people pe ON pe.id = p.person_id
-JOIN accounts a ON a.person_id = pe.id LEFT JOIN posts po ON po.id = r.post_id
+JOIN accounts a ON a.person_id = pe.id LEFT JOIN posts po ON po.id = r.post_id LEFT JOIN messages g ON g.id = r.message_id
 WHERE r.status = 'open'
 ORDER BY r.reason = 'underage' DESC, (r.reason = 'impersonation' AND pe.verified_at IS NULL) DESC, r.created_at LIMIT 100`)
 	if err != nil {
@@ -97,7 +107,12 @@ ORDER BY r.reason = 'underage' DESC, (r.reason = 'impersonation' AND pe.verified
 	out, err := pgx.CollectRows(rows, pgx.RowToStructByPos[OpenReport])
 	for i := range out {
 		for j, key := range out[i].Photos {
-			out[i].Photos[j] = s.profiles.PublicURL(key)
+			out[i].Photos[j] = s.uploads.PublicURL(key)
+		}
+		if key := out[i].MessagePhoto; key != nil {
+			if *key, err = s.uploads.PrivateURL(ctx, storage.Chat, *key); err != nil {
+				return nil, err
+			}
 		}
 	}
 	return out, err

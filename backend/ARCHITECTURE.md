@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 6 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 7 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -141,12 +141,14 @@ match:     active  -> ended (unmatch, block or ban)
 
 ## Chat
 
-- One WebSocket per device, with the session token checked on connect.
-- **Save first, then deliver.** The current code confirms a message up to 2 seconds
-  before saving it, so a crash can lose messages. Saving directly is simpler and
-  fast enough at our size.
+- Messages are sent over HTTP. A WebSocket per device only delivers live updates, so
+  sending works even when the live connection is down. The session is checked on
+  connect and every minute.
+- **Save first, then deliver.** A crash can never lose a confirmed message.
+- Both people must be verified. If one loses it, the chat can only be read.
+- At most 60 messages a minute.
 - The app gives each message an ID, so a retry never creates a duplicate.
-- If the other person is offline, send a push without the message text.
+- Every message also sends a push, without its text. The open app hides it.
 - Text and photos at launch. Voice later.
 
 ## Posts by unverified users
@@ -268,7 +270,7 @@ Each step ends with passing tests and updated API docs.
 4. **Verification and admin (done):** ID checks, photo review, suspensions and bans
 5. **Posts, likes and feed (done):** photo posts with sound, five reactions, follows
 6. **Interest, matches, blocks and reports (done):** also compatibility scores
-7. **Chat and push notifications**
+7. **Chat and push notifications (done):** text, photos, hearts, read marks, typing
 8. **Payments:** trial and plan checks, Apple, then the website gateway
 9. **Production:** `local` environment, deploy command, backups, load test
 

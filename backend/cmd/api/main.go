@@ -17,13 +17,16 @@ import (
 
 	"lensdm/internal/admin"
 	"lensdm/internal/auth"
+	"lensdm/internal/chat"
 	"lensdm/internal/config"
 	"lensdm/internal/connections"
 	"lensdm/internal/database"
 	"lensdm/internal/jobs"
+	"lensdm/internal/live"
 	"lensdm/internal/matching"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/secret"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
@@ -108,11 +111,28 @@ func run() error {
 
 	profiles := profile.New(pool, uploads, engines, logger)
 	postsSvc := posts.New(pool, uploads, logger)
-	links := connections.New(pool, profiles, logger)
+	hub := live.NewHub(pool, logger)
+	var pushKey *push.Key
+	if cfg.Auth.PushKeyID != "" {
+		pushKey = &push.Key{TeamID: cfg.Auth.AppleTeamID, KeyID: cfg.Auth.PushKeyID, PEM: cfg.Auth.PushPrivateKey,
+			Production: push.AppleProduction, Sandbox: push.AppleSandbox}
+	} else {
+		logger.Warn("no push key: notifications are not sent")
+	}
+	pusher, err := push.New(pool, logger, pushKey, cfg.Auth.AppleClientIDs)
+	if err != nil {
+		return err
+	}
+	links := connections.New(pool, uploads, profiles, hub, pusher, logger)
+	chats := chat.New(pool, uploads, profiles, hub, pusher, logger)
 	verify := verification.New(pool, uploads, hasher, logger)
 
-	runner := jobs.NewRunner(pool, logger, authSvc.Jobs())
+	handlers := authSvc.Jobs()
+	handlers[push.Job] = pusher.Run
+	runner := jobs.NewRunner(pool, logger, handlers)
 	authSvc.OnEnqueue(runner.Wake)
+	pusher.OnEnqueue(runner.Wake)
+	runner.Every(24*time.Hour, "delete old jobs", runner.DeleteOld)
 	runner.Every(time.Hour, "erase old ID files", verify.CleanUp) // before the next line
 	runner.Every(time.Hour, "clean up unused files", uploads.CleanUp)
 	jobsCtx, stopJobs := context.WithCancel(context.Background())
@@ -121,13 +141,14 @@ func run() error {
 		defer close(jobsDone)
 		runner.Run(jobsCtx)
 	}()
+	go hub.Run(jobsCtx)
 	defer func() { // before pool.Close
 		stopJobs()
 		<-jobsDone
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher})
 
 	servers := []*http.Server{newServer(":"+cfg.Port, router)}
 
@@ -166,6 +187,7 @@ func run() error {
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
+	hub.Close() // the server does not wait for WebSockets
 	for _, srv := range servers {
 		if err := srv.Shutdown(shutdownCtx); err != nil {
 			return fmt.Errorf("http shutdown: %w", err)

@@ -44,6 +44,8 @@ type AuthConfig struct {
 	AppleTeamID     string // empty = no Apple key (dev only)
 	AppleKeyID      string
 	ApplePrivateKey []byte
+	PushKeyID       string // empty = no notifications (dev only)
+	PushPrivateKey  []byte
 }
 
 // R2Config holds Cloudflare R2 (or any S3-compatible store) settings.
@@ -87,6 +89,8 @@ func Load() (Config, error) {
 			AppleTeamID:     l.str("APPLE_TEAM_ID", ""),
 			AppleKeyID:      l.str("APPLE_KEY_ID", ""),
 			ApplePrivateKey: l.base64("APPLE_PRIVATE_KEY"),
+			PushKeyID:       l.str("APNS_KEY_ID", ""),
+			PushPrivateKey:  l.base64("APNS_PRIVATE_KEY"),
 		},
 		R2: R2Config{
 			Endpoint:        l.str("R2_ENDPOINT", ""),
@@ -154,8 +158,15 @@ func (l *loader) checkAuth(cfg Config) {
 	if set != 0 && set != 3 {
 		l.fail(errors.New("set all of APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY, or none"))
 	}
+	push := a.PushKeyID != ""
+	if push != (len(a.PushPrivateKey) > 0) || (push && a.AppleTeamID == "") {
+		l.fail(errors.New("set both APNS_KEY_ID and APNS_PRIVATE_KEY, with APPLE_TEAM_ID, or neither"))
+	}
 	if !cfg.Production {
 		return
+	}
+	if !push {
+		l.fail(errors.New("APNS_KEY_ID and APNS_PRIVATE_KEY are required in production"))
 	}
 	if set == 0 {
 		l.fail(errors.New("APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY are required in production"))

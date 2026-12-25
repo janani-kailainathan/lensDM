@@ -19,9 +19,11 @@ import (
 	"lensdm/internal/connections"
 	"lensdm/internal/database/dbtest"
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/matching"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/storage"
 	"lensdm/internal/storage/storagetest"
 )
@@ -47,8 +49,13 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profiles := profile.New(pool, storage.NewUploads(pool, r2, quiet), engines, quiet)
-	e := &env{pool: pool, svc: connections.New(pool, profiles, quiet)}
+	uploads := storage.NewUploads(pool, r2, quiet)
+	profiles := profile.New(pool, uploads, engines, quiet)
+	pusher, err := push.New(pool, quiet, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := &env{pool: pool, svc: connections.New(pool, uploads, profiles, live.NewHub(pool, quiet), pusher, quiet)}
 	r := chi.NewRouter()
 	r.Use(authSvc.RequireSession, auth.RequireActive)
 	profiles.Routes(r)

@@ -115,6 +115,15 @@ func (r *Runner) Run(ctx context.Context) {
 	}
 }
 
+// DeleteOld removes jobs that finished more than a week ago, and notifications
+// that were given up. Other failed jobs stay: they need a person.
+func (r *Runner) DeleteOld(ctx context.Context) error {
+	_, err := r.pool.Exec(ctx, `
+DELETE FROM jobs WHERE finished_at < NOW() - INTERVAL '7 days'
+OR (finished_at IS NULL AND attempts >= $1 AND kind = 'push' AND created_at < NOW() - INTERVAL '7 days')`, maxAttempts)
+	return err
+}
+
 // RunDue runs every job that is due now.
 func (r *Runner) RunDue(ctx context.Context) error {
 	for ctx.Err() == nil {

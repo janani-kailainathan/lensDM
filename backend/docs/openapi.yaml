@@ -25,6 +25,10 @@ tags:
     description: The feed, posts, reactions and follows.
   - name: Matching
     description: Interest requests and matches.
+  - name: Chat
+    description: Messages between two matched people, and live updates.
+  - name: Notifications
+    description: Notifications on the phone.
   - name: Safety
     description: Blocks and reports.
   - name: Verification
@@ -1722,6 +1726,429 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/conversations:
+    get:
+      tags: [Chat]
+      operationId: listConversations
+      summary: My chats, latest activity first
+      description: "Includes matches without a message yet."
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 30 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/conversations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Chat]
+      operationId: getConversation
+      summary: One chat
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/conversations/{id}/messages:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Chat]
+      operationId: listMessages
+      summary: Messages, newest first
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 30 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [Chat]
+      operationId: sendMessage
+      summary: Send a text or a photo
+      description: "Text, or a photo uploaded with purpose chat_photo and an optional caption. To retry, send the same client_id: the message is saved once."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessageInput" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400":
+          description: "`invalid_request`, or an upload error"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `verification_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`, `chat_unavailable` (they must verify again) or an upload error"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`rate_limited`: 60 messages a minute"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/conversations/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Chat]
+      operationId: markRead
+      summary: Mark everything up to a message as read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReadRequest" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/messages/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Chat]
+      operationId: getMessage
+      summary: One message
+      description: "Renews the link of its photo."
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/messages/{id}/like:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Chat]
+      operationId: likeMessage
+      summary: Put a heart on a message I received
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`: it is my own message"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Chat]
+      operationId: unlikeMessage
+      summary: Remove my heart
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`: it is my own message"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also after the match ended"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/live:
+    get:
+      tags: [Chat]
+      operationId: live
+      summary: Live updates (WebSocket)
+      description: |
+        Connect while the app is open, with the usual Authorization header. Everything is
+        also available over HTTP: after every connect, load the conversations again to get
+        what was missed. Reconnect with a growing, slightly random delay.
+
+        The server sends `LiveEvent` objects. Ignore types you do not know.
+
+        | type | data |
+        | --- | --- |
+        | message | `Message`, also for messages sent from my other devices |
+        | read | `ReadEvent` |
+        | like | `LikeEvent` |
+        | typing | `TypingEvent`. Show it for about 5 seconds |
+        | interest | `InterestEvent`: a request arrived |
+        | match, match_ended | `MatchEvent` |
+
+        The app may only send `LiveInput`, at most every 2 seconds while typing.
+      responses:
+        "101":
+          description: Connected.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveEvent" }
+        "400":
+          description: "`invalid_request`: not a WebSocket request"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/device:
+    put:
+      tags: [Notifications]
+      operationId: registerDevice
+      summary: Send this session's notifications to this phone
+      description: "Call it at every start, because Apple changes tokens. Signing out stops the notifications. The payload has type (message, interest or match) and, for messages and matches, conversation_id. It never contains the text of a message."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Device" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Notifications]
+      operationId: removeDevice
+      summary: Stop notifications on this phone
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 security:
   - session: []
 
@@ -1785,7 +2212,7 @@ components:
       type: object
       required: [purpose, content_type, size_bytes]
       properties:
-        purpose: { type: string, enum: [profile_photo, post_photo, post_audio, verification_photo, verification_video] }
+        purpose: { type: string, enum: [profile_photo, post_photo, post_audio, chat_photo, verification_photo, verification_video] }
         content_type:
           type: string
           description: Profile and post photos may be JPEG or WebP, sound AAC in an .m4a file, document photos JPEG, videos MP4
@@ -2277,6 +2704,7 @@ components:
       properties:
         profile_id: { type: string, format: uuid }
         post_id: { type: string, description: Optional }
+        message_id: { type: string, description: Optional. A message they sent me. Not together with post_id }
         reason: { type: string, enum: [impersonation, inappropriate, harassment, scam, underage, other] }
         details: { type: string, maxLength: 1000 }
     EngineResult:
@@ -2427,3 +2855,104 @@ components:
         harmony: { type: number }
         weight: { type: number }
     ID: { type: string, format: uuid }
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }
+        client_id: { type: string, format: uuid, description: The ID chosen by the app that sent it }
+        sender_id: { type: string, format: uuid, description: A profile ID }
+        type: { type: string, enum: [text, photo] }
+        body: { type: string, description: The text or caption }
+        photo_url: { type: [string, "null"], description: "Works for a few minutes. Get the message again for a new link" }
+        liked: { type: boolean, description: By the person who received it }
+        created_at: { type: string, format: date-time }
+    MessageList:
+      type: object
+      properties:
+        messages:
+          type: array
+          items: { $ref: "#/components/schemas/Message" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    Conversation:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        match_id: { type: string, format: uuid }
+        person: { $ref: "#/components/schemas/Card" }
+        last_message: 
+          oneOf:
+            - $ref: "#/components/schemas/Message"
+            - type: "null"
+        unread_count: { type: integer, maximum: 100, description: 100 means 100 or more }
+        their_read_at: { type: [string, "null"], format: date-time, description: They read my messages up to this time }
+        updated_at: { type: string, format: date-time }
+    ConversationList:
+      type: object
+      properties:
+        conversations:
+          type: array
+          items: { $ref: "#/components/schemas/Conversation" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    MessageInput:
+      type: object
+      required: [client_id]
+      properties:
+        client_id: { type: string, format: uuid, description: A new random ID for each message }
+        body: { type: string, maxLength: 4000 }
+        upload_id: { type: string, description: Of a chat_photo upload }
+    ReadRequest:
+      type: object
+      required: [message_id]
+      properties:
+        message_id: { type: string, format: uuid }
+    Device:
+      type: object
+      required: [push_token, app_id]
+      properties:
+        push_token: { type: string, description: Hexadecimal }
+        app_id: { type: string, description: "The bundle ID", examples: [com.lensdm.app.dev] }
+        sandbox: { type: boolean, description: True when installed from Xcode }
+    LiveEvent:
+      type: object
+      properties:
+        type: { type: string, enum: [message, read, like, typing, interest, match, match_ended] }
+        data:
+          oneOf:
+            - $ref: "#/components/schemas/Message"
+            - $ref: "#/components/schemas/ReadEvent"
+            - $ref: "#/components/schemas/LikeEvent"
+            - $ref: "#/components/schemas/TypingEvent"
+            - $ref: "#/components/schemas/InterestEvent"
+            - $ref: "#/components/schemas/MatchEvent"
+    LiveInput:
+      type: object
+      properties:
+        type: { type: string, enum: [typing] }
+        conversation_id: { type: string, format: uuid }
+    ReadEvent:
+      type: object
+      properties:
+        conversation_id: { type: string, format: uuid }
+        profile_id: { type: string, format: uuid, description: Who read }
+        read_at: { type: string, format: date-time }
+    LikeEvent:
+      type: object
+      properties:
+        conversation_id: { type: string, format: uuid }
+        message_id: { type: string, format: uuid }
+        liked: { type: boolean }
+    TypingEvent:
+      type: object
+      properties:
+        conversation_id: { type: string, format: uuid }
+        profile_id: { type: string, format: uuid }
+    InterestEvent:
+      type: object
+      properties:
+        interest_id: { type: string, format: uuid }
+    MatchEvent:
+      type: object
+      properties:
+        match_id: { type: string, format: uuid }
+        conversation_id: { type: string, format: uuid }

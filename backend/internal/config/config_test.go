@@ -17,6 +17,7 @@ func setAll(t *testing.T, env map[string]string) {
 		"ENCRYPTION_KEY": key(1), "IDENTIFIER_HASH_KEY": key(2), "CLIENT_IP_HEADER": "CF-Connecting-IP",
 		"APPLE_CLIENT_IDS": "a, b", "GOOGLE_CLIENT_IDS": "g", "APPLE_TEAM_ID": "T", "APPLE_KEY_ID": "K",
 		"APPLE_PRIVATE_KEY": base64.StdEncoding.EncodeToString([]byte("pem")),
+		"APNS_KEY_ID":       "P", "APNS_PRIVATE_KEY": base64.StdEncoding.EncodeToString([]byte("pem")),
 	}
 	for k, v := range env {
 		base[k] = v
@@ -43,6 +44,8 @@ func TestProductionIsStrict(t *testing.T) {
 		"example key":  {map[string]string{"ENCRYPTION_KEY": devKey}, "example dev keys"},
 		"no apple key": {map[string]string{"APPLE_TEAM_ID": "", "APPLE_KEY_ID": "", "APPLE_PRIVATE_KEY": ""}, "required in production"},
 		"partial key":  {map[string]string{"APPLE_KEY_ID": ""}, "or none"},
+		"no push key":  {map[string]string{"APNS_KEY_ID": "", "APNS_PRIVATE_KEY": ""}, "APNS_KEY_ID and APNS_PRIVATE_KEY are required"},
+		"half push":    {map[string]string{"APNS_PRIVATE_KEY": ""}, "or neither"},
 		"no google":    {map[string]string{"GOOGLE_CLIENT_IDS": ""}, "GOOGLE_CLIENT_IDS"},
 		"no ip header": {map[string]string{"CLIENT_IP_HEADER": ""}, "CLIENT_IP_HEADER"},
 		"short key":    {map[string]string{"IDENTIFIER_HASH_KEY": "c2hvcnQ="}, "32 bytes"},
@@ -59,7 +62,7 @@ func TestProductionIsStrict(t *testing.T) {
 
 func TestDevNeedsNoProviderSetup(t *testing.T) {
 	setAll(t, map[string]string{"APP_ENV": "dev", "CLIENT_IP_HEADER": "", "GOOGLE_CLIENT_IDS": "",
-		"APPLE_TEAM_ID": "", "APPLE_KEY_ID": "", "APPLE_PRIVATE_KEY": ""})
+		"APPLE_TEAM_ID": "", "APPLE_KEY_ID": "", "APPLE_PRIVATE_KEY": "", "APNS_KEY_ID": "", "APNS_PRIVATE_KEY": ""})
 	if _, err := Load(); err != nil {
 		t.Fatal(err)
 	}

@@ -10,10 +10,13 @@ import (
 	"testing"
 
 	"lensdm/internal/auth"
+	"lensdm/internal/chat"
 	"lensdm/internal/connections"
 	"lensdm/internal/httpx"
+	"lensdm/internal/live"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
+	"lensdm/internal/push"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
 )
@@ -39,7 +42,7 @@ func wantError(t *testing.T, rec *httptest.ResponseRecorder, status int, code ht
 }
 
 func TestRouterErrorsUseTheStandardFormat(t *testing.T) {
-	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, ping: func(context.Context) error { return nil }})
+	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}, ping: func(context.Context) error { return nil }})
 	wantError(t, do(t, r, "GET", "/nope"), http.StatusNotFound, httpx.CodeNotFound)
 	wantError(t, do(t, r, "GET", "/v1/nope"), http.StatusNotFound, httpx.CodeNotFound)
 	wantError(t, do(t, r, "POST", "/healthz"), http.StatusMethodNotAllowed, httpx.CodeMethodNotAllowed)
@@ -58,7 +61,7 @@ func TestPanicBecomesInternalError(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	var pingErr error
-	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, ping: func(context.Context) error { return pingErr }})
+	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}, ping: func(context.Context) error { return pingErr }})
 	if rec := do(t, r, "GET", "/healthz"); rec.Code != http.StatusOK {
 		t.Errorf("healthy: status %d", rec.Code)
 	}

@@ -6,6 +6,8 @@
 {{if .PostID}}<p>About a post{{if .PostHidden}} (hidden){{end}}{{with .Caption}}: {{.}}{{end}}</p>
 <div class="files photos">{{range .Photos}}<figure><img src="{{.}}" alt="Reported post"></figure>{{end}}</div>
 {{if not .PostHidden}}<form method="post" action="/posts/{{.PostID}}"><p><input type="hidden" name="back" value="reports"><button name="decision" value="hide">Hide the post</button></p></form>{{end}}{{end}}
+{{if .MessageID}}<p>About a private message{{with .Message}}: “{{.}}”{{end}}</p>
+{{with .MessagePhoto}}<div class="files photos"><figure><img src="{{.}}" alt="Reported message photo"></figure></div>{{end}}{{end}}
 <form method="post" action="/reports/{{.ID}}"><p><button name="decision" value="actioned">Done: I acted on it</button> <button name="decision" value="dismissed">Dismiss: nothing wrong</button></p></form>
 {{else}}<p>No open reports.</p>{{end}}
 {{end}}
