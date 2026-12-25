@@ -171,18 +171,23 @@ func (s *Service) SignIn(ctx context.Context, p Provider, c Credentials) (SignIn
 		return SignInResponse{}, err
 	}
 	var out SignInResponse
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		accountID, created, err := s.findOrCreateAccount(ctx, tx, l)
-		if err != nil {
-			return err
-		}
-		out.NewAccount = created
-		if out.Token, out.ExpiresAt, err = createSession(ctx, tx, accountID); err != nil {
-			return err
-		}
-		out.Account, err = loadAccount(ctx, tx, accountID)
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		out, err = s.signIn(ctx, tx, l)
 		return err
 	})
+	return out, err
+}
+
+func (s *Service) signIn(ctx context.Context, tx pgx.Tx, l login) (out SignInResponse, err error) {
+	accountID, created, err := s.findOrCreateAccount(ctx, tx, l)
+	if err != nil {
+		return out, err
+	}
+	out.NewAccount = created
+	if out.Token, out.ExpiresAt, err = createSession(ctx, tx, accountID); err != nil {
+		return out, err
+	}
+	out.Account, err = loadAccount(ctx, tx, accountID)
 	return out, err
 }
 

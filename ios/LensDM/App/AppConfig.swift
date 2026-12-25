@@ -1,10 +1,47 @@
 import Foundation
 
 enum AppConfig {
-    /// Which services the app runs on. Mock data for now; switch to the
-    /// backend-backed set once Core/Network is in place.
-    static let services: AppServices = .mock
+    /// The prototype's sample data, without a server: `-ldMock YES`, or any
+    /// `-ldScreen` (see DebugJump). Debug builds only.
+    static var usesMock: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "ldMock") || DebugJump.fromLaunchArguments() != nil
+        #else
+        false
+        #endif
+    }
 
-    /// The Go backend (backend/). Used once the network layer is added.
-    static let apiBaseURL = URL(string: "http://localhost:8080/api/v1")!
+    /// The Go backend. Debug builds use the one on this Mac (`make run` in
+    /// backend/); a real phone needs the Mac's address:
+    /// `-ldAPI http://192.168.1.10:8080`.
+    static var apiURL: URL {
+        #if DEBUG
+        if let custom = UserDefaults.standard.string(forKey: "ldAPI").flatMap(URL.init(string:)) { return custom }
+        return URL(string: "http://localhost:8080")!
+        #else
+        return URL(string: "https://api.lensdm.com")!
+        #endif
+    }
+
+    static var websiteURL: URL {
+        #if DEBUG
+        URL(string: "http://localhost:8082")!
+        #else
+        URL(string: "https://lensdm.com")!
+        #endif
+    }
+
+    /// The account is real. Everything else still shows sample data.
+    static func services() -> AppServices {
+        var services = AppServices.mock
+        if !usesMock {
+            let api = APIClient(baseURL: apiURL)
+            #if DEBUG
+            // For tests: start without the last session.
+            if UserDefaults.standard.bool(forKey: "ldSignedOut") { api.forgetToken() }
+            #endif
+            services.account = LiveAccountService(api: api)
+        }
+        return services
+    }
 }

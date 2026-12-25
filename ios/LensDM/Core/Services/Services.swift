@@ -1,8 +1,8 @@
 import Foundation
 
 // Screens talk to these protocols only. `MockServices` (Core/Mock) backs them
-// with the prototype's sample data; a backend-backed set (Core/Network) will
-// replace it without any screen changing. Choose the set in `AppServices`.
+// with the prototype's sample data. Services move to the backend (Core/Network)
+// one at a time; `AppConfig.services()` chooses.
 
 protocol FeedService {
     func posts() async throws -> [Post]
@@ -48,12 +48,33 @@ protocol AssistantService {
 }
 
 protocol AccountService {
+    /// False for the prototype's sample data.
+    var isLive: Bool { get }
+    /// What to do when the server ends the session.
+    func onSignedOut(_ action: @escaping () -> Void)
+
     /// Texts a 6-digit sign-in code to a phone number (E.164, e.g. +94771234567).
     func requestCode(phone: String) async throws
     /// Checks the code. True when it matches and the user is signed in.
     func verifyCode(_ code: String, phone: String) async throws -> Bool
+
+    /// Continues the last session, if there is one.
+    func restore() async throws -> AccountState
+    /// Signs in without Apple or Google. Only a `dev` server accepts it.
+    func signInForTesting(name: String) async throws -> AccountState
+    func signOut() async
+    func deleteAccount() async throws
+
     func currentUser() async throws -> MyProfile
-    func save(_ profile: MyProfile) async throws
+    /// Creates or changes the profile.
+    func save(_ profile: MyProfile, dateOfBirth: Date) async throws -> AccountSnapshot
+    func save(seeking: PartnerRole) async throws
+    func save(_ settings: AccountSettings) async throws
+    /// These return the new list. The first photo is the main one.
+    func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto]
+    func removePhoto(_ id: String) async throws -> [ProfilePhoto]
+    func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto]
+
     func save(_ horoscope: Horoscope) async throws
     func submit(_ verification: Verification) async throws -> Verification.Status
 }

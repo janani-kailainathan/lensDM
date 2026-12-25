@@ -7,6 +7,7 @@ struct Avatar: View {
     var size: CGFloat = 50
     var ring: Color? = nil
     var ringWidth: CGFloat = 2
+    var photo: URL? = nil
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -15,6 +16,7 @@ struct Avatar: View {
             .foregroundStyle(Color.white)
             .frame(width: size, height: size)
             .background(Circle().fill(tint))
+            .overlay { if let photo { RemotePhoto(url: photo).clipShape(Circle()) } }
             .overlay { if let ring { Circle().strokeBorder(ring, lineWidth: ringWidth) } }
             .accessibilityHidden(true)
     }

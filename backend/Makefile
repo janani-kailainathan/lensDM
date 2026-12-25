@@ -18,16 +18,17 @@ down: ## Stop them (data is kept)
 	$(COMPOSE) down
 
 run: up ## Run the API on the dev environment
-	$(DEV_ENV) go run ./cmd/api
+	$(DEV_ENV) go run -tags devlogin ./cmd/api
 
 docs: up ## Run the API with docs at http://localhost:8080/docs
-	$(DEV_ENV) go run -tags devdocs ./cmd/api
+	$(DEV_ENV) go run -tags devdocs,devlogin ./cmd/api
 
 test: up ## Run every test on the separate lensdm_test database
 	@$(COMPOSE) exec -T postgres psql -U lensdm -d lensdm -tAc "SELECT 1 FROM pg_database WHERE datname = 'lensdm_test'" | grep -q 1 \
 		|| $(COMPOSE) exec -T postgres createdb -U lensdm lensdm_test
 	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' R2_TEST_ENDPOINT='$(R2_TEST_ENDPOINT)' \
 		go test -race -count=1 ./...
+	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' go test -race -count=1 -tags devlogin -run TestDevLogin ./internal/auth
 
 db-reset: up ## Erase the dev database (the next run recreates it)
 	$(COMPOSE) exec -T postgres psql -U lensdm -d lensdm -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public'

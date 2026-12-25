@@ -49,6 +49,7 @@ struct MyHoroscopeForm: View {
                 }
             }
             Button("Save horoscope") {
+                guard !app.isLive else { return app.showToast("Saving your horoscope is not connected yet") }
                 Task {
                     try? await app.services.account.save(app.horoscope)
                     await app.refreshChart()

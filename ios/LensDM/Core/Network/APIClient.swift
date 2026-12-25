@@ -1,0 +1,137 @@
+import Foundation
+
+/// A failed request, with a text for the person.
+enum APIError: LocalizedError, Equatable {
+    /// No connection, or the server did not answer.
+    case offline
+    /// The server refused. `code` never changes; see the backend README.
+    case server(status: Int, code: String)
+    /// The answer made no sense.
+    case unexpected
+
+    var code: String? { if case let .server(_, code) = self { code } else { nil } }
+
+    var errorDescription: String? {
+        switch self {
+        case .offline: return "Can't reach LensDM. Check your connection."
+        case .unexpected: return "Something went wrong. Please try again."
+        case let .server(_, code):
+            switch code {
+            case "unauthenticated": return "Please sign in again."
+            case "account_not_active", "account_banned": return "This account is suspended."
+            case "handle_taken": return "That username is taken. Try another one."
+            case "underage": return "You must be 18 or over."
+            case "locked_after_verification": return "Your name, birthday and gender can't change once you're verified."
+            case "photo_limit": return "You can have up to 6 photos."
+            case "file_not_allowed": return "This photo can't be used. Try another one."
+            case "rate_limited", "too_many_uploads": return "Too many tries. Please wait a while."
+            case "plan_required": return "Your free month is over."
+            case "invalid_request": return "Please check what you entered."
+            default: return "Something went wrong. Please try again."
+            }
+        }
+    }
+}
+
+/// Talks to the Go backend (backend/docs/openapi.yaml).
+final class APIClient {
+    /// Called when the server no longer accepts the token.
+    var onSignedOut: (() -> Void)?
+
+    private let baseURL: URL
+    private let keychain: Keychain
+    private let session: URLSession
+    private(set) var token: String?
+
+    init(baseURL: URL) {
+        self.baseURL = baseURL
+        keychain = Keychain(service: "lensdm " + baseURL.absoluteString)
+        token = keychain.read()
+        let config = URLSessionConfiguration.ephemeral // answers are private: no disk cache
+        config.timeoutIntervalForRequest = 20
+        session = URLSession(configuration: config)
+    }
+
+    func signIn(token: String) {
+        self.token = token
+        keychain.save(token)
+    }
+
+    func forgetToken() {
+        token = nil
+        keychain.delete()
+    }
+
+    // MARK: Requests
+
+    func get<Out: Decodable>(_ path: String) async throws -> Out {
+        try decode(await send("GET", path))
+    }
+
+    func send<Out: Decodable>(_ method: String, _ path: String, _ body: some Encodable) async throws -> Out {
+        try decode(await send(method, path, json: Self.encoder.encode(body)))
+    }
+
+    /// The plain request behind the others.
+    @discardableResult
+    func send(_ method: String, _ path: String, json: Data? = nil) async throws -> Data {
+        var request = URLRequest(url: baseURL.appending(path: "v1/" + path))
+        request.httpMethod = method
+        request.httpBody = json
+        if json != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let used = token
+        if let used { request.setValue("Bearer " + used, forHTTPHeaderField: "Authorization") }
+        let (data, status) = try await perform { try await session.data(for: request) }
+        guard !(200..<300).contains(status) else { return data }
+        let code = (try? Self.decoder.decode(ErrorBody.self, from: data))?.error.code ?? ""
+        // Only if nobody signed in again while this was on its way.
+        if status == 401, used != nil, used == token {
+            forgetToken()
+            onSignedOut?()
+        }
+        throw APIError.server(status: status, code: code)
+    }
+
+    /// Sends a file straight to storage, with a link from `POST /v1/uploads`.
+    func upload(_ data: Data, to url: URL, headers: [String: String]) async throws {
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        for (name, value) in headers where name.lowercased() != "content-length" { // set by iOS
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        let (_, status) = try await perform { try await session.upload(for: request, from: data) }
+        guard (200..<300).contains(status) else { throw APIError.unexpected }
+    }
+
+    private func perform(_ work: () async throws -> (Data, URLResponse)) async throws -> (Data, Int) {
+        do {
+            let (data, response) = try await work()
+            guard let http = response as? HTTPURLResponse else { throw APIError.unexpected }
+            return (data, http.statusCode)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw CancellationError() }
+            throw APIError.offline
+        }
+    }
+
+    private func decode<Out: Decodable>(_ data: Data) throws -> Out {
+        do { return try Self.decoder.decode(Out.self, from: data) } catch { throw APIError.unexpected }
+    }
+
+    private struct ErrorBody: Decodable {
+        struct Detail: Decodable { let code: String }
+        let error: Detail
+    }
+
+    private static let encoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return e
+    }()
+
+    private static let decoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return d
+    }()
+}

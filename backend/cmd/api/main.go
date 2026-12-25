@@ -93,6 +93,13 @@ func run() error {
 	}
 	logger.Info("database ready", "max_conns", cfg.DBMaxConns, "version", version)
 
+	if auth.DevLogin {
+		if cfg.Production {
+			return errors.New("this program was built with the test login, which is not allowed in production")
+		}
+		logger.Warn("TEST LOGIN IS ON: anyone who reaches this server can sign in as anyone")
+	}
+
 	// --- Features and background jobs ----------------------------------------
 	box, err := secret.NewBox(cfg.EncryptionKey)
 	if err != nil {

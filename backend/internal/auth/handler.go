@@ -38,6 +38,7 @@ func (s *Service) Routes(r chi.Router) {
 			})))
 		g.Post("/auth/apple", s.handleSignIn(Apple))
 		g.Post("/auth/google", s.handleSignIn(Google))
+		s.devRoutes(g) // nothing in normal builds
 	})
 	r.Group(func(g chi.Router) {
 		g.Use(s.RequireSession)

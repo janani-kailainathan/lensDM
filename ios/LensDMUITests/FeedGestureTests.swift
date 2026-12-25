@@ -241,7 +241,11 @@ final class FeedGestureTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Text: Sunday'"))
                         .firstMatch.waitForExistence(timeout: 2), "text was not placed")
         app.buttons["Filters"].tap()
-        app.buttons["Mono"].tap()
+        let mono = app.buttons["Mono"] // past the edge of the row at first
+        XCTAssertTrue(mono.waitForExistence(timeout: 2))
+        let row = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 300, dy: mono.frame.midY))
+        row.press(forDuration: 0.05, thenDragTo: row.withOffset(CGVector(dx: -200, dy: 0)))
+        mono.tap()
         XCTAssertTrue(app.buttons["Filters, Mono"].waitForExistence(timeout: 2))
     }
 

@@ -106,6 +106,10 @@ to sign in, and `DELETE /v1/me` erases the account. Deleting also withdraws our
 Apple access through a background job, retried for about two days if Apple is down.
 Look for `job failed` errors in the logs.
 
+`make run` and `make docs` also accept a test login: `POST /v1/auth/dev` with
+`{"name": "amaya"}`. The same name always gets the same account. It is compiled in only
+with `-tags devlogin`, and such a program refuses to start in production.
+
 To try real sign-ins on `dev`, put your own `GOOGLE_CLIENT_IDS` and `APPLE_*` values
 in `.env`. Tests use a fake Apple and Google and need none of this.
 

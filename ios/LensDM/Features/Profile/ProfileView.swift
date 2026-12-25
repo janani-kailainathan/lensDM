@@ -121,7 +121,8 @@ struct ProfileView: View {
         let c = theme.colors
         let featured = creator?.isFeatured ?? false
         return VStack(spacing: 14) {
-            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92)
+            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92,
+                   photo: isMe ? app.me.photos.first?.url : nil)
                 .padding(4)
                 .background(Circle().fill(c.bg))
                 .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2.5).padding(1) } }
@@ -194,7 +195,7 @@ struct ProfileView: View {
             return f.summary
         }
         let age = Calendar.current.dateComponents([.year], from: app.horoscope.dateOfBirth, to: .now).year ?? 0
-        return "\(age) · \(app.me.city) · \(app.me.job)"
+        return ["\(age)", app.me.city, app.me.job].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private var stats: [(value: String, label: String, kind: PeopleListView.Kind?)] {
@@ -274,7 +275,7 @@ struct ProfileView: View {
                             chevron: true)
                 }
                 .buttonStyle(.plain)
-                infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: app.me.community)
+                infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: app.me.community.isEmpty ? "Not set" : app.me.community)
             }
         }
     }
@@ -345,9 +346,15 @@ struct ProfileView: View {
                 grid(count: count, offset: 0, icon: .play, newFirst: isMe && app.lastPostIsNew)
             }
         case .photos:
-            grid(count: isMe ? 3 : 6, offset: 2, icon: .favorite, newFirst: false)
+            if isMe && app.isLive {
+                empty("photo", "Your photo posts will appear here.")
+            } else {
+                grid(count: isMe ? 3 : 6, offset: 2, icon: .favorite, newFirst: false)
+            }
         case .liked:
-            if isMe {
+            if isMe && app.isLive {
+                empty("heart", "Posts you like will appear here.")
+            } else if isMe {
                 grid(count: 4, offset: 5, icon: .favorite, newFirst: false)
             } else {
                 empty("lock", "\(creator?.firstName ?? "Their")'s likes are private.")
@@ -408,20 +415,27 @@ struct MeView: View {
     @State private var showVerify = false
     @State private var showType = false
 
+    private func verify() {
+        if app.isLive { app.showToast("The ID check is not connected yet") } else { showVerify = true }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             ProfileView(subject: .me,
                         onSettings: { path.append(.settings) },
                         onEdit: { path.append(.edit) },
-                        onVerify: { showVerify = true },
+                        onVerify: verify,
                         onPeople: { path.append(.people($0)) },
                         isTopmost: path.isEmpty)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
-                    case .edit: EditProfileView(onVerify: { showVerify = true })
-                    case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
+                    case .edit: EditProfileView(onVerify: verify)
+                    case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: verify)
                     case let .people(kind): PeopleListView(owner: nil, kind: kind)
                     }
+                }
+                .onChange(of: path) { old, new in
+                    if old.contains(.edit) && !new.contains(.edit) { app.revertUnsavedProfile() }
                 }
         }
         .sheet(isPresented: $showVerify) {

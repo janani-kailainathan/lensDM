@@ -6,7 +6,9 @@ struct OnboardingFlow: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
-    static let stepCount = 5
+    /// With a real account only the first two steps exist so far. The others
+    /// are connected to the backend in later steps.
+    private var stepCount: Int { app.isLive ? 2 : 5 }
 
     var body: some View {
         let step = app.onboardingStep
@@ -48,17 +50,22 @@ struct OnboardingFlow: View {
     private func progressToolbar(_ step: Int) -> some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button("Back", systemImage: Icon.back.rawValue) {
-                withAnimation(.smooth(duration: 0.3)) { app.onboardingStep = max(0, step - 1) }
+                // Back from the first step also ends a real sign-in.
+                if step == 1, app.isLive {
+                    Task { await app.signOut() }
+                } else {
+                    withAnimation(.smooth(duration: 0.3)) { app.onboardingStep = max(0, step - 1) }
+                }
             }
         }
         ToolbarItem(placement: .principal) {
-            ProgressView(value: Double(step), total: Double(Self.stepCount))
+            ProgressView(value: Double(step), total: Double(stepCount))
                 .frame(width: 160)
                 .animation(.easeOut(duration: 0.3), value: step)
-                .accessibilityLabel("Step \(step) of \(Self.stepCount)")
+                .accessibilityLabel("Step \(step) of \(stepCount)")
         }
         ToolbarItem(placement: .topBarTrailing) {
-            Text("\(step) of \(Self.stepCount)")
+            Text("\(step) of \(stepCount)")
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
@@ -120,12 +127,19 @@ extension View {
 private struct StepButtonBar<Buttons: View>: View {
     let buttons: Buttons
     @Environment(\.theme) private var theme
+    /// Above the keyboard, the buttons would cover the next field.
+    @State private var typing = false
 
     var body: some View {
-        VStack(spacing: 4) { buttons }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 8)
+        VStack(spacing: 4) {
+            if !typing {
+                VStack(spacing: 4) { buttons }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
 }
 
@@ -224,7 +238,7 @@ private struct WelcomeStep: View {
                             .foregroundStyle(m.fgMuted)
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    buttons.padding(.top, 6)
+                    if app.isLive { LaunchSignIn(terms: termsText).padding(.top, 6) } else { buttons.padding(.top, 6) }
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
@@ -294,6 +308,72 @@ private struct WelcomeStep: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, -8)
         }
+    }
+}
+
+/// Signing in at launch: Apple and Google only. Both wait for their developer
+/// accounts; until then, debug builds have a test sign-in.
+private struct LaunchSignIn: View {
+    let terms: AttributedString
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @State private var asksName = false
+    @State private var name = ""
+    @State private var busy = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            // Apple's rules: white on dark backgrounds.
+            Button { app.showToast("Apple sign-in is not set up yet") } label: {
+                Label("Sign in with Apple", systemImage: Icon.apple.rawValue)
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.white)
+
+            Button { app.showToast("Google sign-in is not set up yet") } label: {
+                Label {
+                    Text("Continue with Google")
+                } icon: {
+                    Image(.logoGoogle).resizable().scaledToFit().frame(width: 20, height: 20)
+                }
+                .foregroundStyle(theme.media.fg)
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(theme.media.fg)
+
+            #if DEBUG
+            Button(busy ? "Signing in…" : "Test sign-in") { asksName = true }
+                .buttonStyle(.borderless)
+                .disabled(busy)
+                .alert("Test sign-in", isPresented: $asksName) {
+                    TextField("Name", text: $name)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button("Cancel", role: .cancel) {}
+                    Button("Sign in") {
+                        busy = true
+                        Task {
+                            await app.signInForTesting(name: name)
+                            busy = false
+                        }
+                    }
+                } message: {
+                    Text("The same name always opens the same account. Works only with the server on your Mac.")
+                }
+            #endif
+
+            Text(terms)
+                .textStyle(theme.type.caption)
+                .foregroundStyle(theme.media.fg.opacity(0.55))
+                .tint(theme.media.fg.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
     }
 }
 
@@ -373,10 +453,10 @@ private extension WelcomeStep {
     /// Terms and Privacy Policy, underlined links.
     var termsText: AttributedString {
         var terms = AttributedString("Terms")
-        terms.link = URL(string: "https://lensdm.com/terms")
+        terms.link = AppConfig.websiteURL.appending(path: "terms")
         terms.underlineStyle = .single
         var privacy = AttributedString("Privacy Policy")
-        privacy.link = URL(string: "https://lensdm.com/privacy")
+        privacy.link = AppConfig.websiteURL.appending(path: "privacy")
         privacy.underlineStyle = .single
         return AttributedString("By continuing you agree to the ") + terms + AttributedString(" and ") + privacy + AttributedString(".")
     }
@@ -707,12 +787,14 @@ private struct LanguageStep: View {
 // MARK: - 2 About you
 
 private struct AboutYouStep: View {
+    @State private var saving = false
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
     var body: some View {
         @Bindable var app = app
-        let ready = !app.me.name.trimmingCharacters(in: .whitespaces).isEmpty
+        let ready = !app.me.firstName.trimmingCharacters(in: .whitespaces).isEmpty
+            && app.me.handleIsValid && CalendarDay.age(app.horoscope.dateOfBirth) >= 18
         FormPage {
             StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.")
             GroupedSection(header: "I am a",
@@ -724,17 +806,24 @@ private struct AboutYouStep: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            GroupedSection(header: "Details") {
-                TextRow(title: "Name", text: $app.me.name, prompt: "Your full name", content: .name)
+            GroupedSection(header: "Details", footer: "You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.") {
+                NameRows()
                 FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                 TextRow(title: "City", text: $app.me.city, prompt: "Where you live", content: .addressCity)
                 TextRow(title: "Community", text: $app.me.community, prompt: "e.g. Sinhala Buddhist")
             }
         }
         .stepButtons {
-            Button("Continue") { if ready { app.nextOnboardingStep() } }
-                .buttonStyle(.ld(.primary, size: .large, enabled: ready))
-                .disabled(!ready)
+            Button(saving ? "Saving…" : "Continue") {
+                guard app.isLive else { return app.nextOnboardingStep() }
+                saving = true
+                Task {
+                    await app.finishSignUp()
+                    saving = false
+                }
+            }
+            .buttonStyle(.ld(.primary, size: .large, enabled: ready && !saving))
+            .disabled(!ready || saving)
         }
     }
 
@@ -747,6 +836,31 @@ private struct AboutYouStep: View {
                 app.me.seeking = g == .male ? .bride : .groom
             }
         )
+    }
+}
+
+/// First name, last name and username.
+struct NameRows: View {
+    @Environment(AppModel.self) private var app
+    @FocusState private var focus: Field?
+
+    private enum Field { case first, last, handle }
+
+    var body: some View {
+        @Bindable var app = app
+        TextRow(title: "First name", text: $app.me.firstName, prompt: "Required", content: .givenName)
+            .focused($focus, equals: .first)
+            .submitLabel(.next)
+            .onSubmit { focus = .last }
+        TextRow(title: "Last name", text: $app.me.lastName, prompt: "As on your ID", content: .familyName)
+            .focused($focus, equals: .last)
+            .submitLabel(.next)
+            .onSubmit { focus = .handle }
+        TextRow(title: "Username", text: $app.me.handle, prompt: "e.g. amaya.p", content: .username)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .focused($focus, equals: .handle)
+            .submitLabel(.done)
     }
 }
 
@@ -763,11 +877,13 @@ struct TextRow: View {
         HStack(spacing: 12) {
             Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
                 .fixedSize()
+                .accessibilityHidden(true)
             TextField(title, text: $text, prompt: Text(prompt))
                 .textStyle(theme.type.body)
                 .multilineTextAlignment(.trailing)
                 .textContentType(content)
                 .foregroundStyle(theme.colors.mut)
+                .accessibilityLabel(title) // the prompt would hide the title from VoiceOver
         }
         .frame(minHeight: inForm ? nil : 44)
     }

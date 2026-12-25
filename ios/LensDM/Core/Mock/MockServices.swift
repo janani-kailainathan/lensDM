@@ -117,11 +117,26 @@ struct MockAssistantService: AssistantService {
 }
 
 struct MockAccountService: AccountService {
+    var isLive: Bool { false }
+    func onSignedOut(_ action: @escaping () -> Void) {}
+    func restore() async throws -> AccountState { .signedOut }
+    func signInForTesting(name: String) async throws -> AccountState { .needsProfile }
+    func signOut() async {}
+    func deleteAccount() async throws {}
     func requestCode(phone: String) async throws {}
     /// Any six digits sign in.
     func verifyCode(_ code: String, phone: String) async throws -> Bool { code.count == 6 }
     func currentUser() async throws -> MyProfile { MockData.me }
-    func save(_ profile: MyProfile) async throws {}
+    func save(_ profile: MyProfile, dateOfBirth: Date) async throws -> AccountSnapshot {
+        AccountSnapshot(profile: profile, dateOfBirth: dateOfBirth, verified: false, posts: 0,
+                        settings: AccountSettings(language: .english, visibility: .everyone, paused: false,
+                                                  notifyInterests: true, notifyMessages: true), logins: [])
+    }
+    func save(seeking: PartnerRole) async throws {}
+    func save(_ settings: AccountSettings) async throws {}
+    func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto] { [] }
+    func removePhoto(_ id: String) async throws -> [ProfilePhoto] { [] }
+    func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto] { [] }
     func save(_ horoscope: Horoscope) async throws {}
     func submit(_ verification: Verification) async throws -> Verification.Status { .pending }
 }

@@ -6,6 +6,7 @@ struct EditProfileView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @State private var saving = false
 
     var body: some View {
         @Bindable var app = app
@@ -13,14 +14,17 @@ struct EditProfileView: View {
         FormPage {
             GroupedSection { verificationRow }
 
+            if app.isLive { PhotosSection() }
+
             GroupedSection(header: "About you", uppercaseHeader: false) {
-                TextRow(title: "Name", text: $app.me.name, prompt: "Your full name", content: .name)
+                NameRows()
                 FormPickerRow(title: "I am", selection: $app.me.gender, options: MyProfile.Gender.allCases) { $0.rawValue }
                 FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                 TextRow(title: "Height", text: $app.me.height, prompt: "5' 6\"")
-                FormPickerRow(title: "Religion", selection: $app.me.community, options: MyProfile.communities) { $0 }
-                FormPickerRow(title: "Mother tongue", selection: $app.me.tongue, options: MyProfile.Tongue.allCases) { t in
-                    t == .english ? "English" : "\(t.rawValue) · \(t.native)"
+                FormPickerRow(title: "Religion", selection: $app.me.community, options: communities) { $0.isEmpty ? "Not set" : $0 }
+                FormPickerRow(title: "Mother tongue", selection: $app.me.tongue, options: [nil] + MyProfile.Tongue.allCases) { t in
+                    guard let t else { return "Not set" }
+                    return t == .english ? "English" : "\(t.rawValue) · \(t.native)"
                 }
             }
 
@@ -42,15 +46,25 @@ struct EditProfileView: View {
             }
         }
         .pageHeader("Edit Profile", trailing: PageHeaderAction(title: "Done") {
+            guard !saving else { return }
+            saving = true
             Task {
-                try? await app.services.account.save(app.me)
-                await app.refreshChart()
+                if await app.saveProfile() {
+                    app.showToast("Profile saved")
+                    dismiss()
+                    await app.refreshChart()
+                }
+                saving = false
             }
-            app.showToast("Profile saved")
-            dismiss()
         })
         .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
         .tint(c.pri)
+    }
+
+    /// The list to choose from, and what was typed at sign-up.
+    private var communities: [String] {
+        let mine = app.me.community
+        return MyProfile.communities.contains(mine) ? MyProfile.communities : [mine] + MyProfile.communities
     }
 
     private var verificationRow: some View {

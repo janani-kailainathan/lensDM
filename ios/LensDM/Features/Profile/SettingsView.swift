@@ -8,6 +8,8 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
     @Environment(\.theme) private var theme
+    @Environment(\.openURL) private var openURL
+    @State private var confirmsDelete = false
 
     var body: some View {
         @Bindable var app = app
@@ -19,7 +21,8 @@ struct SettingsView: View {
             GroupedSection {
                 Button(action: onEdit) {
                     HStack(spacing: 14) {
-                        Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 60)
+                        Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 60,
+                               photo: app.me.photos.first?.url)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(app.me.name).font(.system(size: 20, weight: .semibold)).foregroundStyle(c.fg)
                             Text("@\(app.me.handle) · Edit profile").textStyle(theme.type.label).foregroundStyle(c.mut)
@@ -41,9 +44,11 @@ struct SettingsView: View {
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
-                soonRow("phone.fill", .verified, "Phone number", "+94 77 ••• 4521")
-                soonRow("key.fill", .neutral, "Password & security")
-                soonRow("link", .brand, "Linked sign-ins", "Google")
+                if !app.isLive { // nobody has a phone number or password at launch
+                    soonRow("phone.fill", .verified, "Phone number", "+94 77 ••• 4521")
+                    soonRow("key.fill", .neutral, "Password & security")
+                }
+                soonRow("link", .brand, "Linked sign-ins", app.saved?.logins.joined(separator: ", ") ?? "Google")
                 FormLinkRow(icon: "translate", tone: .gold, title: "Language", value: app.language.native) {
                     ChoicePage(title: "Language", options: AppLanguage.allCases, label: \.native, selection: $app.language)
                 }
@@ -53,7 +58,12 @@ struct SettingsView: View {
                            separatorInset: 58) {
                 FormLinkRow(icon: "heart.fill", tone: .brand, title: "Looking for", value: app.me.seeking.rawValue) {
                     ChoicePage(title: "Looking for", options: PartnerRole.allCases, label: \.rawValue, selection: $app.me.seeking)
-                        .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
+                        .onChange(of: app.me.seeking) {
+                            Task {
+                                await app.saveSeeking()
+                                await app.refreshChart()
+                            }
+                        }
                 }
                 Button { app.tab = .horoscope } label: {
                     FormRow(icon: "cloud.moon.fill", tone: .gold, title: "Horoscope",
@@ -136,12 +146,14 @@ struct SettingsView: View {
 
             GroupedSection(header: "Support", separatorInset: 58) {
                 soonRow("questionmark.circle.fill", .neutral, "Help")
-                soonRow("doc.text.fill", .neutral, "Terms and privacy")
+                webRow("doc.text.fill", "Terms of use", "terms")
+                webRow("hand.raised.fill", "Privacy policy", "privacy")
                 soonRow("info.circle.fill", .neutral, "About LensDM", "1.0")
             }
 
             GroupedSection(header: "Your data", separatorInset: 58) {
                 Button {
+                    guard !app.isLive else { return app.showToast("Download my data is not built yet") }
                     app.prefs.dataRequested = true
                     app.showToast("We'll email you a copy within 48 hours")
                 } label: {
@@ -149,25 +161,41 @@ struct SettingsView: View {
                             value: prefs.dataRequested ? "Requested" : nil)
                 }
                 .buttonStyle(.plain)
-                Button { app.showToast("Deleting an account is not built yet") } label: {
+                Button { confirmsDelete = true } label: {
                     FormRow(icon: "trash.fill", tone: .danger, title: "Delete account", titleColor: c.err,
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
+                .alert("Delete your account?", isPresented: $confirmsDelete) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Delete account", role: .destructive) { Task { await app.deleteAccount() } }
+                } message: {
+                    Text("Your profile, photos, matches and messages will be erased. This can't be undone. An Apple subscription is not cancelled by this: cancel it in your iPhone's Settings.")
+                }
             }
 
             GroupedSection {
-                Button {
-                    app.onboardingStep = 0
-                    withAnimation { app.phase = .onboarding }
-                } label: {
+                Button { Task { await app.signOut() } } label: {
                     FormRow(title: "Sign out", titleColor: c.err, centered: true)
                 }
                 .buttonStyle(.plain)
             }
         }
         .pageHeader("Settings")
+        // Saves shortly after the last change, so quick taps make one request.
+        .task(id: app.accountSettings) {
+            try? await Task.sleep(for: .milliseconds(500))
+            if !Task.isCancelled { await app.saveSettings() }
+        }
         .tint(c.pri)
+    }
+
+    /// A row that opens a page of the website.
+    private func webRow(_ symbol: String, _ label: String, _ path: String) -> some View {
+        Button { openURL(AppConfig.websiteURL.appending(path: path)) } label: {
+            FormRow(icon: symbol, tone: .neutral, title: label, accessory: .chevron)
+        }
+        .buttonStyle(.plain)
     }
 
     /// A row whose page isn't built yet: says so when tapped.

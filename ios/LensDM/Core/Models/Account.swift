@@ -11,11 +11,13 @@ struct MyProfile: Hashable, Sendable {
     ]
 
     var handle: String
-    var name: String
+    var firstName: String
+    var lastName: String
     var gender: Gender
     var height: String
     var community: String
-    var tongue: Tongue
+    /// Nil until chosen.
+    var tongue: Tongue?
     var education: String
     var job: String
     var city: String
@@ -26,8 +28,19 @@ struct MyProfile: Hashable, Sendable {
     var following: Int
     var totalLikes: Int
     var tint: PlaceholderTint
+    var photos: [ProfilePhoto] = []
 
+    var name: String { [firstName, lastName].filter { !$0.isEmpty }.joined(separator: " ") }
     var initial: String { String(name.prefix(1)) }
+
+    /// The same rule as the server's: 3 to 30 letters, digits, dots or
+    /// underscores.
+    var handleIsValid: Bool { handle.lowercased().wholeMatch(of: /[a-z0-9_.]{3,30}/) != nil }
+
+    static let blank = MyProfile(
+        handle: "", firstName: "", lastName: "", gender: .male, height: "", community: "", tongue: nil,
+        education: "", job: "", city: "", bio: "", seeking: .bride, followers: 0, following: 0, totalLikes: 0,
+        tint: MockData.me.tint)
 }
 
 /// Birth details for the horoscope (Me › Horoscope, onboarding step 2).

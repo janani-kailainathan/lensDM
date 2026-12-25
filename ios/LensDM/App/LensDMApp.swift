@@ -8,7 +8,7 @@ struct LensDMApp: App {
     init() {
         FontRegistry.registerBundledFonts()
         let jump = DebugJump.fromLaunchArguments()
-        let model = AppModel(services: AppConfig.services, startInApp: jump?.startsInApp ?? false)
+        let model = AppModel(services: AppConfig.services(), startInApp: jump?.startsInApp ?? false)
         jump?.apply(to: model)
         _app = State(initialValue: model)
     }

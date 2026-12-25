@@ -49,7 +49,7 @@ struct AssistantView: View {
         let c = theme.colors
         let model = app.assistant
         return VStack(alignment: .leading, spacing: 8) {
-            theirs("Hi \(app.me.name.split(separator: " ").first.map(String.init) ?? "there"), how can I help you today?")
+            theirs("Hi \(app.me.firstName.isEmpty ? "there" : app.me.firstName), how can I help you today?")
             if model.messages.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Self.suggestions, id: \.2) { symbol, tint, text in

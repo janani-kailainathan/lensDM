@@ -8,6 +8,14 @@ struct RootView: View {
     var body: some View {
         ZStack {
             switch app.phase {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(themeStore.theme.colors.bg.ignoresSafeArea())
+                    .themed(themeStore.theme)
+            case let .problem(text):
+                StartProblemView(text: text)
+                    .themed(themeStore.theme)
             case .onboarding:
                 OnboardingFlow()
                     .themed(themeStore.theme(.dark))
@@ -32,7 +40,7 @@ struct RootView: View {
             }
         }
         .preferredColorScheme(statusBarScheme)
-        .task { await app.load() }
+        .task { await app.start() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { themeStore.systemScheme = ThemeStore.currentSystemScheme() }
         }
@@ -44,6 +52,28 @@ struct RootView: View {
         if app.phase == .onboarding { return .dark }
         if app.mediaOnScreen || app.coverUnderStatusBar { return .dark }
         return themeStore.scheme
+    }
+}
+
+/// Shown when the app can't find out who is signed in.
+private struct StartProblemView: View {
+    let text: String
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Can't open LensDM", systemImage: "wifi.exclamationmark")
+        } description: {
+            Text(text)
+        } actions: {
+            Button("Try again") { Task { await app.start() } }
+                .buttonStyle(.ld(.primary, fullWidth: false))
+            Button("Sign out") { Task { await app.signOut() } }
+                .buttonStyle(.ld(.link, size: .compact, fullWidth: false))
+        }
+        .background(theme.colors.bg.ignoresSafeArea())
+        .tint(theme.colors.pri)
     }
 }
 

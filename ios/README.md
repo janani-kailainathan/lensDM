@@ -1,8 +1,28 @@
 # LensDM for iOS
 
 Native SwiftUI app built from the Claude Design prototype ("Tala App",
-10 Dec 2026 redesign): SF Pro, Liquid Glass, SF Symbols. It runs on mock
-data; the backend (`../backend`) is not wired in yet.
+10 Dec 2026 redesign): SF Pro, Liquid Glass, SF Symbols.
+
+The account is on the backend (`../backend`): sign-in, profile, photos and
+settings. Everything else still shows sample data: the feed, matches, inbox,
+horoscope, ID check and LDM.
+
+## Running it
+
+1. In `backend/`: `make run`.
+2. Run the **LensDM** scheme. On the welcome screen choose **Test sign-in** and
+   type any name; the same name always opens the same account. Only debug builds
+   have this button and only a `dev` server accepts it. Sign in with Apple and
+   Google wait for their developer accounts.
+
+Launch arguments for debug builds:
+
+| Argument | Does |
+| --- | --- |
+| `-ldMock YES` | The whole prototype on sample data, without a server |
+| `-ldScreen <name>` | The same, opening one screen (see below) |
+| `-ldAPI http://192.168.1.10:8080` | Another server, such as this Mac from a real phone |
+| `-ldSignedOut YES` | Forget the last session |
 
 ## Design rule: default iOS, in our red
 
@@ -75,6 +95,7 @@ LensDM/
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)
+│   ├── Network/    the backend: APIClient, Keychain, LiveAccountService, photo preparation
 │   └── Mock/       the prototype's sample data behind those protocols
 ├── Features/       Onboarding, Feed (incl. Blind date), Match, Discover, Horoscope,
 │                   Profile (incl. Edit Profile, Settings), Create, Inbox, Assistant
@@ -130,6 +151,9 @@ filters,
 Looking for moving match scores, and phone sign-in through onboarding to the
 feed.
 
+`LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
+settings and deletion. It is skipped unless `make run` is running in `backend/`.
+
 ## Not built yet
 
 Placeholders show a toast saying so.
@@ -137,15 +161,14 @@ Placeholders show a toast saying so.
 - Real video/photo playback (AVPlayer) and the camera (AVFoundation);
   media and viewfinder are striped placeholders. Camera filters and text are
   drawn as SwiftUI effects for now (`Create/CameraEffects.swift`)
-- Network layer for the Go backend (`AppConfig.services` is `.mock`). The
-  screens already call service protocols for this, including sign-in codes
-  (`AccountService.requestCode/verifyCode`) and the daily reading
-  (`HoroscopeService`).
+- The backend for everything except the account (see the top). The screens
+  already call service protocols; `AppConfig.services()` chooses who answers.
+  Phone sign-in exists only with sample data.
 - Blind date video (calls are simulated: the camera and the other person are
   placeholders); picking who to call is mock data
 - Settings rows marked "not built yet" (phone number, security, linked
   sign-ins, match preferences, blocked accounts, hidden words, drafts, saved
-  posts, help pages, delete account)
+  posts, help pages, download my data)
 - Real sign-in (Apple, Google, Facebook, Instagram), ID upload, horoscope
   file picker
 - Astrologer chat, new chat, attachments, voice, sound search/trim, effects,

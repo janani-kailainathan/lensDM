@@ -22,7 +22,13 @@ struct CreateRequest: Identifiable {
 /// screen (feed position, chats, assistant) lives in the models it owns.
 @Observable
 final class AppModel {
-    enum Phase { case onboarding, app }
+    enum Phase: Equatable {
+        /// Asking the server who is signed in.
+        case loading
+        /// That failed; the text says why.
+        case problem(String)
+        case onboarding, app
+    }
 
     let services: AppServices
     let feed: FeedModel
@@ -37,6 +43,8 @@ final class AppModel {
     var tab: AppTab = .home
     var createRequest: CreateRequest?
 
+    /// The account as the server last had it. Nil with sample data.
+    var saved: AccountSnapshot?
     var me: MyProfile = MockData.me
     var horoscope: Horoscope = MockData.horoscope
     var myChart: MyChart = MockData.myChart
@@ -84,10 +92,14 @@ final class AppModel {
         inbox = InboxModel(services: services)
         assistant = AssistantModel(services: services)
         phase = startInApp ? .app : .onboarding
+        if services.account.isLive {
+            phase = .loading
+            me = .blank
+        }
     }
 
     func load() async {
-        if let user = try? await services.account.currentUser() { me = user }
+        if !isLive, let user = try? await services.account.currentUser() { me = user }
         await refreshChart()
         await inbox.load()
     }
