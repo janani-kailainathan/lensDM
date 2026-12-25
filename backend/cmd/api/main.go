@@ -205,7 +205,10 @@ func run() error {
 	if cfg.Website.Port != "" {
 		site, err := website.New(
 			website.Deps{Logger: logger, Auth: authSvc, Reports: links, Plans: plansSvc, Box: box},
-			website.Config{URL: cfg.Website.URL, ClientIPHeader: cfg.ClientIPHeader})
+			website.Config{URL: cfg.Website.URL, ClientIPHeader: cfg.ClientIPHeader, Legal: website.Legal{
+				Name: cfg.Website.LegalName, Address: cfg.Website.LegalAddress, Email: cfg.Website.ContactEmail,
+				Place: cfg.Website.DataLocation, Date: cfg.Website.LegalDate,
+			}})
 		if err != nil {
 			return err
 		}

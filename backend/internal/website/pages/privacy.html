@@ -1,0 +1,91 @@
+{{define "body"}}{{with .Data}}
+{{if .Draft}}<p class="problem"><b>Draft.</b> Not in force yet. The parts in [brackets] are still missing.</p>{{end}}
+<p class="help">In force from {{.Date}}</p>
+<p>lensDM is a marriage matchmaking app for adults, run by {{.Name}}, {{.Address}} (“we”). We decide how your data is used and are responsible for it. Questions or requests: <a href="mailto:{{.Email}}">{{.Email}}</a>.</p>
+
+<h2>In short</h2>
+<ul>
+<li>We use your data to run lensDM and keep it safe. We do not sell it, show ads or track you in other apps.</li>
+<li>Other people never see your ID, your birth time or your birth place. Only your matches see your last name.</li>
+<li>Photos and videos for your ID check are erased 30 days after our decision.</li>
+<li>You can delete your account at any time, in the app or <a href="/delete-account">on this website</a>.</li>
+</ul>
+
+<h2>What we collect</h2>
+<ul>
+<li><b>Sign-in:</b> the user ID and email address that Apple or Google gives us. We never see your password.</li>
+<li><b>Profile:</b> name, date of birth, gender, photos, and if you add them your height, community, mother tongue, education, job, city and a text about you.</li>
+<li><b>Horoscope, if you add it:</b> your name at birth, birth time and birth place, and the charts we calculate from them.</li>
+<li><b>Partner preferences:</b> such as age and community.</li>
+<li><b>ID check, if you want to be verified:</b> photos of your national identity card or passport, a short video of your face and voice, and your legal name and date of birth. We store the document number only as a scrambled code that we cannot read back.</li>
+<li><b>What you do:</b> posts, reactions, follows, interest requests, matches, messages and photos in chats, when you read a message, blocks and reports.</li>
+<li><b>Payments:</b> which plan you have and until when, and Apple’s record of the purchase. We never get your card details.</li>
+<li><b>Technical:</b> a code to send notifications to your phone, your language, and when you last used the app. Your internet address is used to stop abuse and is not saved in our database. Our server’s log lists which pages of the service were requested, without names, messages or internet addresses, and older entries are overwritten.</li>
+<li><b>Reports from this website:</b> what you write, and your email address.</li>
+</ul>
+<p>We do not read your contacts or your phone’s location.</p>
+
+<h2>Sensitive data</h2>
+<p>Your community, horoscope, photos and ID can reveal your ethnic origin or religion, and your ID check shows your face. Adding any of these is your choice, and we use them only because you agree. You can remove optional details from your profile. If you withdraw your agreement to something lensDM cannot work without, you need to delete your account.</p>
+
+<h2>Why we use it</h2>
+<ul>
+<li><b>To provide lensDM, as agreed in our <a href="/terms">terms</a>:</b> your profile, matching, chat, notifications and plans.</li>
+<li><b>Because you agree:</b> the sensitive data above.</li>
+<li><b>To keep people safe, which is in everyone’s interest:</b> checking IDs, handling reports, and stopping fake profiles and repeated free months.</li>
+<li><b>Because the law requires it:</b> payment records, and answers to courts and authorities.</li>
+</ul>
+<p>Compatibility scores are calculated by a computer from both people’s details. They are only information: a person decides about every ID check, report and ban. ID videos are compared by a person, not by face recognition.</p>
+
+<h2>What other people see</h2>
+<ul>
+<li><b>Other members</b> see your first name, username, age, photos, posts, profile details and whether you are verified. In Settings you can limit your profile to verified people or to your matches.</li>
+<li><b>Your matches</b> also see your last name and your charts. You can choose to show your charts to all verified people.</li>
+<li><b>Compatibility results</b> are shown to others, but not the birth time or place behind them. Someone who sees your charts may be able to work out roughly when you were born.</li>
+<li><b>Profile and post photos</b> are stored at long addresses that cannot be guessed. Anyone who has the exact address can open the photo. Chat photos and ID files are private.</li>
+<li><b>Notifications</b> show the other person’s first name, never the text of a message.</li>
+</ul>
+<p>Other people can take screenshots. We cannot take back what they have already seen.</p>
+
+<h2>What we see</h2>
+<p>Only our reviewers can open ID files, and every view is recorded. Chats are protected on their way to us and in storage, but they are not end-to-end encrypted. We read a message only when someone reports it, when we look into a safety problem, or when the law requires it.</p>
+
+<h2>Companies that help us</h2>
+<ul>
+<li><b>Apple and Google:</b> signing in. Apple also handles notifications and payments in the app.</li>
+<li><b>Cloudflare:</b> carries the traffic between you and us, and stores photos and other files and our backups.</li>
+<li><b>Neon:</b> stores the database.</li>
+<li><b>Our server provider:</b> runs the program.</li>
+</ul>
+<p>They may use your data only to provide their service, or, for signing in and paying, under their own privacy policies. Your data is stored in {{.Place}}, and these companies may handle it in other countries. By using lensDM you agree to this transfer. We also share data when a court or authority lawfully requires it, or to protect someone from serious harm.</p>
+
+<h2>How long we keep it</h2>
+<table>
+<tr><th>Your profile, photos and posts</th><td>Until you delete them or your account</td></tr>
+<tr><th>Chats</th><td>Until you or the other person deletes their account. After an unmatch or block nobody sees the chat any more, but we keep it so that we can handle reports.</td></tr>
+<tr><th>ID photos and video</th><td>30 days after our decision</td></tr>
+<tr><th>Email address from a website report</th><td>30 days after we close the report</td></tr>
+<tr><th>Being signed in</th><td>90 days after you last used the app</td></tr>
+<tr><th>Backups</th><td>30 days. They are encrypted.</td></tr>
+</table>
+<p>When you delete your account, it is erased from our database at once and your files within a few hours. Your messages disappear for the other person too. Only this stays:</p>
+<ul>
+<li>encrypted backups, until they are 30 days old,</li>
+<li>a scrambled code of your login and ID document for one year after your free month ended, so that nobody gets a second one,</li>
+<li>if we banned you, a scrambled code of your login and ID document and the reason, for as long as the ban lasts,</li>
+<li>payment records, for as long as tax and accounting law requires,</li>
+<li>our own record of decisions by reviewers, without your name.</li>
+</ul>
+
+<h2>Your rights</h2>
+<p>You can ask us for a copy of your data, to correct it, to erase it, to stop using it in some way, or for a person to look again at a decision. You can also withdraw your agreement at any time. You can do much of this in the app. For the rest, write to <a href="mailto:{{.Email}}">{{.Email}}</a>; we may need to check that the account is yours. We answer within 21 working days, free of charge.</p>
+<p>If you are not happy with our answer, you can complain to the <a href="https://www.dpa.gov.lk" rel="noreferrer">Data Protection Authority of Sri Lanka</a>.</p>
+
+<h2>Safety, age and cookies</h2>
+<p>Data is encrypted on its way to us, and backups and login keys are encrypted in storage. No system is perfectly safe. If a leak puts you at risk, we will tell you and the authority.</p>
+<p>lensDM is only for people aged 18 or over. If we find a younger person, we remove the account. Please <a href="/report">report</a> it if you see one.</p>
+<p>This website uses one cookie, only while you sign in to delete your account. It is gone after ten minutes at most.</p>
+
+<h2>Changes</h2>
+<p>We will put a new version here. If a change matters to you, we will tell you in the app or by email before it starts.</p>
+{{end}}{{end}}

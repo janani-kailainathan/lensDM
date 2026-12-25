@@ -46,6 +46,32 @@ const (
 type Config struct {
 	URL            string // public address, such as https://lensdm.com
 	ClientIPHeader string
+	Legal          Legal
+}
+
+// Legal fills in the privacy policy and the terms.
+type Legal struct {
+	Name, Address, Email string // of the person or company that runs lensDM
+	Place                string // where the data is stored
+	Date                 string // since when both are in force
+}
+
+type legalPage struct {
+	Legal
+	Draft bool // something is missing
+}
+
+func (l Legal) page() legalPage {
+	p := legalPage{Legal: l}
+	for _, f := range []struct {
+		value *string
+		empty string
+	}{{&p.Name, "[name]"}, {&p.Address, "[address]"}, {&p.Email, "[email]"}, {&p.Place, "[country]"}, {&p.Date, "[date]"}} {
+		if *f.value == "" {
+			*f.value, p.Draft = f.empty, true
+		}
+	}
+	return p
 }
 
 // Deps are the parts of the app the pages use.
@@ -72,7 +98,7 @@ type page struct {
 // New returns the website.
 func New(d Deps, cfg Config) (http.Handler, error) {
 	s := &server{Deps: d, cfg: cfg, pages: map[string]*template.Template{}}
-	for _, name := range []string{"home", "report", "delete", "confirm", "message"} {
+	for _, name := range []string{"home", "report", "delete", "confirm", "message", "privacy", "terms"} {
 		t, err := template.ParseFS(files, "pages/layout.html", "pages/"+name+".html")
 		if err != nil {
 			return nil, err
@@ -103,6 +129,10 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
 		s.render(w, http.StatusOK, "home", page{Title: "lensDM"})
 	})
+	for path, title := range map[string]string{"privacy": "Privacy policy", "terms": "Terms of use"} {
+		p := page{Title: title, Data: cfg.Legal.page()}
+		r.Get("/"+path, func(w http.ResponseWriter, _ *http.Request) { s.render(w, http.StatusOK, path, p) })
+	}
 	r.Get("/report", func(w http.ResponseWriter, r *http.Request) {
 		s.reportForm(w, http.StatusOK, connections.PublicReport{Handle: r.URL.Query().Get("handle")}, "")
 	})

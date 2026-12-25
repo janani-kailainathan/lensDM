@@ -150,6 +150,28 @@ func TestPages(t *testing.T) {
 	_ = body
 }
 
+func TestLegalPages(t *testing.T) {
+	e := newEnv(t)
+	for _, path := range []string{"/privacy", "/terms"} {
+		resp, body := e.send(t, "GET", path, nil, nil)
+		e.want(t, resp, body, 200, "Draft.")
+		e.want(t, resp, body, 200, "[address]")
+	}
+	web, err := website.New(website.Deps{}, website.Config{Legal: website.Legal{
+		Name: "Lens & Co", Address: "1 Main Street", Email: "help@example.com", Place: "Singapore", Date: "1 January 2027"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.web = web
+	for _, path := range []string{"/privacy", "/terms"} {
+		resp, body := e.send(t, "GET", path, nil, nil)
+		e.want(t, resp, body, 200, "Lens & Co, 1 Main Street")
+		if strings.Contains(body, "Draft.") || strings.Contains(body, "[") {
+			t.Errorf("%s is not finished: %s", path, body)
+		}
+	}
+}
+
 func TestReportWithoutAccount(t *testing.T) {
 	e := newEnv(t)
 	e.account(t, "fake.amaya")

@@ -97,18 +97,24 @@ func TestAdminSettings(t *testing.T) {
 }
 
 func TestWebsiteSettings(t *testing.T) {
+	site := func(port, url, apple, google string) WebsiteConfig {
+		return WebsiteConfig{port, url, apple, google, "Name", "Address", "a@example.com", "Singapore", "1 January 2027"}
+	}
+	noAddress := site("8082", "https://example.com", "a", "g")
+	noAddress.LegalAddress = ""
 	for _, tc := range []struct {
 		production bool
 		web        WebsiteConfig
 		ok         bool
 	}{
 		{true, WebsiteConfig{}, true}, // off
-		{true, WebsiteConfig{"8082", "https://example.com", "a", "g"}, true},
-		{true, WebsiteConfig{"8082", "http://example.com", "a", "g"}, false},
-		{true, WebsiteConfig{"8082", "https://example.com", "", "g"}, false},
-		{false, WebsiteConfig{"8082", "http://localhost:8082", "", ""}, true},
-		{false, WebsiteConfig{"8082", "", "", ""}, false},
-		{false, WebsiteConfig{"8081", "http://localhost:8081", "", ""}, false}, // the admin's port
+		{true, site("8082", "https://example.com", "a", "g"), true},
+		{true, site("8082", "http://example.com", "a", "g"), false},
+		{true, site("8082", "https://example.com", "", "g"), false},
+		{true, noAddress, false},
+		{false, WebsiteConfig{Port: "8082", URL: "http://localhost:8082"}, true},
+		{false, site("8082", "", "", ""), false},
+		{false, site("8081", "http://localhost:8081", "", ""), false}, // the admin's port
 	} {
 		l := &loader{}
 		l.checkWebsite(Config{Production: tc.production, Port: "8080", Admin: AdminConfig{Port: "8081"}, Website: tc.web})

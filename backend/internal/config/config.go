@@ -35,6 +35,9 @@ type WebsiteConfig struct {
 	Port                          string // empty = off
 	URL                           string // public address, without a slash at the end
 	AppleClientID, GoogleClientID string // for signing in on the website
+
+	// For the privacy policy and the terms.
+	LegalName, LegalAddress, ContactEmail, DataLocation, LegalDate string
 }
 
 // AdminConfig holds the private admin website settings.
@@ -124,6 +127,8 @@ func Load() (Config, error) {
 	cfg.Website = WebsiteConfig{
 		Port: l.str("WEBSITE_PORT", ""), URL: strings.TrimRight(l.str("WEBSITE_URL", ""), "/"),
 		AppleClientID: l.str("APPLE_WEB_CLIENT_ID", ""), GoogleClientID: l.str("GOOGLE_WEB_CLIENT_ID", ""),
+		LegalName: l.str("LEGAL_NAME", ""), LegalAddress: l.str("LEGAL_ADDRESS", ""), ContactEmail: l.str("CONTACT_EMAIL", ""),
+		DataLocation: l.str("DATA_LOCATION", ""), LegalDate: l.str("LEGAL_DATE", ""),
 	}
 	l.checkWebsite(cfg)
 
@@ -228,6 +233,9 @@ func (l *loader) checkWebsite(cfg Config) {
 	l.checkURL("WEBSITE_URL", w.URL)
 	if cfg.Production && (!strings.HasPrefix(w.URL, "https://") || w.AppleClientID == "" || w.GoogleClientID == "") {
 		l.fail(errors.New("in production, WEBSITE_PORT needs an https WEBSITE_URL, APPLE_WEB_CLIENT_ID and GOOGLE_WEB_CLIENT_ID"))
+	}
+	if cfg.Production && (w.LegalName == "" || w.LegalAddress == "" || w.ContactEmail == "" || w.DataLocation == "" || w.LegalDate == "") {
+		l.fail(errors.New("in production, WEBSITE_PORT needs LEGAL_NAME, LEGAL_ADDRESS, CONTACT_EMAIL, DATA_LOCATION and LEGAL_DATE for the privacy policy"))
 	}
 }
 

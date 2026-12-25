@@ -220,6 +220,8 @@ For people without the app, on its own port, `WEBSITE_PORT`. No JavaScript is ne
   after the report is closed. The admin website shows that nobody checked the address.
 - `/delete-account`: sign in with Apple or Google, confirm, and the account is erased.
   Signing in here never creates an account.
+- `/privacy` and `/terms`: the app links to both. **When you change what is stored, who
+  sees it or how long it stays, change `internal/website/pages/privacy.html` too.**
 
 Signing in needs a public https address, so it cannot be tried on `dev` with the real
 Apple and Google:
@@ -305,6 +307,7 @@ without Docker, but skips those tests.
 | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` | empty | Push notifications. The `.p8` file in base64. Required in production |
 | `WEBSITE_PORT`, `WEBSITE_URL` | off | The public website and its address |
 | `APPLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID` | required* with `WEBSITE_PORT` | Signing in on the public website |
+| `LEGAL_NAME`, `LEGAL_ADDRESS`, `CONTACT_EMAIL`, `DATA_LOCATION`, `LEGAL_DATE` | required* with `WEBSITE_PORT` | The privacy policy and the terms |
 | `ADMIN_PORT` | off | The admin website |
 | `ADMIN_EMAILS`, `CF_ACCESS_URL`, `CF_ACCESS_AUDIENCE` | required* with `ADMIN_PORT` | Who may enter, and the Cloudflare Access application |
 | `SHUTDOWN_TIMEOUT` | `15s` | |

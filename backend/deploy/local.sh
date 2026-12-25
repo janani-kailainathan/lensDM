@@ -33,6 +33,11 @@ WEBSITE_PORT=8082
 WEBSITE_URL=https://www.localhost
 APPLE_WEB_CLIENT_ID=com.lensdm.web.local
 GOOGLE_WEB_CLIENT_ID=local-web.apps.googleusercontent.com
+LEGAL_NAME=Local Test
+LEGAL_ADDRESS=This Mac
+CONTACT_EMAIL=nobody@example.com
+DATA_LOCATION=this Mac
+LEGAL_DATE=never
 R2_ENDPOINT=http://storage.localhost:9100
 R2_REGION=us-east-1
 R2_USE_PATH_STYLE=true
@@ -95,6 +100,7 @@ check)
   expect "live connections pass through" 401 api.localhost /v1/live --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=='
   expect "no API docs in production" 404 api.localhost /docs
   expect "website" 200 www.localhost /report
+  expect "privacy policy" 200 www.localhost /privacy
   expect "admin website refuses strangers" 403 admin.localhost /
   say "Backup and restore"
   compose exec -T backup backup

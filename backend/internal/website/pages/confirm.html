@@ -1,7 +1,7 @@
 {{define "body"}}
 <p>Your profile, photos, posts, matches, messages and ID check will be erased. The people you matched with lose the chat too. We cannot bring anything back.</p>
 {{if .Data.Apple}}<p class="problem"><b>Apple will keep charging you.</b> Only you can stop it: on your iPhone, open Settings, tap your name, then Subscriptions, and cancel lensDM.</p>{{end}}
-<p>For one year we keep a scrambled code of your login and ID document, only so that nobody gets a second free month. It cannot be turned back into your details.</p>
+<p>A few things stay for a limited time, such as encrypted backups for 30 days. The <a href="/privacy">privacy policy</a> lists them all.</p>
 <form method="post" action="/delete-account">
 <input type="hidden" name="permission" value="{{.Data.Permission}}">
 <label class="check"><input type="checkbox" name="sure" value="yes" required> I understand that this cannot be undone</label>
