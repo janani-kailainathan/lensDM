@@ -163,7 +163,7 @@ func (s *Service) SignIn(ctx context.Context, p Provider, c Credentials) (SignIn
 	}
 	var out SignInResponse
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		accountID, created, err := findOrCreateAccount(ctx, tx, l)
+		accountID, created, err := s.findOrCreateAccount(ctx, tx, l)
 		if err != nil {
 			return err
 		}
@@ -182,7 +182,7 @@ UPDATE login_methods SET email = COALESCE(NULLIF($3, ''), email),
                          encrypted_refresh_token = COALESCE($4, encrypted_refresh_token)
 WHERE type = $1 AND value = $2 RETURNING account_id::text`
 
-func findOrCreateAccount(ctx context.Context, tx pgx.Tx, l login) (accountID string, created bool, err error) {
+func (s *Service) findOrCreateAccount(ctx context.Context, tx pgx.Tx, l login) (accountID string, created bool, err error) {
 	// Two first sign-ins at the same moment must not make two accounts.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, string(l.provider)+":"+l.Subject); err != nil {
 		return "", false, err
@@ -196,13 +196,17 @@ WITH person AS (INSERT INTO people DEFAULT VALUES RETURNING id)
 INSERT INTO accounts (person_id) SELECT id FROM person RETURNING id::text`).Scan(&accountID); err != nil {
 		return "", false, err
 	}
-	return accountID, true, insertMethod(ctx, tx, accountID, l)
+	return accountID, true, s.insertMethod(ctx, tx, accountID, l)
 }
 
-func insertMethod(ctx context.Context, tx pgx.Tx, accountID string, l login) error {
-	_, err := tx.Exec(ctx, `
+func (s *Service) insertMethod(ctx context.Context, tx pgx.Tx, accountID string, l login) error {
+	if _, err := tx.Exec(ctx, `
 INSERT INTO login_methods (account_id, type, value, email, encrypted_refresh_token)
-VALUES ($1, $2, $3, NULLIF($4, ''), $5)`, accountID, string(l.provider), l.Subject, l.Email, l.sealedToken)
+VALUES ($1, $2, $3, NULLIF($4, ''), $5)`, accountID, string(l.provider), l.Subject, l.Email, l.sealedToken); err != nil {
+		return err
+	}
+	// One free month per person, also after deleting an account.
+	_, err := tx.Exec(ctx, `SELECT use_trial($1, $2, $3)`, accountID, string(l.provider), s.hasher.Hash(string(l.provider), l.Subject))
 	return err
 }
 
@@ -221,7 +225,7 @@ func (s *Service) AddLoginMethod(ctx context.Context, accountID string, p Provid
 		err := tx.QueryRow(ctx, `SELECT account_id::text FROM login_methods WHERE type = $1 AND value = $2`, string(p), l.Subject).Scan(&owner)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			err = insertMethod(ctx, tx, accountID, l)
+			err = s.insertMethod(ctx, tx, accountID, l)
 		case err == nil && owner != accountID:
 			err = errMethodInUse // never merge accounts automatically
 		case err == nil: // already added: a repeat is fine
@@ -242,6 +246,7 @@ type Session struct {
 	AccountID string
 	PersonID  string
 	Status    string
+	PlanUntil time.Time // end of the free month or paid plan
 }
 
 func hashToken(token string) []byte {
@@ -267,10 +272,10 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Session, erro
 	var out Session
 	var lastUsed time.Time
 	err := s.pool.QueryRow(ctx, `
-SELECT s.id::text, a.id::text, a.person_id::text, a.status, s.last_used_at
+SELECT s.id::text, a.id::text, a.person_id::text, a.status, a.plan_until, s.last_used_at
 FROM sessions s JOIN accounts a ON a.id = s.account_id
 WHERE s.token_hash = $1 AND s.expires_at > NOW()`, hashToken(token)).
-		Scan(&out.ID, &out.AccountID, &out.PersonID, &out.Status, &lastUsed)
+		Scan(&out.ID, &out.AccountID, &out.PersonID, &out.Status, &out.PlanUntil, &lastUsed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, errUnauthenticated
 	}

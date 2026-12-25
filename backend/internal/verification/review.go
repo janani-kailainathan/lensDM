@@ -256,6 +256,10 @@ JOIN profile_details pd ON pd.profile_id = p.id WHERE d.id = $1`, docID).
 		if err := decide(ctx, tx, id, admin, "approved", nil); err != nil {
 			return err
 		}
+		// One free month per document, also for someone with several logins.
+		if _, err := tx.Exec(ctx, `SELECT use_trial(a.id, $2, $3) FROM accounts a WHERE a.person_id = $1`, personID, docType, hash); err != nil {
+			return err
+		}
 		// Photos added since the page was opened have not been compared.
 		if in.SeenPhotos == nil {
 			in.SeenPhotos = []string{}

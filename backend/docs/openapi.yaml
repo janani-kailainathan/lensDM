@@ -13,12 +13,17 @@ info:
 
     **Errors** always have the same shape. `code` is fixed, so apps can
     translate it. `message` is English, for developers.
+
+    **Plans:** when the free month or paid plan has ended, every endpoint answers
+    402 `plan_required`, except those under Account, Plan and Notifications.
 servers:
   - url: http://localhost:8080
     description: dev
 tags:
   - name: Account
     description: Sign-in, sessions and account deletion.
+  - name: Plan
+    description: The free month and paid plans.
   - name: Profile
     description: My profile, photos, preferences, settings and horoscope, and other people's profiles.
   - name: Posts
@@ -2149,6 +2154,95 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/me/plan:
+    get:
+      tags: [Plan]
+      operationId: getPlan
+      summary: My free month or paid plan
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/plan/apple:
+    post:
+      tags: [Plan]
+      operationId: submitApplePurchase
+      summary: Record an App Store purchase
+      description: |
+        Call it after every purchase, for every `Transaction.updates` item, and when the
+        person taps Restore. Finish the StoreKit transaction only after a 200.
+
+        When buying, set `appAccountToken` to the account ID from `GET /v1/me`. Product IDs
+        end with `.basic.monthly` or `.plus.monthly`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplePurchase" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "400":
+          description: "`invalid_request` or `invalid_purchase`: not signed by Apple for this app"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`purchase_in_use`: another lensDM account has this purchase"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/webhooks/apple:
+    post:
+      tags: [Plan]
+      operationId: appleNotification
+      summary: For Apple's servers only
+      description: App Store Server Notifications, version 2. Apple's signature is checked.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signedPayload: { type: string }
+      responses:
+        "200":
+          description: Recorded. Apple stops sending it.
+        "400":
+          description: "`invalid_request` or `invalid_purchase`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 security:
   - session: []
 
@@ -2956,3 +3050,18 @@ components:
       properties:
         match_id: { type: string, format: uuid }
         conversation_id: { type: string, format: uuid }
+    Plan:
+      type: object
+      properties:
+        active: { type: boolean, description: "False = everything except account, plan and device endpoints answers 402" }
+        plan: { type: string, enum: [trial, basic, plus, none], description: plus adds AI }
+        until: { type: [string, "null"], format: date-time, description: End of the current plan }
+        renews: { type: boolean }
+        grace: { type: boolean, description: "The last payment failed. Ask the person to fix it before `until`" }
+        source: { type: [string, "null"], enum: [apple, website, null], description: Who is paid. Do not offer a second purchase elsewhere }
+        trial_ends_at: { type: string, format: date-time }
+    ApplePurchase:
+      type: object
+      required: [signed_transaction]
+      properties:
+        signed_transaction: { type: string, description: "`jwsRepresentation` from StoreKit 2" }

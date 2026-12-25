@@ -25,6 +25,7 @@ import (
 	"lensdm/internal/auth"
 	"lensdm/internal/connections"
 	"lensdm/internal/httpx"
+	"lensdm/internal/plans"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
@@ -52,6 +53,7 @@ type Deps struct {
 	Verify   *verification.Service
 	Posts    *posts.Service
 	Reports  *connections.Service
+	Plans    *plans.Service
 }
 
 type server struct {
@@ -451,11 +453,13 @@ ORDER BY a.created_at DESC LIMIT 50`, q)
 
 type accountPage struct {
 	accountLine
-	PersonID string
-	Emails   []string
-	Approved int // documents
-	Requests []requestLine
-	Log      []logLine
+	PersonID  string
+	Emails    []string
+	Approved  int // documents
+	Requests  []requestLine
+	Log       []logLine
+	TrialEnds time.Time
+	Paid      []plans.Paid
 }
 
 type requestLine struct {
@@ -511,7 +515,10 @@ WHERE (target_type, target_id) IN (('account', $1), ('person', $2), ('profile', 
 	if err != nil {
 		return a, err
 	}
-	a.Log, err = pgx.CollectRows(rows, pgx.RowToStructByPos[logLine])
+	if a.Log, err = pgx.CollectRows(rows, pgx.RowToStructByPos[logLine]); err != nil {
+		return a, err
+	}
+	a.TrialEnds, a.Paid, err = s.Plans.History(ctx, a.ID)
 	return a, err
 }
 

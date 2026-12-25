@@ -208,8 +208,8 @@ func (c *client) write() {
 	}
 }
 
-// Run disconnects people who signed out, were suspended or deleted their
-// account, until ctx is cancelled.
+// Run disconnects people who signed out, were suspended, deleted their account
+// or have no plan any more, until ctx is cancelled.
 func (h *Hub) Run(ctx context.Context) {
 	ticker := time.NewTicker(recheckEvery)
 	defer ticker.Stop()
@@ -242,7 +242,7 @@ func (h *Hub) Recheck(ctx context.Context) error {
 	}
 	rows, err := h.pool.Query(ctx, `
 SELECT s.id::text FROM sessions s JOIN accounts a ON a.id = s.account_id
-WHERE s.id = ANY ($1::uuid[]) AND s.expires_at > NOW() AND a.status = 'active'`, ids)
+WHERE s.id = ANY ($1::uuid[]) AND s.expires_at > NOW() AND a.status = 'active' AND a.plan_until > NOW()`, ids)
 	if err != nil {
 		return err
 	}

@@ -16,6 +16,7 @@ import (
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
 	"lensdm/internal/live"
+	"lensdm/internal/plans"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/push"
@@ -38,6 +39,7 @@ type routerDeps struct {
 	chat        *chat.Service
 	live        *live.Hub
 	push        *push.Service
+	plans       *plans.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -69,18 +71,23 @@ func newRouter(d routerDeps) http.Handler {
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
 		d.auth.Routes(v1)
+		d.plans.Webhooks(v1)
 		v1.Group(func(app chi.Router) {
 			app.Use(d.auth.RequireSession, auth.RequireActive)
-			d.uploads.Routes(app)
-			d.profiles.Routes(app)
-			d.verify.Routes(app)
+			d.plans.Routes(app)
 			d.push.Routes(app)
-			app.Group(func(g chi.Router) {
-				g.Use(d.profiles.RequireProfile)
-				d.posts.Routes(g)
-				d.connections.Routes(g)
-				d.chat.Routes(g)
-				d.live.Routes(g)
+			app.Group(func(paid chi.Router) {
+				paid.Use(plans.Require)
+				d.uploads.Routes(paid)
+				d.profiles.Routes(paid)
+				d.verify.Routes(paid)
+				paid.Group(func(g chi.Router) {
+					g.Use(d.profiles.RequireProfile)
+					d.posts.Routes(g)
+					d.connections.Routes(g)
+					d.chat.Routes(g)
+					d.live.Routes(g)
+				})
 			})
 		})
 	})

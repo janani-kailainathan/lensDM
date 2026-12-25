@@ -24,6 +24,7 @@ import (
 	"lensdm/internal/jobs"
 	"lensdm/internal/live"
 	"lensdm/internal/matching"
+	"lensdm/internal/plans"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/push"
@@ -111,6 +112,7 @@ func run() error {
 
 	profiles := profile.New(pool, uploads, engines, logger)
 	postsSvc := posts.New(pool, uploads, logger)
+	plansSvc := plans.New(pool, logger, cfg.Auth.AppleClientIDs, nil)
 	hub := live.NewHub(pool, logger)
 	var pushKey *push.Key
 	if cfg.Auth.PushKeyID != "" {
@@ -133,6 +135,7 @@ func run() error {
 	authSvc.OnEnqueue(runner.Wake)
 	pusher.OnEnqueue(runner.Wake)
 	runner.Every(24*time.Hour, "delete old jobs", runner.DeleteOld)
+	runner.Every(24*time.Hour, "forget old free months", plansSvc.CleanUp)
 	runner.Every(time.Hour, "erase old ID files", verify.CleanUp) // before the next line
 	runner.Every(time.Hour, "clean up unused files", uploads.CleanUp)
 	jobsCtx, stopJobs := context.WithCancel(context.Background())
@@ -148,13 +151,13 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher, plans: plansSvc})
 
 	servers := []*http.Server{newServer(":"+cfg.Port, router)}
 
 	if cfg.Admin.Port != "" {
 		site, err := admin.New(
-			admin.Deps{Pool: pool, Logger: logger, R2: r2, Auth: authSvc, Profiles: profiles, Verify: verify, Posts: postsSvc, Reports: links},
+			admin.Deps{Pool: pool, Logger: logger, R2: r2, Auth: authSvc, Profiles: profiles, Verify: verify, Posts: postsSvc, Reports: links, Plans: plansSvc},
 			admin.Config{AccessURL: cfg.Admin.AccessURL, AccessAudience: cfg.Admin.AccessAudience, Emails: cfg.Admin.Emails})
 		if err != nil {
 			return err

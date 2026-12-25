@@ -25,6 +25,7 @@ import (
 	"lensdm/internal/httpx"
 	"lensdm/internal/live"
 	"lensdm/internal/matching"
+	"lensdm/internal/plans"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/push"
@@ -73,7 +74,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}, plans: &plans.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -186,6 +187,8 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"TypingEvent", chat.TypingEvent{}},
 		{"InterestEvent", connections.InterestEvent{}},
 		{"MatchEvent", connections.MatchEvent{}},
+		{"Plan", plans.Plan{}},
+		{"ApplePurchase", plans.ApplePurchase{}},
 		{"Charts", astrology.Charts{}},
 		{"ResolvedBirth", astrology.ResolvedBirth{}},
 		{"VedicChart", vedic.Chart{}},

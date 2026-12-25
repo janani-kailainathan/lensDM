@@ -453,3 +453,35 @@ func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 		t.Fatal(err)
 	}
 }
+
+// Deleting an account must not give another free month.
+func TestOneFreeMonth(t *testing.T) {
+	e := newEnv(t)
+	planUntil := func(r SignInResponse) time.Time {
+		t.Helper()
+		session, err := e.svc.Authenticate(context.Background(), r.Token)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return session.PlanUntil
+	}
+	first := e.signIn(t, Google, e.google(t, "amaya"))
+	end := planUntil(first)
+	if d := time.Until(end); d < 27*24*time.Hour || d > 32*24*time.Hour {
+		t.Fatalf("a new account has %v", d)
+	}
+	if status, _ := e.call(t, "DELETE", "/me", first.Token, nil, nil); status >= 300 {
+		t.Fatalf("delete: %d", status)
+	}
+	if again := planUntil(e.signIn(t, Google, e.google(t, "amaya"))); !again.Equal(end) {
+		t.Errorf("came back: until %v, want the rest of the first month, %v", again, end)
+	}
+	mustExec(t, e.pool, `UPDATE used_trials SET trial_ends_at = NOW() - INTERVAL '5 days'`)
+	other := e.signIn(t, Apple, e.apple(t, "new-login"))
+	if planUntil(other).Before(end.Add(-time.Hour)) {
+		t.Error("a new person has no free month")
+	}
+	if n := e.count(t, `SELECT count(*) FROM used_trials WHERE position('amaya'::bytea IN value_hash) > 0`); n != 0 {
+		t.Error("the login is stored readable")
+	}
+}

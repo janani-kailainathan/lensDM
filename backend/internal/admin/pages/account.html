@@ -4,6 +4,10 @@ Status: <b>{{.Status}}</b>, {{if .Verified}}verified{{else}}not verified{{end}}.
 {{range .Emails}}{{.}}<br>{{end}}
 <a href="/posts?account={{.ID}}">Their posts</a></p>
 
+<h2>Plan</h2>
+<ul><li>Free month until {{when .TrialEnds}}</li>
+{{range .Paid}}<li>{{.Plan}} ({{.Source}} {{.ExternalID}}{{if .Sandbox}}, test purchase{{end}}): paid until {{when .ExpiresAt}}{{if .RefundedAt}}, <b>refunded {{when .RefundedAt}}</b>{{else}}{{with .GraceUntil}}, payment failed, allowed until {{when .}}{{end}}{{if not .Renews}}, does not renew{{end}}{{end}}</li>{{end}}</ul>
+
 <h2>Verification requests</h2>
 <ul>{{range .Requests}}<li><a href="/requests/{{.ID}}">{{when .CreatedAt}}</a>, {{doc .DocumentType}}: {{.Status}}{{with .Reason}} ({{reason .}}){{end}}</li>{{else}}<li>None</li>{{end}}</ul>
 

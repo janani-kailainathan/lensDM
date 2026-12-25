@@ -499,3 +499,25 @@ func TestReports(t *testing.T) {
 		t.Errorf("no limit: %d %s", s, c)
 	}
 }
+
+// Without a plan, only your matches still see you, and nothing is lost.
+func TestPlanEnds(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.pair(t)
+	c := e.person(t, "zoe", "female", true)
+	e.match(t, a, b)
+	e.send(t, a, c)
+	e.exec(t, `UPDATE accounts SET trial_ends_at = NOW() - INTERVAL '1 minute' WHERE id = $1`, a.account)
+	e.ok(t, b, "GET", "/profiles/"+a.id, nil, nil)
+	if len(e.matches(t, b)) != 1 {
+		t.Error("the match is gone")
+	}
+	e.wantErr(t, c, "GET", "/profiles/"+a.id, nil, 404, httpx.CodeNotFound)
+	if len(e.received(t, c)) != 0 {
+		t.Error("a request from someone without a plan is shown")
+	}
+	e.exec(t, `UPDATE accounts SET trial_ends_at = NOW() + INTERVAL '1 day' WHERE id = $1`, a.account)
+	if len(e.received(t, c)) != 1 {
+		t.Error("the request did not come back")
+	}
+}

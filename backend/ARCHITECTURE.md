@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 7 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 7 of the build order, and step 8 except the website. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -82,8 +82,8 @@ Checked on every request, in this order. The app's own checks are only for displ
 | Post photos | No | Yes, marked as not verified | Yes |
 | Send or accept interest, match, chat | No | No | Yes |
 
-Verification is per person, plans are per account. When a plan ends, the profile
-is hidden from others, and matches, chats and verification are kept. Failed
+Verification is per person, plans are per account. When a plan ends, only
+matches still see the profile. Matches, chats and verification are kept. Failed
 payments get a few days of grace.
 
 ## Sign-in and sessions
@@ -111,7 +111,7 @@ Identity tables are in [IDENTITY.md](IDENTITY.md). The rest *(proposed)*:
 | Posts | `posts`, `post_media`, `likes` |
 | Matching | `interests`, `matches`, `blocks` |
 | Chat | `conversations`, `messages`, `read_markers` |
-| Payments | `subscriptions`, `trials`, `payment_events` |
+| Payments | `subscriptions`, `used_trials`, `payment_events` |
 | Safety | `reports`, `disputes`, `admin_actions`, `banned_identifiers` |
 | System | `uploads`, `jobs` |
 
@@ -197,7 +197,8 @@ Website gateway --------+
 - Before a purchase, check for an active plan from the other source, so nobody
   pays twice.
 - Our backend runs the free month, with no card needed. One per person, checked by
-  login and device, then by IC on verification.
+  login, then by IC or passport on verification. For this, keyed hashes stay for a
+  year after an account is deleted.
 - Apple prices are in US dollars: about $0.29 and $1.49.
 
 ## AI (after launch)
@@ -216,7 +217,7 @@ and your email again. Every action is recorded.
 
 Built: the verification queue, photo review, newest posts with a hide button, account
 search, suspensions and bans.
-Reports are listed with the most harmful first. Payment lookup comes with step 8.
+Reports are listed with the most harmful first. The account page shows the plan and payments.
 
 ## Background jobs
 
@@ -271,7 +272,7 @@ Each step ends with passing tests and updated API docs.
 5. **Posts, likes and feed (done):** photo posts with sound, five reactions, follows
 6. **Interest, matches, blocks and reports (done):** also compatibility scores
 7. **Chat and push notifications (done):** text, photos, hearts, read marks, typing
-8. **Payments:** trial and plan checks, Apple, then the website gateway
+8. **Payments:** free month, plan checks and Apple (done), then the website gateway
 9. **Production:** `local` environment, deploy command, backups, load test
 
 The iOS app can replace its mock services one at a time from step 2.

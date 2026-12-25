@@ -28,6 +28,7 @@ import (
 	"lensdm/internal/httpx"
 	"lensdm/internal/live"
 	"lensdm/internal/matching"
+	"lensdm/internal/plans"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/push"
@@ -74,7 +75,7 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet), Reports: connections.New(pool, e.uploads, profiles, hub, pusher, quiet)}
+	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet), Reports: connections.New(pool, e.uploads, profiles, hub, pusher, quiet), Plans: plans.New(pool, quiet, nil, nil)}
 	if e.site, err = admin.New(e.deps, admin.Config{}); err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +305,17 @@ func TestVerificationFromAppToApproval(t *testing.T) {
 
 	form := e.approval(t, id, amayaIC)
 	e.addPhoto(t, p) // after the reviewer opened the page
+	// This document had its free month on an account that was deleted.
+	e.exec(t, `INSERT INTO used_trials (type, value_hash, trial_ends_at) SELECT type, number_hash, NOW() - INTERVAL '3 days' FROM identity_docs`)
 	e.post(t, "/requests/"+id+"/approve", form, 303, "")
+	if e.one(t, `SELECT (plan_until < NOW())::text FROM accounts WHERE id = $1`, p.account) != "true" {
+		t.Error("a second free month with the same document")
+	}
+	e.exec(t, `UPDATE accounts SET trial_ends_at = NOW() + INTERVAL '1 month'`)
+	e.exec(t, `INSERT INTO subscriptions (account_id, plan, source, external_id, transaction_id, expires_at, signed_at, renews) SELECT id, 'basic', 'apple', '2000000999', 't', NOW() + INTERVAL '1 month', NOW(), FALSE FROM accounts WHERE id = $1`, p.account)
+	if page := e.page(t, "/accounts/"+p.account); !strings.Contains(page, "apple 2000000999") || !strings.Contains(page, "does not renew") {
+		t.Error("the account page does not show the plan")
+	}
 	e.ok(t, p, "GET", "/me/verification", nil, &st)
 	if !st.Verified || st.Request.Status != "approved" {
 		t.Errorf("after approval: %+v", st)

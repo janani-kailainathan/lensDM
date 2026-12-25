@@ -6,7 +6,7 @@ a **1 vCPU / 1 GB** server.
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
 sessions, deletion), profiles and files, verification with its admin website,
 posts with the feed, interest requests, matches, blocks, reports, chat
-and push notifications. Payments are next.
+push notifications, the free month and Apple payments. Paying on the website is next.
 
 | Read | For |
 | --- | --- |
@@ -58,6 +58,7 @@ backend/
 │   ├── httpx/               # JSON and error helpers
 │   ├── jobs/                # background work stored in Postgres
 │   ├── secret/              # encryption and keyed hashes
+│   ├── plans/               # free month, paid plans, Apple payments
 │   ├── posts/               # posts, feed, reactions, follows
 │   ├── profile/             # profile, photos, preferences, settings, horoscope
 │   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
@@ -167,6 +168,32 @@ To send real ones, create a key with "Apple Push Notifications service" at
 developer.apple.com and set `APNS_KEY_ID` and `APNS_PRIVATE_KEY` in `.env`. Apps installed
 from Xcode register with `sandbox: true`.
 
+## Plans and payments
+
+Everyone starts with a free month. After that, everything except the account, plan and
+device endpoints answers 402 `plan_required`. Without a plan, a person is visible only to
+their matches, and nothing is deleted.
+
+1. The app buys with StoreKit 2, with the account ID as `appAccountToken`.
+2. It sends Apple's signed transaction to `POST /v1/me/plan/apple`.
+3. Apple tells `POST /v1/webhooks/apple` about renewals, failed payments and refunds.
+
+The server checks Apple's signature against the root certificate in
+`internal/plans/apple_root_g3.pem`, so no app can invent a purchase, and no Apple key is
+needed. News that is old or arrives twice changes nothing.
+
+Test purchases (TestFlight and Apple's reviewers) work on production too, because Apple
+reviews the app there. The admin website marks them. Purchases made with an Xcode
+StoreKit file are refused: use a sandbox Apple account.
+
+A login or ID document gets one free month. After an account is deleted, only a keyed
+hash of each stays for a year, to check this. The privacy policy must say so.
+
+In App Store Connect: create two monthly subscriptions in one group with product IDs
+ending in `.basic.monthly` and `.plus.monthly`, switch on the billing grace period, leave
+Family Sharing off, and set both notification addresses (version 2) to
+`https://<our API>/v1/webhooks/apple`.
+
 ## Verification
 
 1. `POST /v1/me/verification/code` gives four digits, valid for 30 minutes.
@@ -223,6 +250,7 @@ without Docker, but skips those tests.
 | Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, daily limits under simultaneous requests |
 | Matching and safety (`connections`) | Every request path, both people acting at the same moment, waiting times, limits, names and charts before and after a match, blocks, reports |
 | Chat (`chat`, `live`, `push`) | Real WebSockets, retries and both people sending at the same moment, blocking during a send, read marks, private photos and their clean-up, notifications against a fake Apple server |
+| Plans (`plans`) | A fake Apple that signs like the App Store: buying, renewing, failed payments, refunds, old and repeated news, forged and stolen purchases; Apple's real certificates |
 | Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
