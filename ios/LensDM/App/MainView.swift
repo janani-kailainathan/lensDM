@@ -16,7 +16,7 @@ struct MainView: View {
                 HomeView().tabBarHiddenWhen(app.tabBarHidden)
             }
             Tab("Inbox", systemImage: Icon.forum.rawValue, value: AppTab.inbox) {
-                InboxView().tabBarHiddenWhen(app.tabBarHidden)
+                Group { if app.isLive { RequestsView() } else { InboxView() } }.tabBarHiddenWhen(app.tabBarHidden)
             }
             .badge(app.inbox.badgeCount)
             Tab("Horoscope", systemImage: Icon.nightsStay.rawValue, value: AppTab.horoscope) {
@@ -31,6 +31,13 @@ struct MainView: View {
         }
         .tint(app.mediaOnScreen ? theme.media.fg : theme.colors.pri)
         .background(theme.colors.bg.ignoresSafeArea())
+        .task { if app.isLive { await app.inbox.load() } }
+        .alert("Get verified first", isPresented: $app.asksToVerify) {
+            Button("Not now", role: .cancel) {}
+            Button("Get verified") { app.openMyProfile(tab: "verify") }
+        } message: {
+            Text("Only people whose ID we've checked can send or accept interests.")
+        }
         .fullScreenCover(item: $app.createRequest) { request in
             Group {
                 if app.isLive { NewPhotoPostView() } else { CreateView(request: request) }

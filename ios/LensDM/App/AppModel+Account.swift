@@ -13,7 +13,6 @@ extension AppModel {
         }
         phase = .loading
         await enter { try await self.services.account.restore() }
-        await load()
     }
 
     func signInForTesting(name: String) async {
@@ -260,6 +259,7 @@ extension AppModel {
         saved = nil
         if isLive {
             feed.reset()
+            inbox.reset()
             follows = []
             me = .blank
             verification = Verification()

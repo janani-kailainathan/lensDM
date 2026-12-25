@@ -37,6 +37,64 @@ extension AppModel {
         }
     }
 
+    // MARK: Requests and matches
+
+    func sendRequest(to creator: Creator) async {
+        await request { social in
+            guard let id = creator.profileID else { return }
+            inbox.add(try await social.sendRequest(to: id))
+            Haptics.success()
+            showToast("Interest sent to \(creator.firstName)")
+        }
+    }
+
+    func withdrawRequest(to creator: Creator) async {
+        await request { social in
+            guard let sent = inbox.sentInterest(to: creator) else { return }
+            try await social.withdraw(sent.id)
+            inbox.remove(sent)
+        }
+    }
+
+    func acceptRequest(_ interest: Interest) async {
+        await request { social in
+            inbox.add(try await social.accept(interest.id))
+            Haptics.success()
+            withAnimation(.spring(duration: 0.4)) { celebration = Celebration(name: interest.person.firstName) }
+        }
+    }
+
+    func declineRequest(_ interest: Interest) async {
+        await request { social in
+            try await social.decline(interest.id)
+            inbox.remove(interest)
+            showToast("Declined. \(interest.person.firstName) gets no notification.")
+        }
+    }
+
+    func unmatch(_ creator: Creator) async {
+        await request { social in
+            guard let match = inbox.match(with: creator) else { return }
+            try await social.unmatch(match.id)
+            inbox.remove(creator)
+            showToast("You're no longer matched")
+        }
+    }
+
+    /// Runs one of these. If the server refuses, things changed elsewhere, so
+    /// this also loads the current state.
+    private func request(_ work: (LiveSocialService) async throws -> Void) async {
+        guard let social = services.social else { return }
+        do {
+            try await work(social)
+        } catch let error as APIError where error.code == "verification_required" {
+            asksToVerify = true
+        } catch {
+            showError(error)
+            if (error as? APIError)?.code != nil { await inbox.load() }
+        }
+    }
+
     func delete(_ post: Post) async -> Bool {
         guard let social = services.social else { return false }
         do {
@@ -68,6 +126,7 @@ extension AppModel {
             try await social.block(id)
             follows.remove(creator.handle)
             feed.remove { $0.creator.handle == creator.handle }
+            inbox.remove(creator)
             showToast("You blocked @\(creator.handle)")
             return true
         } catch {

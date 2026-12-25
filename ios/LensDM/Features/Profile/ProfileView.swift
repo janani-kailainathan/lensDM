@@ -56,6 +56,37 @@ struct ProfileView: View {
     @State private var loadedCount = 0
     @State private var problem: String?
     @State private var action: SafetyActions.Action?
+    @State private var fit: Fit = .loading
+    @State private var showsFit = false
+    @State private var confirmsUnmatch = false
+    /// Whether the person was loaded as a match, so with the full name.
+    @State private var loadedMatched = false
+
+    private enum Fit { case loading, needsMine, needsTheirs, failed, known(Compatibility) }
+
+    private var isMatched: Bool { creator.map { app.inbox.match(with: $0) != nil } ?? false }
+    /// Someone the user could marry, so with compatibility and interests.
+    private var fitsMe: Bool { person.map { app.fitsPreference($0.creator) } ?? false }
+
+    /// Changes whenever the comparison would.
+    private var fitKey: String {
+        let h = app.horoscope
+        return "\(person?.creator.handle ?? "") \(fitsMe) \(app.hasChart) \(h.dateOfBirth) \(h.timeOfBirth) \(h.placeOfBirth)"
+    }
+
+    private func loadFit() async {
+        guard fitsMe, let social = app.services.social, let id = profileID else { return }
+        do {
+            fit = .known(try await social.compatibility(with: id))
+        } catch is CancellationError {
+        } catch let error as APIError where error.code == "birth_details_required" {
+            fit = .needsMine
+        } catch let error as APIError where error.code == "no_horoscope" {
+            fit = .needsTheirs
+        } catch {
+            fit = .failed
+        }
+    }
     @Environment(\.dismiss) private var dismiss
 
     /// Whether this is on the server, rather than a sample person.
@@ -69,6 +100,7 @@ struct ProfileView: View {
             if !isMe {
                 let p = try await social.person(id)
                 person = p
+                loadedMatched = isMatched
                 if p.isFollowed { app.follows.insert(p.creator.handle) } else { app.follows.remove(p.creator.handle) }
             }
             let first = try await page
@@ -136,7 +168,10 @@ struct ProfileView: View {
                 if isMe {
                     Button("Settings", systemImage: Icon.settings.rawValue) { onSettings?() }
                 } else if isLive {
-                    Menu("More options", systemImage: Icon.moreHoriz.rawValue) { SafetyMenuItems(isMine: false, action: $action) }
+                    Menu("More options", systemImage: Icon.moreHoriz.rawValue) {
+                        if isMatched { Button("Unmatch", systemImage: "heart.slash") { confirmsUnmatch = true } }
+                        SafetyMenuItems(isMine: false, action: $action)
+                    }
                 } else if let creator {
                     Button("More options", systemImage: Icon.moreHoriz.rawValue) {
                         app.showToast("Block, report or share @\(creator.handle)")
@@ -147,9 +182,22 @@ struct ProfileView: View {
         .modifier(SafetyActions(creator: creator ?? MockData.amaya, action: $action) { dismiss() })
         // Again only after posting or deleting, so coming back from a post
         // keeps the place in a long list.
-        .task(id: "\(isTopmost) \(app.myPostCount)") {
-            guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) else { return }
+        .task(id: "\(isTopmost) \(app.myPostCount) \(isMatched)") {
+            guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) || (!isMe && loadedMatched != isMatched) else { return }
             await load()
+        }
+        .task(id: fitKey) { await loadFit() }
+        .sheet(isPresented: $showsFit) {
+            if case let .known(all) = fit {
+                CompatibilityView(compatibility: chosen(all), name: creator?.firstName ?? "")
+                    .sheetThemed(theme)
+            }
+        }
+        .alert("Unmatch \(creator?.firstName ?? "")?", isPresented: $confirmsUnmatch) {
+            Button("Cancel", role: .cancel) {}
+            Button("Unmatch", role: .destructive) { Task { if let creator { await app.unmatch(creator) } } }
+        } message: {
+            Text("The match ends for both of you.")
         }
         .onAppear {
             if let initialTab, let t = Tab(rawValue: initialTab) { tab = t }
@@ -288,7 +336,18 @@ struct ProfileView: View {
     private var mainAction: some View {
         let c = theme.colors
         if let creator {
-            if !isLive, app.fitsPreference(creator) {
+            if fitsMe {
+                let following = app.isFollowing(creator)
+                RequestButton(creator: creator)
+                Button { app.toggleFollow(creator) } label: {
+                    Image(systemName: following ? Icon.check.rawValue : Icon.personAdd.rawValue)
+                        .font(.system(size: 17, weight: .medium)).foregroundStyle(c.fg)
+                        .frame(width: 44, height: 40)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.fill))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(following ? "Unfollow" : "Follow")
+            } else if !isLive, app.fitsPreference(creator) {
                 InterestButton(creator: creator)
                     .buttonStyle(.ld(.primary, size: .compact))
             } else {
@@ -313,8 +372,9 @@ struct ProfileView: View {
     private var infoCard: some View {
         let c = theme.colors
         if let person {
-            if !person.facts.isEmpty {
+            if fitsMe || !person.facts.isEmpty {
                 GroupedSection(separatorInset: 58) {
+                    if fitsMe { fitRow }
                     ForEach(person.facts, id: \.name) { fact in
                         infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: fact.name, value: fact.value)
                     }
@@ -372,7 +432,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1)
                 if let sub, !sub.isEmpty {
-                    Text(sub).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(1)
+                    Text(sub).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
@@ -392,6 +452,41 @@ struct ProfileView: View {
 
     private static let symbols = ["Community": "person.3.fill", "Mother tongue": "character.bubble.fill",
                                   "Education": "graduationcap.fill", "Height": "ruler.fill"]
+
+    // MARK: Compatibility
+
+    /// Only the systems the user picked, in the app's order.
+    private func chosen(_ all: Compatibility) -> Compatibility {
+        Compatibility(results: app.chosenSystems.compactMap { system in all.results.first { $0.system == system } })
+    }
+
+    @ViewBuilder
+    private var fitRow: some View {
+        let symbol = "heart.text.square.fill", label = "Compatibility"
+        switch fit {
+        case .loading:
+            infoRow(symbol: symbol, tone: .gold, label: label, value: "…")
+        case .needsMine:
+            Button { app.tab = .horoscope } label: {
+                infoRow(symbol: symbol, tone: .gold, label: label, sub: "Needs your birth details", value: "Add", chevron: true)
+            }
+            .buttonStyle(.plain)
+        case .needsTheirs:
+            infoRow(symbol: symbol, tone: .gold, label: label, sub: "\(creator?.firstName ?? "They") gave no birth details", value: "")
+        case .failed:
+            Button { Task { await loadFit() } } label: {
+                infoRow(symbol: symbol, tone: .gold, label: label, sub: "Couldn't be loaded", value: "Try again")
+            }
+            .buttonStyle(.plain)
+        case let .known(all):
+            Button { showsFit = true } label: {
+                infoRow(symbol: symbol, tone: .gold, label: label,
+                        sub: chosen(all).results.filter { !$0.isUnsupported }.map { "\($0.system.name) \($0.scoreText)" }.joined(separator: " · "),
+                        value: "", chevron: true)
+            }
+            .buttonStyle(.plain)
+        }
+    }
 
     // MARK: Real posts
 
@@ -581,6 +676,7 @@ struct MeView: View {
         }
         .onAppear {
             if app.pendingMeTab == "details" { path = [.edit] }
+            if app.pendingMeTab == "verify" { showVerify = true }
             app.pendingMeTab = nil
             switch app.debugJump {
             case .medetails: path = [.edit]

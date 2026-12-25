@@ -83,6 +83,9 @@ final class AppModel {
         return phase == .app && tab == .home && !homeOverlayOpen
     }
 
+    /// Someone who isn't verified tried something only verified people can.
+    var asksToVerify = false
+
     private(set) var toast: String?
     private var toastTask: Task<Void, Never>?
 
@@ -163,6 +166,7 @@ final class AppModel {
     enum InterestState { case none, sent, received, accepted }
 
     func interestState(with creator: Creator) -> InterestState {
+        if inbox.match(with: creator) != nil { return .accepted }
         guard let interest = inbox.interest(with: creator) else { return .none }
         switch (interest.status, interest.direction) {
         case (.accepted, _): return .accepted

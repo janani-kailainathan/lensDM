@@ -6,11 +6,13 @@ Native SwiftUI app built from the Claude Design prototype ("Tala App",
 The account is on the backend (`../backend`): sign-in, profile, photos,
 settings, the birth chart and the ID check. So are posts and people: the feed
 (newest first, pull down for new ones), reactions, follows, profiles, photo
-posts, reporting and blocking. Everything else still shows sample data:
-matches, inbox, daily readings and LDM.
+posts, reporting and blocking; and interest requests, matches and
+compatibility. Daily readings and LDM still show sample data.
 
 With a real account the app hides what the server doesn't have: video, sounds,
-comments, sharing links, Discover, Blind date and match scores.
+comments, sharing links, Discover and Blind date. Compatibility is shown on a
+profile, system by system, because the server gives no overall score. Until
+chat is connected, the Inbox lists requests and matches (`RequestsView`).
 
 The server has no Sinhala porondam yet (planned for after launch), so a real
 account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
@@ -162,8 +164,8 @@ Looking for moving match scores, and phone sign-in through onboarding to the
 feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
-settings and deletion, birth details, the ID check, the feed, posting, and
-reporting and blocking. It is skipped unless `make run` is running in `backend/`.
+settings and deletion, birth details, the ID check, the feed, posting,
+reporting, blocking, requests, matches and compatibility. It is skipped unless `make run` is running in `backend/`.
 
 ## Not built yet
 
@@ -172,7 +174,7 @@ Placeholders show a toast saying so.
 - Real video/photo playback (AVPlayer) and the camera (AVFoundation);
   media and viewfinder are striped placeholders. Camera filters and text are
   drawn as SwiftUI effects for now (`Create/CameraEffects.swift`)
-- The backend for matches, chat, daily readings and LDM (see the top). The screens
+- The backend for chat, daily readings and LDM (see the top). The screens
   already call service protocols; `AppConfig.services()` chooses who answers.
   Phone sign-in exists only with sample data.
 - Blind date video (calls are simulated: the camera and the other person are

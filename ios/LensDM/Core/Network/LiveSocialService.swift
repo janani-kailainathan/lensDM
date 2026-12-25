@@ -90,7 +90,95 @@ final class LiveSocialService {
         try await api.send("POST", "reports", json: JSONSerialization.data(withJSONObject: body))
     }
 
+    // MARK: Requests and matches
+
+    /// Requests that wait for an answer.
+    func pendingRequests(_ direction: Interest.Direction) async throws -> [Interest] {
+        let query = [URLQueryItem(name: "direction", value: direction == .received ? "received" : "sent")]
+        return try await all { (page: InterestPage) in (page.interests, page.nextCursor) } from: { cursor in
+            try await self.api.get("interests", query: query + cursor)
+        }
+        .filter { $0.status == "pending" }.map { $0.interest() }
+    }
+
+    func matches() async throws -> [MatchedPerson] {
+        try await all { (page: MatchPage) in (page.matches, page.nextCursor) } from: { cursor in
+            try await self.api.get("matches", query: cursor)
+        }
+        .map { $0.match() }
+    }
+
+    private func all<Page, Item>(_ read: (Page) -> ([Item], String?), from get: ([URLQueryItem]) async throws -> Page) async throws -> [Item] {
+        var items: [Item] = [], cursor: [URLQueryItem] = []
+        while true {
+            let (more, next) = read(try await get(cursor))
+            items += more
+            guard let next else { return items }
+            cursor = [URLQueryItem(name: "cursor", value: next)]
+        }
+    }
+
+    func sendRequest(to profileID: String) async throws -> Interest {
+        struct Input: Encodable { let profileId: String }
+        let data: InterestData = try await api.send("POST", "interests", Input(profileId: profileID))
+        return data.interest()
+    }
+
+    func accept(_ requestID: String) async throws -> MatchedPerson {
+        let data: MatchData = try await api.post("interests/\(requestID)/accept")
+        return data.match()
+    }
+
+    func decline(_ requestID: String) async throws { try await api.send("POST", "interests/\(requestID)/decline") }
+    func withdraw(_ requestID: String) async throws { try await api.send("POST", "interests/\(requestID)/withdraw") }
+    func unmatch(_ matchID: String) async throws { try await api.send("DELETE", "matches/\(matchID)") }
+
+    func compatibility(with profileID: String) async throws -> Compatibility {
+        let data: ReportData = try await api.get("profiles/\(profileID)/compatibility")
+        return data.compatibility()
+    }
+
     // MARK: Answers
+
+    fileprivate nonisolated struct CardData: Decodable, Sendable {
+        let id, handle, firstName, city, job: String
+        let lastName: String?
+        let verified: Bool
+        let age: Int
+        let photoUrl: URL?
+    }
+
+    fileprivate nonisolated struct InterestData: Decodable, Sendable {
+        let id, direction, status: String
+        let person: CardData
+    }
+
+    private nonisolated struct InterestPage: Decodable, Sendable {
+        let interests: [InterestData]
+        let nextCursor: String?
+    }
+
+    fileprivate nonisolated struct MatchData: Decodable, Sendable {
+        let id: String
+        let person: CardData
+    }
+
+    private nonisolated struct MatchPage: Decodable, Sendable {
+        let matches: [MatchData]
+        let nextCursor: String?
+    }
+
+    fileprivate nonisolated struct ReportData: Decodable, Sendable {
+        struct Factor: Decodable { let name, grade: String }
+        struct Result: Decodable {
+            let engine, status: String
+            let score, maxScore: Double
+            let verdict: String?
+            let dealbreakersFailed: [String]?
+            let factors: [Factor]?
+        }
+        let results: [Result]
+    }
 
     fileprivate nonisolated struct PageData: Decodable, Sendable {
         let posts: [PostData]
@@ -132,6 +220,46 @@ private extension LiveSocialService.PostData {
         return Post(id: id, creator: creator, media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
                     likeCount: reactionCount - (myReaction == nil ? 0 : 1), commentCount: 0, shareCount: 0,
                     myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden)
+    }
+}
+
+private extension LiveSocialService.CardData {
+    var summary: String { ["\(age)", city, job].filter { !$0.isEmpty }.joined(separator: " · ") }
+
+    func creator() -> Creator {
+        Creator(handle: handle, name: [firstName, lastName ?? ""].filter { !$0.isEmpty }.joined(separator: " "),
+                isVerified: verified, isFeatured: false, followers: 0, following: 0, totalLikes: 0, bio: "",
+                tint: MyProfile.blank.tint, role: nil, profileID: id, photo: photoUrl)
+    }
+}
+
+private extension LiveSocialService.InterestData {
+    func interest() -> Interest {
+        Interest(id: id, person: person.creator(), direction: direction == "received" ? .received : .sent,
+                 status: .pending, note: person.summary, time: "")
+    }
+}
+
+private extension LiveSocialService.MatchData {
+    func match() -> MatchedPerson { MatchedPerson(id: id, person: person.creator(), summary: person.summary) }
+}
+
+private extension LiveSocialService.ReportData {
+    static let systems: [String: HoroscopeSystem] = ["VEDIC_VAKYA": .vakya, "VEDIC_THIRUKANITHAM": .thirukanitham,
+                                                    "WESTERN_SYNASTRY": .astrology, "NUMEROLOGY": .numerology]
+
+    /// Skips systems this version of the app doesn't know, and failed ones.
+    func compatibility() -> Compatibility {
+        Compatibility(results: results.compactMap { r in
+            guard let system = Self.systems[r.engine], r.status != "ERROR" else { return nil }
+            let verdict = r.verdict.flatMap(Compatibility.Verdict.init)
+            return .init(system: system, score: r.score, maxScore: r.maxScore, verdict: verdict ?? .consult,
+                         factors: (r.factors ?? []).compactMap { f in
+                             Compatibility.Factor.Grade(rawValue: f.grade).map { .init(key: f.name, grade: $0) }
+                         },
+                         warnings: (r.dealbreakersFailed ?? []).map(Compatibility.warning),
+                         isUnsupported: verdict == nil)
+        })
     }
 }
 

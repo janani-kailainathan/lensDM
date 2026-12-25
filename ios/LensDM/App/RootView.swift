@@ -32,7 +32,7 @@ struct RootView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .overlay {
             if let celebration = app.celebration {
-                CelebrationView(name: celebration.name) {
+                CelebrationView(name: celebration.name, chats: !app.isLive) {
                     withAnimation(.easeOut(duration: 0.25)) { app.celebration = nil }
                 }
                 .themed(themeStore.theme)
@@ -43,6 +43,7 @@ struct RootView: View {
         .task { await app.start() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await app.refreshVerification() } }
+            if phase == .active, app.isLive, app.phase == .app { Task { await app.inbox.load() } }
             if phase == .active { themeStore.systemScheme = ThemeStore.currentSystemScheme() }
         }
     }

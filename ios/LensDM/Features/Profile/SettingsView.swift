@@ -54,7 +54,7 @@ struct SettingsView: View {
                 }
             }
 
-            GroupedSection(header: "Matching", footer: "Only people who fit these show match scores in your feed.",
+            GroupedSection(header: "Matching", footer: app.isLive ? "You see how well someone fits on the profiles of these people." : "Only people who fit these show match scores in your feed.",
                            separatorInset: 58) {
                 FormLinkRow(icon: "heart.fill", tone: .brand, title: "Looking for", value: app.me.seeking.rawValue) {
                     ChoicePage(title: "Looking for", options: PartnerRole.allCases, label: \.rawValue, selection: $app.me.seeking)

@@ -20,7 +20,66 @@ final class InboxModel {
         self.services = services
     }
 
+    // Real accounts
+    private(set) var matches: [MatchedPerson] = []
+    /// Why nothing could be loaded.
+    private(set) var problem: String?
+    /// Changes when someone signs out or a request is answered, so an older
+    /// answer from the server doesn't undo it.
+    private var version = 0
+
+    private func loadLive(_ social: LiveSocialService) async {
+        version += 1
+        let mine = version
+        do {
+            async let received = social.pendingRequests(.received)
+            async let sent = social.pendingRequests(.sent)
+            async let matched = social.matches()
+            let new = try await (received + sent, matched)
+            guard mine == version else { return }
+            (interests, matches) = new
+            problem = nil
+        } catch is CancellationError { return
+        } catch {
+            guard mine == version else { return }
+            if isLoading || problem != nil { problem = error.localizedDescription }
+        }
+        isLoading = false
+    }
+
+    func match(with creator: Creator) -> MatchedPerson? { matches.first { $0.person.handle == creator.handle } }
+
+    func add(_ interest: Interest) {
+        version += 1
+        interests.insert(interest, at: 0)
+    }
+
+    func remove(_ interest: Interest) {
+        version += 1
+        interests.removeAll { $0.id == interest.id }
+    }
+
+    func add(_ match: MatchedPerson) {
+        version += 1
+        interests.removeAll { $0.person.handle == match.person.handle }
+        matches.insert(match, at: 0)
+    }
+
+    /// After an unmatch or a block.
+    func remove(_ creator: Creator) {
+        version += 1
+        interests.removeAll { $0.person.handle == creator.handle }
+        matches.removeAll { $0.person.handle == creator.handle }
+    }
+
+    /// Forgets everything of the person who signed out.
+    func reset() {
+        version += 1
+        (interests, matches, problem, isLoading) = ([], [], nil, true)
+    }
+
     func load() async {
+        if let social = services.social { return await loadLive(social) }
         interests = (try? await services.inbox.interests()) ?? []
         activity = (try? await services.inbox.activity()) ?? []
         conversations = (try? await services.inbox.conversations()) ?? []

@@ -59,11 +59,12 @@ final class LiveAccountTests: XCTestCase {
 
     /// The first two steps: language and "About you".
     @MainActor
-    private func signUp(_ app: XCUIApplication, username: String) {
+    private func signUp(_ app: XCUIApplication, username: String, bride: Bool = false) {
         XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 10))
         app.buttons["Continue"].tap()
         let next = app.buttons["Continue"]
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 5))
+        if bride { app.buttons["Bride"].tap() }
         setBirthYear(app, "1998")
         replace(app.textFields["First name"], with: "Amaya")
         app.typeText("\n") // Next: goes to the last name
@@ -132,13 +133,20 @@ final class LiveAccountTests: XCTestCase {
             return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         }
 
-        static func signUp(_ api: String, _ name: String) async throws -> Other {
+        static func signUp(_ api: String, _ name: String, firstName: String = "Kavin") async throws -> Other {
             var o = Other(api: api, name: name)
             o.token = try await o.call("POST", "auth/dev", ["name": name])["token"] as! String
-            try await o.call("PUT", "me/profile", ["handle": name, "first_name": "Kavin", "last_name": "Secret", "gender": "male",
+            try await o.call("PUT", "me/profile", ["handle": name, "first_name": firstName, "last_name": "Secret", "gender": "male",
                                                   "date_of_birth": "1996-02-03", "city": "Kandy", "job": "Doctor", "community": "Tamil Hindu"])
             return o
         }
+
+        func addBirth() async throws {
+            try await call("PUT", "me/horoscope", ["name_at_birth": "Test Person", "birth_time": "06:30", "birth_place": "Colombo",
+                                                   "timezone": "Asia/Colombo", "latitude": 6.93, "longitude": 79.85, "visible_to": "matches"])
+        }
+
+        func id() async throws -> String { try await call("GET", "me/profile")["id"] as! String }
 
         func post(_ caption: String, photos: Int) async throws {
             var list: [[String: Any]] = []
@@ -165,10 +173,10 @@ final class LiveAccountTests: XCTestCase {
 
     /// A new account, past the steps after sign-up.
     @MainActor
-    private func newAccount(_ name: String) -> XCUIApplication {
+    private func newAccount(_ name: String, bride: Bool = false) -> XCUIApplication {
         let app = launch(signedOut: true)
         signIn(app, name)
-        signUp(app, username: name)
+        signUp(app, username: name, bride: bride)
         for title in ["Add your photos", "Your horoscope"] {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
             app.buttons["Add later"].tap()
@@ -270,6 +278,115 @@ final class LiveAccountTests: XCTestCase {
             usleep(700_000)
         }
         XCTAssertTrue(handle(3).exists, "their posts are not back")
+    }
+
+    /// Four men and the user, who starts unverified. Verifying needs someone
+    /// who does so in the database for everyone posting "verify me"
+    /// (TEST_RUNNER_LD_REVIEWER=1).
+    @MainActor
+    func testRequestsAndMatches() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        var men: [String: Other] = [:]
+        for name in ["Arun", "Bala", "Chandran", "Dev"] {
+            let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)
+            if name != "Dev" { try await man.addBirth() }
+            try await man.post("verify me", photos: 1)
+            men[name] = man
+        }
+        var app = newAccount(base + "m", bride: true)
+        var me = Other(api: api, name: base + "m")
+        me.token = try await me.call("POST", "auth/dev", ["name": me.name])["token"] as! String
+        let myID = try await me.id()
+        for name in ["Arun", "Chandran"] { try await men[name]!.call("POST", "interests", ["profile_id": myID]) }
+
+        // Not verified: can see requests, not answer them with yes.
+        let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        app.tabBars.buttons["Inbox"].tap()
+        XCTAssertTrue(app.buttons["Accept Arun"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Amma"].exists, "sample chats in a real inbox")
+        snap(app, "requests")
+        app.buttons["Accept Arun"].tap()
+        XCTAssertTrue(app.alerts["Get verified first"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Get verified"].tap()
+        XCTAssertTrue(app.staticTexts["Get verified"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Close"].firstMatch.tap()
+        app.tabBars.buttons["Inbox"].tap()
+        row("Arun").tap()
+        XCTAssertTrue(row("Compatibility, Needs your birth details").waitForExistence(timeout: 10), app.debugDescription)
+
+        try await me.addBirth()
+        try await me.post("verify me", photos: 1)
+        try await men["Dev"]!.post("Hello from Dev", photos: 1)
+        try await men["Bala"]!.post("Hello from Bala", photos: 1)
+        sleep(4)
+        app.terminate()
+        app = launch()
+
+        // Asking someone; he says yes.
+        XCTAssertTrue(app.buttons["Bala's profile"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["Bala's profile"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10))
+        app.buttons["Send interest"].tap()
+        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 5), app.debugDescription)
+        let received = try await men["Bala"]!.call("GET", "interests?direction=received")["interests"] as! [[String: Any]]
+        try await men["Bala"]!.call("POST", "interests/\(received[0]["id"]!)/accept")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Asking and taking it back, which can't be repeated at once.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6))
+            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.15)))
+        sleep(1)
+        app.buttons.matching(NSPredicate(format: "label == %@", "Dev's profile")).allElementsBoundByIndex.first { $0.isHittable }!.tap()
+        XCTAssertTrue(row("Compatibility, Dev gave no birth details").exists || app.staticTexts["Dev gave no birth details"].waitForExistence(timeout: 10))
+        app.buttons["Send interest"].tap()
+        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 5))
+        app.buttons["Interest sent"].tap()
+        app.buttons["Take back"].tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 5))
+        app.buttons["Send interest"].tap()
+        XCTAssertTrue(app.staticTexts["You can't ask this person again yet."].waitForExistence(timeout: 5))
+
+        // Compatibility, and accepting on the profile
+        app.tabBars.buttons["Inbox"].tap()
+        XCTAssertTrue(row("Bala Secret").waitForExistence(timeout: 10), "the match is missing, or without the full name")
+        XCTAssertTrue(row("Arun").waitForExistence(timeout: 5))
+        row("Arun").tap()
+        let fit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility' AND label CONTAINS '/10'")).firstMatch
+        XCTAssertTrue(fit.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Arun Secret"].exists)
+        snap(app, "fitprofile")
+        fit.tap()
+        XCTAssertTrue(app.navigationBars["You & Arun"].waitForExistence(timeout: 5))
+        sleep(1)
+        snap(app, "fit")
+        row("All 10 poruthams").tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Dina'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        app.swipeUp()
+        sleep(1)
+        snap(app, "poruthams")
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons["Accept interest"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'You and Arun are now matched.'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Arun Secret"].waitForExistence(timeout: 10), "no full name after matching")
+        XCTAssertTrue(app.buttons["Matched"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Decline Chandran"].tap()
+        XCTAssertTrue(app.buttons["Decline Chandran"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row("Arun Secret").exists)
+        sleep(3)
+        snap(app, "matches")
+
+        // Unmatching
+        row("Arun Secret").tap()
+        app.buttons["More options"].tap()
+        app.buttons["Unmatch"].tap()
+        app.alerts.buttons["Unmatch"].tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Arun Secret"].waitForNonExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("Bala Secret").waitForExistence(timeout: 5))
+        XCTAssertFalse(row("Arun").exists)
     }
 
     @MainActor

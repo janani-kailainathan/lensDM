@@ -31,6 +31,12 @@ enum APIError: LocalizedError, Equatable {
             case "rate_limited", "too_many_uploads": return "Too many tries. Please wait a while."
             case "plan_required": return "Your free month is over."
             case "daily_limit_reached": return "You've reached today's limit. Try again tomorrow."
+            case "verification_required": return "Get verified first."
+            case "already_matched": return "You're already matched."
+            case "interest_pending": return "They haven't answered your last request yet."
+            case "interest_already_received": return "This person already sent you an interest."
+            case "interest_too_soon": return "You can't ask this person again yet."
+            case "interest_closed": return "This request was already answered or taken back."
             case "not_found": return "This is no longer available."
             case "invalid_request": return "Please check what you entered."
             default: return "Something went wrong. Please try again."
@@ -73,6 +79,8 @@ final class APIClient {
     func get<Out: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> Out {
         try decode(await send("GET", path, query: query))
     }
+
+    func post<Out: Decodable>(_ path: String) async throws -> Out { try decode(await send("POST", path)) }
 
     func put<Out: Decodable>(_ path: String) async throws -> Out { try decode(await send("PUT", path)) }
 
