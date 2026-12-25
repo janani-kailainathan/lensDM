@@ -60,6 +60,10 @@ SELECT type, number_hash, $2 FROM identity_docs WHERE person_id = $1 AND status 
 WHERE ended_at IS NULL AND EXISTS (SELECT 1 FROM profiles p WHERE p.person_id = $1 AND p.id IN (profile_a_id, profile_b_id))`, personID); err != nil {
 				return err
 			}
+			if _, err := tx.Exec(ctx, `UPDATE interests SET status = 'withdrawn', responded_at = NOW()
+WHERE status = 'pending' AND from_profile_id = (SELECT id FROM profiles WHERE person_id = $1)`, personID); err != nil {
+				return err
+			}
 		} else if old == "banned" {
 			for _, l := range logins {
 				if _, err := tx.Exec(ctx, `DELETE FROM banned_identifiers WHERE type = $1 AND value_hash = $2`, l.kind, l.hash); err != nil {

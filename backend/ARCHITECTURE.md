@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 5 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 6 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -107,7 +107,7 @@ Identity tables are in [IDENTITY.md](IDENTITY.md). The rest *(proposed)*:
 | Sessions | `sessions`, `devices` (push tokens) |
 | Verification | `verification_requests`, `verification_views` (who opened which file) |
 | Profile | `profile_details`, `profile_photos`, `partner_preferences`, `settings` |
-| Horoscope | `birth_details`, `charts`, `match_reports` |
+| Horoscope | `birth_details`, `charts` |
 | Posts | `posts`, `post_media`, `likes` |
 | Matching | `interests`, `matches`, `blocks` |
 | Chat | `conversations`, `messages`, `read_markers` |
@@ -132,7 +132,8 @@ match:     active  -> ended (unmatch, block or ban)
 - Accepting creates the match and its conversation in one step.
 - Unmatching closes the chat for both. Messages are kept for abuse reports, until
   account deletion.
-- Limit interest requests per day *(proposed)*.
+- At most 10 interest requests in 24 hours, without any text: people talk only after
+  they match. After a no, the same person waits 30 days before asking again.
 - Birth details are private. Others see results, not birth time or place, unless
   the owner's setting allows it.
 - The date of birth is entered once, in the profile. It gives the age, drives the
@@ -157,7 +158,8 @@ fact *(proposed)*:
 - Lower limits in any 24 hours: 3 posts and 100 reactions, against 20 and 1000 for
   verified users.
 - Reported posts from unverified users go to the top of the review queue. A
-  credible impersonation report hides the profile until it is reviewed.
+  credible impersonation report is acted on by hand: suspend the account while you
+  check. Reports never hide anyone automatically, because that could be abused.
 
 ## Feed
 
@@ -212,7 +214,7 @@ and your email again. Every action is recorded.
 
 Built: the verification queue, photo review, newest posts with a hide button, account
 search, suspensions and bans.
-Reports come with step 6 and payment lookup with step 8.
+Reports are listed with the most harmful first. Payment lookup comes with step 8.
 
 ## Background jobs
 
@@ -265,7 +267,7 @@ Each step ends with passing tests and updated API docs.
 3. **Profiles and files (done):** three buckets, profile, photos, birth details
 4. **Verification and admin (done):** ID checks, photo review, suspensions and bans
 5. **Posts, likes and feed (done):** photo posts with sound, five reactions, follows
-6. **Interest, matches, blocks and reports**
+6. **Interest, matches, blocks and reports (done):** also compatibility scores
 7. **Chat and push notifications**
 8. **Payments:** trial and plan checks, Apple, then the website gateway
 9. **Production:** `local` environment, deploy command, backups, load test

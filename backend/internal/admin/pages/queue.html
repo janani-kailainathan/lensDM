@@ -1,4 +1,5 @@
 {{define "body"}}
+{{if .Data.Reports}}<p><a href="/reports">{{.Data.Reports}} open reports</a></p>{{end}}
 {{if .Data.Photos}}<p><a href="/photos">{{.Data.Photos}} new photos to check</a></p>{{end}}
 {{if .Data.Requests}}
 <div class="scroll"><table>

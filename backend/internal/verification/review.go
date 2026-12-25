@@ -325,6 +325,10 @@ func (s *Service) Revoke(ctx context.Context, admin, personID, note string) erro
 		if _, err := tx.Exec(ctx, `UPDATE identity_docs SET status = 'revoked', decided_at = NOW() WHERE person_id = $1 AND status = 'approved'`, personID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE interests SET status = 'withdrawn', responded_at = NOW()
+WHERE status = 'pending' AND from_profile_id = (SELECT id FROM profiles WHERE person_id = $1)`, personID); err != nil {
+			return err
+		}
 		return adminlog.Record(ctx, tx, admin, "revoke_verification", "person", personID, map[string]any{"note": note})
 	})
 }

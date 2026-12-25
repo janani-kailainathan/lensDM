@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"lensdm/internal/auth"
+	"lensdm/internal/connections"
 	"lensdm/internal/httpx"
 	"lensdm/internal/posts"
 	"lensdm/internal/profile"
@@ -50,6 +51,7 @@ type Deps struct {
 	Profiles *profile.Service
 	Verify   *verification.Service
 	Posts    *posts.Service
+	Reports  *connections.Service
 }
 
 type server struct {
@@ -78,7 +80,7 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	sources := "'self' " + strings.Join(origins, " ")
 	s.csp = "default-src 'none'; style-src 'self'; img-src " + sources + "; media-src " + sources +
 		"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-	for _, name := range []string{"queue", "request", "photos", "posts", "accounts", "account", "message"} {
+	for _, name := range []string{"queue", "request", "photos", "posts", "reports", "accounts", "account", "message"} {
 		if s.pages[name], err = template.New("layout.html").Funcs(funcs).ParseFS(files, "pages/layout.html", "pages/"+name+".html"); err != nil {
 			return nil, err
 		}
@@ -96,6 +98,8 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	r.Post("/requests/{id}/reject", s.reject)
 	r.Get("/photos", s.photos)
 	r.Post("/photos/{id}", s.reviewPhoto)
+	r.Get("/reports", s.reports)
+	r.Post("/reports/{id}", s.resolveReport)
 	r.Get("/posts", s.posts)
 	r.Post("/posts/{id}", s.reviewPost)
 	r.Get("/accounts", s.accounts)
@@ -247,7 +251,12 @@ func (s *server) queue(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "queue", page{Title: "Waiting for review", Data: map[string]any{"Requests": waiting, "Photos": len(photos)}})
+	reports, err := s.Reports.CountOpenReports(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "queue", page{Title: "Waiting for review", Data: map[string]any{"Requests": waiting, "Photos": len(photos), "Reports": reports}})
 }
 
 func (s *server) request(w http.ResponseWriter, r *http.Request) {
@@ -379,7 +388,37 @@ func (s *server) reviewPost(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/posts", http.StatusSeeOther)
+	back := "/posts"
+	if r.PostFormValue("back") == "reports" {
+		back = "/reports"
+	}
+	http.Redirect(w, r, back, http.StatusSeeOther)
+}
+
+func (s *server) reports(w http.ResponseWriter, r *http.Request) {
+	list, err := s.Reports.OpenReports(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "reports", page{Title: "Reports", Data: list})
+}
+
+func (s *server) resolveReport(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.id(w, r)
+	if !ok {
+		return
+	}
+	decision := r.PostFormValue("decision")
+	if decision != "actioned" && decision != "dismissed" {
+		s.fail(w, r, errNotFound)
+		return
+	}
+	if err := s.Reports.Resolve(r.Context(), who(r), id, decision == "actioned"); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/reports", http.StatusSeeOther)
 }
 
 type accountLine struct {

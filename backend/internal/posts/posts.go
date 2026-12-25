@@ -253,17 +253,9 @@ func (s *Service) ByProfile(ctx context.Context, viewerID, profileID string, aft
 	return page(list, limit), err
 }
 
-// page cuts the extra post that was read to learn whether there are more.
 func page(list []Post, limit int) List {
-	if list == nil {
-		list = []Post{}
-	}
-	if len(list) <= limit {
-		return List{Posts: list}
-	}
-	last := list[limit-1]
-	next := httpx.Cursor{Time: last.CreatedAt, ID: last.ID}.String()
-	return List{Posts: list[:limit], NextCursor: &next}
+	list, next := httpx.CutPage(list, limit, func(p Post) httpx.Cursor { return httpx.Cursor{Time: p.CreatedAt, ID: p.ID} })
+	return List{list, next}
 }
 
 // Delete removes someone's own post and its files.

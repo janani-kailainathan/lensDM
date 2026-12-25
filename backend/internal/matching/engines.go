@@ -80,6 +80,9 @@ func evaluateVedic(id EngineID, version string, pick func(astrology.Charts) vedi
 	report := vedic.Match(pick(bride.Charts), pick(groom.Charts), rules)
 	res.Status = StatusOK
 	res.Score = report.Points
+	for _, p := range report.Poruthams {
+		res.Factors = append(res.Factors, Factor{p.Name, string(p.Grade), p.Points})
+	}
 
 	sevvaiMismatch := opts.RequireSevvaiCompatible && !report.SevvaiCompatible
 	switch {

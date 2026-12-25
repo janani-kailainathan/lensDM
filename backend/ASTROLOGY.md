@@ -33,14 +33,12 @@ PUT /users/{id}/birth-details
   birth_details + charts rows: raw details, 4 JSONB charts, versions
                       + indexed filter columns
 
-Match request (its endpoint is rebuilt in step 6)
+GET /v1/profiles/{id}/compatibility
         │
         ▼
   Orchestrator ── requester's preferences (engines, dealbreakers, numerology system)
         ├── load both profiles (stale chart versions are recomputed from raw details)
-        ├── cache key = hash(engine versions, options, both chart versions)
-        ├── cached? → return stored report (cached: true)
-        └── run engines concurrently (errgroup) → MatchReport → match_reports
+        └── run engines concurrently (errgroup) → MatchReport
 ```
 
 ## Birth time and place
@@ -147,7 +145,7 @@ All engines implement one interface and register in one place:
 ```go
 type Matcher interface {
     ID() EngineID
-    Version() string // part of the report cache key
+    Version() string // shown in the report
     Evaluate(ctx context.Context, requester, target UserProfile, opts MatchOptions) (EngineResult, error)
 }
 ```
@@ -202,8 +200,7 @@ failure is listed as `ENGINE: rule` in the report's `blocked_by`.
 ## Rules (`vedic.RuleConfig`, default `TAMIL_SRI_LANKA_2`)
 
 Every regional convention lives in one struct with validation, so other
-regions can get their own ruleset without code changes. The ruleset is part
-of the cache key. Counts run from the bride to the groom.
+regions can get their own ruleset without code changes. Counts run from the bride to the groom.
 
 | Rule | Tamil / Sri Lankan default |
 | --- | --- |
@@ -233,28 +230,27 @@ Tamil convention.
 
 ## Storage and caching
 
-The tables exist. The code that fills them is rebuilt in steps 3 and 6 of the
-build order in [ARCHITECTURE.md](ARCHITECTURE.md).
-
 | Table | Holds |
 | --- | --- |
 | `birth_details` | Raw birth details, the source of truth |
 | `charts` | The resolved birth instant, 4 JSONB charts, `versions`, and filter columns for nakshatra and dosha |
 | `partner_preferences` | Preferred engines, dealbreakers, numerology system |
-| `match_reports` | Every report, unique on `(requester_profile_id, target_profile_id, engine_versions_hash)` |
 
 - **Chart versions** (current: Vakya `ss3-…`, Thirukanitham
   `lahiri-ae2.1.19-3`, Western `placidus-ae2.1.19-2`, Numerology `1`).
   Whenever an algorithm changes, its version is bumped. Charts stored under
   an older version are recomputed from the raw details the next time they
   are loaded.
-- **Report cache key:** engine versions, options (including the ruleset) and
-  both users' chart versions. Changing any of them produces a fresh report;
-  otherwise the stored one is returned with `cached: true`.
+- **Reports are not stored.** Comparing two people takes under a millisecond,
+  while one row per pair of people would fill the database.
 
 ## API
 
-No endpoints yet. The old ones had no sign-in and were removed.
+| Endpoint | Who may use it |
+| --- | --- |
+| `PUT` / `GET /v1/me/horoscope` | Your own birth details and charts |
+| `GET /v1/profiles/{id}/compatibility` | Anyone who can see the profile. Scores, verdicts and the 10 poruthams. `details` reveals birth data, so it follows the setting below |
+| `GET /v1/profiles/{id}/horoscope` | Matches, or all verified people if the owner chose that (`visible_to`) |
 
 ## Testing
 

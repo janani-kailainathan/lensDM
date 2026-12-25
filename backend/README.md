@@ -5,7 +5,8 @@ a **1 vCPU / 1 GB** server.
 
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
 sessions, deletion), profiles and files, verification with its admin website, and
-posts with the feed. Interest requests, matches, blocks and reports are next.
+posts with the feed, and
+interest requests, matches, blocks and reports. Chat and push notifications are next.
 
 | Read | For |
 | --- | --- |
@@ -46,6 +47,7 @@ backend/
 │   ├── admin/               # the private admin website
 │   ├── adminlog/            # records what administrators do
 │   ├── auth/                # Apple and Google sign-in, sessions, deletion, bans
+│   ├── connections/         # interest requests, matches, blocks, reports
 │   ├── config/              # settings from environment variables
 │   ├── database/            # connection pool, migration runner
 │   │   ├── migrations/      # numbered SQL files
@@ -57,7 +59,7 @@ backend/
 │   ├── profile/             # profile, photos, preferences, settings, horoscope
 │   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
 │   ├── verification/        # ID checks and the reviewer's decisions
-│   ├── matching/            # matching engines and orchestrator (used from step 6)
+│   ├── matching/            # matching engines and orchestrator 
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
 │   └── docs/                # /docs page, only with -tags devdocs
 └── docs/openapi.yaml        # the API contract
@@ -125,6 +127,22 @@ location data from photos before uploading.
 Who can see whom is one database function, `profile_visible`. Every feature that
 shows people or their content must use it.
 
+## Matching
+
+`POST /v1/interests` asks someone to match. If they accept, the match and its
+conversation are created together. Only verified people can ask or accept.
+
+- At most 10 requests in 24 hours, and no text with them.
+- After a decline or an unmatch, the person who was refused waits 30 days before
+  asking again.
+- The full name appears only while two people are matched.
+- `GET /v1/profiles/{id}/compatibility` gives scores to anyone who sees the profile.
+  Charts and details reveal the time of birth, so only matches see them, unless the
+  owner allows all verified people.
+
+Reports appear on the admin website, with possible children first, then impersonation
+by people who are not verified.
+
 ## Verification
 
 1. `POST /v1/me/verification/code` gives four digits, valid for 30 minutes.
@@ -179,13 +197,14 @@ without Docker, but skips those tests.
 | Files (`storage`) | Real uploads to MinIO: wrong size, disguised files, replacing a file, private buckets, limits, clean-up |
 | Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
 | Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, daily limits under simultaneous requests |
+| Matching and safety (`connections`) | Every request path, both people acting at the same moment, waiting times, limits, names and charts before and after a match, blocks, reports |
 | Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
 | Vedic rules (`astrology/vedic`) | Table integrity, nakshatra/pada/navamsa boundaries, known porutham pairs. Rasi counts including conditional and ashtama, eka nakshatra pass/fail/half. Sevvai with every cancellation path and mutual cancellation, Rahu-Ketu dosha. Papa points worked by hand, the balance window, and `RuleConfig` validation. |
 | Birth time (`astrology`) | Sri Lanka 1996 skipped hour and the 1996 and 2006 repeated half-hours (with and without `utc_offset`), India 1943 `+06:30` and 1900 Madras time, Local Mean Time. Full chart computation; 24 goroutines computing charts concurrently. |
 | Numerology, Western | Hand-checked Pythagorean and Chaldean values including master numbers; synastry aspects, orbs and symmetry. |
-| Matching (`matching`) | All four engines table-driven, registry, orchestrator (preferences, dealbreakers, cache, failing or panicking engines isolated), 400 concurrent requests, evaluation under 1 ms |
+| Matching (`matching`) | All four engines table-driven, registry, orchestrator (chosen engines, dealbreakers, failing or panicking engines isolated), 400 concurrent requests, evaluation under 1 ms |
 
 ## Settings
 
@@ -243,8 +262,7 @@ Sri Lankan set (`TAMIL_SRI_LANKA_2`):
 | Papa Samyam | Mars 1, Rahu/Ketu/Saturn ¾, Sun ½ in houses 1, 2, 4, 7, 8, 12 from Lagna ×1, Moon ×½, Venus ×½. Balanced if 0 ≤ groom − bride ≤ 1.5, or within ±1.0. |
 | Sevvai | Mars in 2, 4, 7, 8, 12 from Lagna, Moon or Venus. Cancelled by Mars in Mesha, Vrischika or Makara, by the house-sign exceptions, or by Jupiter conjunct or aspecting Mars (5th, 7th, 9th). If both partners have it, it cancels for the match (`sevvai_compatible`). A one-sided active Sevvai dosha fails the `require_sevvai_compatible` dealbreaker (default **on**) and makes the verdict NOT_RECOMMENDED. |
 
-The rules travel in `MatchOptions.VedicRules` and are part of the report
-cache key, so a regional ruleset can later be chosen per user without
+The rules travel in `MatchOptions.VedicRules`, so a regional ruleset can later be chosen per user without
 changing engine code.
 
 #### Calibrating Vakya (bija)

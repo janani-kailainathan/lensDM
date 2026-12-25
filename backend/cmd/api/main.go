@@ -18,6 +18,7 @@ import (
 	"lensdm/internal/admin"
 	"lensdm/internal/auth"
 	"lensdm/internal/config"
+	"lensdm/internal/connections"
 	"lensdm/internal/database"
 	"lensdm/internal/jobs"
 	"lensdm/internal/matching"
@@ -107,6 +108,7 @@ func run() error {
 
 	profiles := profile.New(pool, uploads, engines, logger)
 	postsSvc := posts.New(pool, uploads, logger)
+	links := connections.New(pool, profiles, logger)
 	verify := verification.New(pool, uploads, hasher, logger)
 
 	runner := jobs.NewRunner(pool, logger, authSvc.Jobs())
@@ -125,13 +127,13 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links})
 
 	servers := []*http.Server{newServer(":"+cfg.Port, router)}
 
 	if cfg.Admin.Port != "" {
 		site, err := admin.New(
-			admin.Deps{Pool: pool, Logger: logger, R2: r2, Auth: authSvc, Profiles: profiles, Verify: verify, Posts: postsSvc},
+			admin.Deps{Pool: pool, Logger: logger, R2: r2, Auth: authSvc, Profiles: profiles, Verify: verify, Posts: postsSvc, Reports: links},
 			admin.Config{AccessURL: cfg.Admin.AccessURL, AccessAudience: cfg.Admin.AccessAudience, Emails: cfg.Admin.Emails})
 		if err != nil {
 			return err

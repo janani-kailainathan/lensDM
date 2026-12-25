@@ -49,14 +49,18 @@ type Service struct {
 	pool    *pgxpool.Pool
 	uploads *storage.Uploads
 	engines *matching.Registry
+	compat  *matching.Orchestrator
 	logger  *slog.Logger
 	now     func() time.Time
 }
 
 // New returns a Service.
 func New(pool *pgxpool.Pool, uploads *storage.Uploads, engines *matching.Registry, logger *slog.Logger) *Service {
-	return &Service{pool: pool, uploads: uploads, engines: engines, logger: logger, now: time.Now}
+	return &Service{pool: pool, uploads: uploads, engines: engines, compat: matching.NewOrchestrator(engines, logger), logger: logger, now: time.Now}
 }
+
+// PublicURL returns the CDN link of a file in the media bucket.
+func (s *Service) PublicURL(key string) string { return s.uploads.PublicURL(key) }
 
 // Input is what a person fills in about themselves.
 type Input struct {

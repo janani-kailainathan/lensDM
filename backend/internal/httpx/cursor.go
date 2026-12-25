@@ -48,3 +48,16 @@ func Page(r *http.Request, defaultLimit, maxLimit int) (after Cursor, limit int,
 	after.ID, ok = ParseUUID(id)
 	return after, limit, ok
 }
+
+// CutPage removes the extra item that was read to learn whether there are more,
+// and returns the cursor for the next page, or nil at the end.
+func CutPage[T any](list []T, limit int, at func(T) Cursor) ([]T, *string) {
+	if list == nil {
+		list = []T{}
+	}
+	if len(list) <= limit {
+		return list, nil
+	}
+	next := at(list[limit-1]).String()
+	return list[:limit], &next
+}

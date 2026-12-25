@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"lensdm/internal/auth"
+	"lensdm/internal/connections"
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
 	"lensdm/internal/posts"
@@ -23,13 +24,14 @@ import (
 // registration in one function lets tests walk the real route table (see
 // docs_sync_test.go, which keeps docs/openapi.yaml honest).
 type routerDeps struct {
-	logger   *slog.Logger
-	ping     func(context.Context) error
-	auth     *auth.Service
-	uploads  *storage.Uploads
-	profiles *profile.Service
-	verify   *verification.Service
-	posts    *posts.Service
+	logger      *slog.Logger
+	ping        func(context.Context) error
+	auth        *auth.Service
+	uploads     *storage.Uploads
+	profiles    *profile.Service
+	verify      *verification.Service
+	posts       *posts.Service
+	connections *connections.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -69,6 +71,7 @@ func newRouter(d routerDeps) http.Handler {
 			app.Group(func(g chi.Router) {
 				g.Use(d.profiles.RequireProfile)
 				d.posts.Routes(g)
+				d.connections.Routes(g)
 			})
 		})
 	})

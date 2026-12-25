@@ -19,6 +19,9 @@ const (
 	CodeUnderage        httpx.Code = "underage"
 	CodeLocked          httpx.Code = "locked_after_verification"
 	CodePhotoLimit      httpx.Code = "photo_limit"
+	CodeBirthRequired   httpx.Code = "birth_details_required"
+	CodeNoHoroscope     httpx.Code = "no_horoscope"
+	CodePrivate         httpx.Code = "horoscope_private"
 )
 
 // AddPhotoRequest is the body of POST /v1/me/photos.
@@ -45,13 +48,18 @@ func (s *Service) Routes(r chi.Router) {
 	r.Group(func(g chi.Router) {
 		g.Use(s.RequireProfile)
 		g.Get("/me/profile", s.get(func(r *http.Request, me string) (any, error) { return s.loadMine(r.Context(), s.pool, me) }))
-		g.Get("/profiles/{profileID}", s.get(func(r *http.Request, me string) (any, error) {
-			id, ok := httpx.ParseUUID(chi.URLParam(r, "profileID"))
-			if !ok {
-				return nil, errNotFound
-			}
-			return s.View(r.Context(), me, id)
-		}))
+		someone := func(f func(ctx context.Context, me, id string) (any, error)) http.HandlerFunc {
+			return s.get(func(r *http.Request, me string) (any, error) {
+				id, ok := httpx.ParseUUID(chi.URLParam(r, "id"))
+				if !ok {
+					return nil, errNotFound
+				}
+				return f(r.Context(), me, id)
+			})
+		}
+		g.Get("/profiles/{id}", someone(func(ctx context.Context, me, id string) (any, error) { return s.View(ctx, me, id) }))
+		g.Get("/profiles/{id}/horoscope", someone(func(ctx context.Context, me, id string) (any, error) { return s.ViewHoroscope(ctx, me, id) }))
+		g.Get("/profiles/{id}/compatibility", someone(func(ctx context.Context, me, id string) (any, error) { return s.Compatibility(ctx, me, id) }))
 
 		g.Get("/me/partner-preferences", s.get(func(r *http.Request, me string) (any, error) { return s.Preferences(r.Context(), me) }))
 		g.Put("/me/partner-preferences", body(s, func(r *http.Request, in Preferences) (any, error) {
@@ -159,6 +167,12 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Error(w, http.StatusConflict, CodeLocked, err.Error())
 	case errors.Is(err, errPhotoLimit):
 		httpx.Error(w, http.StatusConflict, CodePhotoLimit, err.Error())
+	case errors.Is(err, errMyBirth):
+		httpx.Error(w, http.StatusConflict, CodeBirthRequired, err.Error())
+	case errors.Is(err, errTheirBirth):
+		httpx.Error(w, http.StatusConflict, CodeNoHoroscope, err.Error())
+	case errors.Is(err, errPrivate):
+		httpx.Error(w, http.StatusForbidden, CodePrivate, err.Error())
 	case storage.WriteError(w, err):
 	default:
 		s.logger.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)

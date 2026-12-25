@@ -20,6 +20,7 @@ import (
 	"lensdm/internal/astrology/vedic"
 	"lensdm/internal/astrology/western"
 	"lensdm/internal/auth"
+	"lensdm/internal/connections"
 	"lensdm/internal/httpx"
 	"lensdm/internal/matching"
 	"lensdm/internal/posts"
@@ -69,7 +70,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -148,6 +149,26 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"ReactionRequest", posts.ReactionRequest{}},
 		{"Reactions", posts.Reactions{}},
 		{"Following", posts.Following{}},
+		{"TheirHoroscope", profile.TheirHoroscope{}},
+		{"Card", profile.Card{}},
+		{"MatchReport", matching.MatchReport{}},
+		{"MatchFactor", matching.Factor{}},
+		{"EngineResult", matching.EngineResult{}},
+		{"VedicMatchDetails", matching.VedicDetails{}},
+		{"VedicSummary", matching.VedicSummary{}},
+		{"PoruthamReport", vedic.PoruthamReport{}},
+		{"Porutham", vedic.Porutham{}},
+		{"SynastryReport", western.SynastryReport{}},
+		{"InterAspect", western.InterAspect{}},
+		{"NumerologyMatchDetails", matching.NumerologyDetails{}},
+		{"SendInterest", connections.SendRequest{}},
+		{"Interest", connections.Interest{}},
+		{"InterestList", connections.InterestList{}},
+		{"Match", connections.Match{}},
+		{"MatchList", connections.MatchList{}},
+		{"Blocked", connections.Blocked{}},
+		{"BlockList", connections.BlockList{}},
+		{"ReportInput", connections.ReportInput{}},
 		{"Charts", astrology.Charts{}},
 		{"ResolvedBirth", astrology.ResolvedBirth{}},
 		{"VedicChart", vedic.Chart{}},

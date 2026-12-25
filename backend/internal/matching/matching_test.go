@@ -21,67 +21,13 @@ import (
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-// memStore is an in-memory Store for orchestrator tests.
-type memStore struct {
-	mu       sync.Mutex
-	profiles map[string]UserProfile
-	prefs    map[string]Preferences
-	reports  map[string]MatchReport
-	saves    int
-}
-
-func newMemStore() *memStore {
-	return &memStore{profiles: map[string]UserProfile{}, prefs: map[string]Preferences{}, reports: map[string]MatchReport{}}
-}
-
-func (m *memStore) Profiles(_ context.Context, ids ...string) (map[string]UserProfile, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	out := map[string]UserProfile{}
-	for _, id := range ids {
-		if p, ok := m.profiles[id]; ok {
-			out[id] = p
-		}
-	}
-	return out, nil
-}
-
-func (m *memStore) Preferences(_ context.Context, id string) (Preferences, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if p, ok := m.prefs[id]; ok {
-		return p, nil
-	}
-	return Preferences{UserID: id, NumerologySystem: numerology.Pythagorean}, nil
-}
-
-func (m *memStore) CachedReport(_ context.Context, a, b, hash string) (MatchReport, bool, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	r, ok := m.reports[a+b+hash]
-	return r, ok, nil
-}
-
-func (m *memStore) SaveReport(_ context.Context, r MatchReport) (MatchReport, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	key := r.RequesterID + r.TargetID + r.EngineVersionsHash
-	if existing, ok := m.reports[key]; ok {
-		existing.Cached = true
-		return existing, nil
-	}
-	m.saves++
-	m.reports[key] = r
-	return r, nil
-}
-
 func profile(t testing.TB, g Gender, b astrology.BirthDetails) UserProfile {
 	t.Helper()
 	c, _, err := astrology.Compute(b)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return UserProfile{UserID: uuid.NewString(), Gender: g, Charts: c, UpdatedAt: time.Now()}
+	return UserProfile{UserID: uuid.NewString(), Gender: g, Charts: c}
 }
 
 func birth(date, tm string) astrology.BirthDetails {
@@ -191,57 +137,36 @@ func mustVakya(t testing.TB) Matcher {
 }
 
 func TestOrchestrator(t *testing.T) {
-	store := newMemStore()
-	o := NewOrchestrator(registry(t), store, quiet)
+	o := NewOrchestrator(registry(t), quiet)
 	ctx := context.Background()
 	bride := profile(t, Female, birth("1994-03-12", "06:40"))
 	twin := profile(t, Male, birth("1994-03-12", "06:40"))
-	store.profiles[bride.UserID], store.profiles[twin.UserID] = bride, twin
 
-	// No preferences: every engine runs, each in its own block.
-	r, err := o.EvaluateMatchRequest(ctx, bride.UserID, twin.UserID, nil)
+	// No choice: every engine runs, each in its own block.
+	r, err := o.Evaluate(ctx, bride, twin, nil, DefaultMatchOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(r.Results) != 4 || r.Cached || len(r.BlockedBy) != 0 {
+	if len(r.Results) != 4 || r.BlockedBy == nil || len(r.BlockedBy) != 0 {
 		t.Fatalf("report = %+v", r)
 	}
-	// Repeat view is served from the store.
-	again, err := o.EvaluateMatchRequest(ctx, bride.UserID, twin.UserID, nil)
-	if err != nil || !again.Cached || again.ID != r.ID || store.saves != 1 {
-		t.Errorf("repeat: cached=%v id=%v saves=%d err=%v", again.Cached, again.ID == r.ID, store.saves, err)
-	}
-
-	// Preferences: two engines plus a Rajju dealbreaker (same star → fails).
-	store.prefs[bride.UserID] = Preferences{
-		UserID:           bride.UserID,
-		PreferredEngines: []EngineID{EngineVedicVakya, EngineNumerology},
-		Dealbreakers:     Dealbreakers{RequireRajjuMatch: true},
-	}
-	r, err = o.EvaluateMatchRequest(ctx, bride.UserID, twin.UserID, nil)
+	// Two engines plus a Rajju dealbreaker (same star → fails).
+	opts := DefaultMatchOptions()
+	opts.Dealbreakers.RequireRajjuMatch = true
+	r, err = o.Evaluate(ctx, bride, twin, []EngineID{EngineVedicVakya, EngineNumerology}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Cached || len(r.Results) != 2 || r.Results[0].Engine != EngineVedicVakya || r.Results[1].Engine != EngineNumerology {
-		t.Fatalf("preferred engines not honoured: %+v", r.Results)
+	if len(r.Results) != 2 || r.Results[0].Engine != EngineVedicVakya || r.Results[1].Engine != EngineNumerology {
+		t.Fatalf("chosen engines not honoured: %+v", r.Results)
 	}
 	if !slices.Equal(r.BlockedBy, []string{"VEDIC_VAKYA: RAJJU"}) {
 		t.Errorf("blocked_by = %v", r.BlockedBy)
 	}
-	// Explicit engines override preferences.
-	r, _ = o.EvaluateMatchRequest(ctx, bride.UserID, twin.UserID, []EngineID{EngineWesternSynastry})
-	if len(r.Results) != 1 || r.Results[0].Engine != EngineWesternSynastry {
-		t.Errorf("override engines: %+v", r.Results)
+	if len(r.Results[0].Factors) != 10 || r.Results[1].Factors == nil || len(r.Results[1].Factors) != 0 {
+		t.Errorf("factors: %d and %v", len(r.Results[0].Factors), r.Results[1].Factors)
 	}
-
-	// Errors.
-	if _, err := o.EvaluateMatchRequest(ctx, bride.UserID, bride.UserID, nil); !errors.Is(err, ErrInvalid) {
-		t.Errorf("self match err = %v", err)
-	}
-	if _, err := o.EvaluateMatchRequest(ctx, bride.UserID, uuid.NewString(), nil); !errors.Is(err, ErrNoBirthDetails) {
-		t.Errorf("missing target err = %v", err)
-	}
-	if _, err := o.EvaluateMatchRequest(ctx, bride.UserID, twin.UserID, []EngineID{"NOPE"}); !errors.Is(err, ErrUnknownEngine) {
+	if _, err := o.Evaluate(ctx, bride, twin, []EngineID{"NOPE"}, opts); !errors.Is(err, ErrUnknownEngine) {
 		t.Errorf("unknown engine err = %v", err)
 	}
 }
@@ -266,11 +191,9 @@ func TestOrchestratorIsolatesEngineFailures(t *testing.T) {
 	reg := registry(t)
 	_ = reg.Register(panicky{})
 	_ = reg.Register(failing{})
-	store := newMemStore()
 	a, b := profile(t, Female, birth("1994-03-12", "06:40")), profile(t, Male, birth("1990-11-02", "21:15"))
-	store.profiles[a.UserID], store.profiles[b.UserID] = a, b
-	r, err := NewOrchestrator(reg, store, quiet).EvaluateMatchRequest(context.Background(), a.UserID, b.UserID,
-		[]EngineID{"PANICKY", EngineNumerology, "FAILING"})
+	r, err := NewOrchestrator(reg, quiet).Evaluate(context.Background(), a, b,
+		[]EngineID{"PANICKY", EngineNumerology, "FAILING"}, DefaultMatchOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,12 +205,10 @@ func TestOrchestratorIsolatesEngineFailures(t *testing.T) {
 
 // Run with -race: many concurrent match requests over shared profiles.
 func TestOrchestratorConcurrent(t *testing.T) {
-	store := newMemStore()
-	o := NewOrchestrator(registry(t), store, quiet)
+	o := NewOrchestrator(registry(t), quiet)
 	var users []UserProfile
 	for i, g := range []Gender{Female, Male, Female, Male, Other} {
 		p := profile(t, g, birth(time.Date(1985+i*3, time.Month(i+2), 10+i, 0, 0, 0, 0, time.UTC).Format(time.DateOnly), "08:30"))
-		store.profiles[p.UserID] = p
 		users = append(users, p)
 	}
 	var wg sync.WaitGroup
@@ -298,7 +219,7 @@ func TestOrchestratorConcurrent(t *testing.T) {
 			defer wg.Done()
 			for k := range 10 {
 				a, b := users[(g+k)%len(users)], users[(g+k+1)%len(users)]
-				r, err := o.EvaluateMatchRequest(context.Background(), a.UserID, b.UserID, nil)
+				r, err := o.Evaluate(context.Background(), a, b, nil, DefaultMatchOptions())
 				if err != nil {
 					errs <- err
 					return
@@ -315,9 +236,6 @@ func TestOrchestratorConcurrent(t *testing.T) {
 	for err := range errs {
 		t.Error(err)
 	}
-	if store.saves != len(users) { // one report per ordered pair used
-		t.Errorf("saves = %d, want %d (duplicates should hit the cache)", store.saves, len(users))
-	}
 }
 
 // The comparison itself must stay well under a millisecond: it only
@@ -326,7 +244,7 @@ func BenchmarkEvaluateAllEngines(b *testing.B) {
 	reg := registry(b)
 	a, c := profile(b, Female, birth("1994-03-12", "06:40")), profile(b, Male, birth("1990-11-02", "21:15"))
 	ms, _ := reg.Resolve(reg.IDs())
-	o := NewOrchestrator(reg, newMemStore(), quiet)
+	o := NewOrchestrator(reg, quiet)
 	for b.Loop() {
 		_ = o.run(context.Background(), ms, a, c, MatchOptions{})
 	}
@@ -339,7 +257,7 @@ func TestEvaluateIsFast(t *testing.T) {
 	reg := registry(t)
 	a, c := profile(t, Female, birth("1994-03-12", "06:40")), profile(t, Male, birth("1990-11-02", "21:15"))
 	ms, _ := reg.Resolve(reg.IDs())
-	o := NewOrchestrator(reg, newMemStore(), quiet)
+	o := NewOrchestrator(reg, quiet)
 	const n = 200
 	start := time.Now()
 	for range n {
@@ -410,27 +328,21 @@ func TestSevvaiRequiredByDefault(t *testing.T) {
 	if !(Dealbreakers{}).SevvaiRequired() || !*(Dealbreakers{}).WithDefaults().RequireSevvaiCompatible {
 		t.Fatal("Sevvai compatibility must default to required")
 	}
-	store := newMemStore()
-	o := NewOrchestrator(registry(t), store, quiet)
+	o := NewOrchestrator(registry(t), quiet)
 	bride, groom := sevvaiMismatchPair(t)
-	store.profiles[bride.UserID], store.profiles[groom.UserID] = bride, groom
-	ctx := context.Background()
-
-	r, err := o.EvaluateMatchRequest(ctx, bride.UserID, groom.UserID, []EngineID{EngineVedicVakya})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(r.BlockedBy, "VEDIC_VAKYA: SEVVAI_DOSHA") {
-		t.Errorf("default blocked_by = %v", r.BlockedBy)
-	}
 	off := false
-	store.prefs[bride.UserID] = Preferences{UserID: bride.UserID, Dealbreakers: Dealbreakers{RequireSevvaiCompatible: &off}}
-	r, err = o.EvaluateMatchRequest(ctx, bride.UserID, groom.UserID, []EngineID{EngineVedicVakya})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if r.Cached || slices.Contains(r.BlockedBy, "VEDIC_VAKYA: SEVVAI_DOSHA") {
-		t.Errorf("opted out: cached=%v blocked_by=%v", r.Cached, r.BlockedBy)
+	for _, tc := range []struct {
+		setting *bool
+		blocked bool
+	}{{nil, true}, {&off, false}} {
+		opts := MatchOptions{Dealbreakers: Dealbreakers{RequireSevvaiCompatible: tc.setting}}
+		r, err := o.Evaluate(context.Background(), bride, groom, []EngineID{EngineVedicVakya}, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if slices.Contains(r.BlockedBy, "VEDIC_VAKYA: SEVVAI_DOSHA") != tc.blocked {
+			t.Errorf("blocked_by = %v, want blocked %v", r.BlockedBy, tc.blocked)
+		}
 	}
 }
 

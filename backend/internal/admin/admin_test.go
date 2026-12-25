@@ -23,6 +23,7 @@ import (
 
 	"lensdm/internal/admin"
 	"lensdm/internal/auth"
+	"lensdm/internal/connections"
 	"lensdm/internal/database/dbtest"
 	"lensdm/internal/httpx"
 	"lensdm/internal/matching"
@@ -66,7 +67,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{pool: pool, uploads: storage.NewUploads(pool, r2, quiet), hasher: hasher}
 	profiles := profile.New(pool, e.uploads, engines, quiet)
 	e.verify = verification.New(pool, e.uploads, hasher, quiet)
-	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet)}
+	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet), Reports: connections.New(pool, profiles, quiet)}
 	if e.site, err = admin.New(e.deps, admin.Config{}); err != nil {
 		t.Fatal(err)
 	}
@@ -536,6 +537,16 @@ func TestAccountSearch(t *testing.T) {
 	e.post(t, "/posts/"+post, url.Values{"decision": {"hide"}}, 303, "")
 	if !strings.Contains(e.page(t, "/posts"), "Show again") {
 		t.Error("the post was not hidden")
+	}
+	e.exec(t, `INSERT INTO reports (reporter_account_id, profile_id, post_id, reason, details) SELECT $1, profile_id, id, 'scam', 'asked for money' FROM posts`, p.account)
+	report := e.one(t, `SELECT id::text FROM reports`)
+	if !strings.Contains(e.page(t, "/"), "1 open reports") || !strings.Contains(e.page(t, "/reports"), "asked for money") {
+		t.Error("the report is not shown")
+	}
+	e.post(t, "/reports/"+report, url.Values{"decision": {"maybe"}}, 404, "")
+	e.post(t, "/reports/"+report, url.Values{"decision": {"actioned"}}, 303, "")
+	if !strings.Contains(e.page(t, "/reports"), "No open reports") {
+		t.Error("the report is still open")
 	}
 	for _, path := range []string{"/accounts/nope", "/accounts/00000000-0000-0000-0000-000000000000", "/requests/x", "/other"} {
 		if status, _, _ := e.visit(t, "GET", path, nil); status != 404 {

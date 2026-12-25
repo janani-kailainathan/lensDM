@@ -23,6 +23,10 @@ tags:
     description: My profile, photos, preferences, settings and horoscope, and other people's profiles.
   - name: Posts
     description: The feed, posts, reactions and follows.
+  - name: Matching
+    description: Interest requests and matches.
+  - name: Safety
+    description: Blocks and reports.
   - name: Verification
     description: Proving who I am with an IC or passport.
   - name: Files
@@ -717,9 +721,9 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
-  /v1/profiles/{profileID}:
+  /v1/profiles/{id}:
     parameters:
-      - name: profileID
+      - name: id
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -1223,6 +1227,501 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/profiles/{id}/compatibility:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Profile]
+      operationId: getCompatibility
+      summary: How well someone fits me
+      description: Uses my partner preferences. There is no overall score, because the systems are not comparable.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchReport" }
+        "400":
+          description: "`invalid_request`: it is my own profile"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`, `birth_details_required` (mine) or `no_horoscope` (theirs)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/profiles/{id}/horoscope:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Profile]
+      operationId: getTheirHoroscope
+      summary: Someone's charts
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TheirHoroscope" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `horoscope_private`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: also when they have no charts"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/interests:
+    get:
+      tags: [Matching]
+      operationId: listInterests
+      summary: Requests I received or sent, newest first
+      parameters:
+        - name: direction
+          in: query
+          required: true
+          schema: { type: string, enum: [received, sent] }
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InterestList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [Matching]
+      operationId: sendInterest
+      summary: Ask someone to match
+      description: Only for verified people. At most 10 in 24 hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SendInterest" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Interest" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `verification_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`, `already_matched`, `interest_pending`, `interest_already_received` (accept it instead) or `interest_too_soon` (30 days after a no, 1 day after withdrawing)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`daily_limit_reached`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/interests/{id}/accept:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Matching]
+      operationId: acceptInterest
+      summary: Accept, which makes a match and opens the chat
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Match" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `verification_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required` or `interest_closed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/interests/{id}/decline:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Matching]
+      operationId: declineInterest
+      summary: Decline a request
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Interest" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required` or `interest_closed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/interests/{id}/withdraw:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Matching]
+      operationId: withdrawInterest
+      summary: Take back my request
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Interest" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required` or `interest_closed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/matches:
+    get:
+      tags: [Matching]
+      operationId: listMatches
+      summary: My matches, newest first
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MatchList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/matches/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Matching]
+      operationId: unmatch
+      summary: End a match for both of us
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/blocks:
+    get:
+      tags: [Safety]
+      operationId: listBlocks
+      summary: People I blocked
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BlockList" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/profiles/{id}/block:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Safety]
+      operationId: block
+      summary: Block someone
+      description: We no longer see each other, and any match, request and follow ends. They are not told.
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Safety]
+      operationId: unblock
+      summary: Unblock someone
+      description: A match does not come back.
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/reports:
+    post:
+      tags: [Safety]
+      operationId: report
+      summary: Report someone or their post
+      description: Also works after a block or unmatch. At most 20 in 24 hours. Repeating an open report changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportInput" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`daily_limit_reached`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 security:
   - session: []
 
@@ -1691,3 +2190,240 @@ components:
       properties:
         followed: { type: boolean }
         followers: { type: integer }
+    TheirHoroscope:
+      type: object
+      properties:
+        charts: { $ref: "#/components/schemas/Charts" }
+        computed_at: { type: string, format: date-time }
+    MatchReport:
+      type: object
+      properties:
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/EngineResult" }
+        blocked_by:
+          type: array
+          description: "Every failed dealbreaker of mine, as `ENGINE: rule`"
+          items: { type: string }
+    MatchFactor:
+      type: object
+      properties:
+        name: { type: string, examples: [RAJJU] }
+        grade: { type: string, enum: [UTTAMAM, MADHYAMAM, ADHAMAM] }
+        points: { type: number }
+    Card:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        handle: { type: string }
+        first_name: { type: string }
+        last_name: { type: [string, "null"], description: Null until we match }
+        verified: { type: boolean }
+        age: { type: integer }
+        city: { type: string }
+        job: { type: string }
+        photo_url: { type: [string, "null"] }
+    SendInterest:
+      type: object
+      required: [profile_id]
+      properties:
+        profile_id: { type: string, format: uuid }
+    Interest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        direction: { type: string, enum: [received, sent] }
+        status: { type: string, enum: [pending, accepted, declined, withdrawn] }
+        person: { $ref: "#/components/schemas/Card" }
+        created_at: { type: string, format: date-time }
+        responded_at: { type: [string, "null"], format: date-time }
+    InterestList:
+      type: object
+      properties:
+        interests:
+          type: array
+          items: { $ref: "#/components/schemas/Interest" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    Match:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        person: { $ref: "#/components/schemas/Card" }
+        conversation_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+    MatchList:
+      type: object
+      properties:
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/Match" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    Blocked:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        handle: { type: string }
+        first_name: { type: string }
+        blocked_at: { type: string, format: date-time }
+    BlockList:
+      type: object
+      properties:
+        blocked:
+          type: array
+          items: { $ref: "#/components/schemas/Blocked" }
+    ReportInput:
+      type: object
+      required: [profile_id, reason]
+      properties:
+        profile_id: { type: string, format: uuid }
+        post_id: { type: string, description: Optional }
+        reason: { type: string, enum: [impersonation, inappropriate, harassment, scam, underage, other] }
+        details: { type: string, maxLength: 1000 }
+    EngineResult:
+      type: object
+      properties:
+        engine: { $ref: "#/components/schemas/EngineID" }
+        version: { type: string }
+        status:
+          type: string
+          enum: [OK, UNSUPPORTED, ERROR]
+          description: "`UNSUPPORTED`: this system cannot judge the pair (e.g. Vedic porutham without one female and one male profile). `ERROR`: the engine failed; others are unaffected."
+        score: { type: number, description: "In this engine's own units." }
+        max_score: { type: number, description: "10 for the Vedic engines (porutham points), 100 otherwise." }
+        verdict:
+          type: string
+          enum: [RECOMMENDED, ACCEPTABLE, NOT_RECOMMENDED, CONSULT_ASTROLOGER]
+          description: |
+            Vedic: NOT_RECOMMENDED if Rajju fails, Vedhai fails, or (when
+            `require_sevvai_compatible`) the Sevvai doshas mismatch. Otherwise
+            CONSULT_ASTROLOGER when Rajju is CONSULT_ASTROLOGER. Otherwise
+            ≥ 7 points RECOMMENDED and ≥ 5 ACCEPTABLE.
+            Western: ≥ 65 / ≥ 45. Numerology: ≥ 75 / ≥ 55.
+        passes_dealbreakers: { type: boolean }
+        dealbreakers_failed:
+          type: array
+          items: { type: string }
+          example: ["RAJJU", "MIN_PORUTHAMS (4.5 < 5.0)"]
+        message: { type: string }
+        factors:
+          type: array
+          description: The 10 poruthams. Empty for other systems
+          items: { $ref: "#/components/schemas/MatchFactor" }
+        details:
+          description: Engine-specific breakdown. Missing unless I may see their charts.
+          oneOf:
+            - $ref: "#/components/schemas/VedicMatchDetails"
+            - $ref: "#/components/schemas/SynastryReport"
+            - $ref: "#/components/schemas/NumerologyMatchDetails"
+        duration_us: { type: integer, description: "Evaluation time in microseconds." }
+    EngineID:
+      type: string
+      enum: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, WESTERN_SYNASTRY, NUMEROLOGY]
+    VedicMatchDetails:
+      type: object
+      description: "`details` of VEDIC_VAKYA and VEDIC_THIRUKANITHAM."
+      properties:
+        bride_id: { $ref: "#/components/schemas/ID" }
+        groom_id: { $ref: "#/components/schemas/ID" }
+        bride: { $ref: "#/components/schemas/VedicSummary" }
+        groom: { $ref: "#/components/schemas/VedicSummary" }
+        porutham: { $ref: "#/components/schemas/PoruthamReport" }
+    VedicSummary:
+      type: object
+      properties:
+        rasi: { type: string }
+        nakshatra: { type: string }
+        pada: { type: integer }
+        lagna: { type: string }
+    PoruthamReport:
+      type: object
+      description: |
+        Counts run from the bride's nakshatra/rasi to the groom's. Default
+        rules (TAMIL_SRI_LANKA_2):
+
+        - RASI passes for counts 7, 9, 10, 11 and 12. Counts 2–6 earn ½ only
+          if Rasi Adhipathi is not an enemy pairing. Count 8 (ashtama) fails.
+        - Same rasi (count 1): 1 if the groom's star is ahead of the bride's,
+          ½ if behind. With the same star too, it takes the eka nakshatra
+          grade.
+        - Same star (eka nakshatra) grades DINA. Rohini, Thiruvathirai,
+          Magam, Hastham, Visakam, Thiruvonam, Uthirattathi and Revathi pass.
+          Bharani, Ayilyam, Swathi, Kettai, Moolam, Avittam and Sathayam
+          fail. Other stars earn ½.
+        - Rajju exception: on a passing eka nakshatra, different padas exempt
+          the Rajju failure (PASS_EKA_NAKSHATRA_EXCEPTION, 1 point).
+          Identical padas give CONSULT_ASTROLOGER.
+      properties:
+        rules: { type: string, example: TAMIL_SRI_LANKA_2 }
+        poruthams:
+          type: array
+          description: DINA, GANA, MAHENDRA, STREE_DEERGHA, YONI, RASI, RASI_ADHIPATHI, VASYA, RAJJU, VEDHAI.
+          items: { $ref: "#/components/schemas/Porutham" }
+        points: { type: number, description: "Out of 10 (UTTAMAM 1, MADHYAMAM ½)." }
+        eka_nakshatra: { type: boolean, description: "Bride and groom share a nakshatra." }
+        rajju_match: { type: boolean, description: "rajju_status is PASS or PASS_EKA_NAKSHATRA_EXCEPTION." }
+        rajju_status: { type: string, enum: [PASS, FAIL, PASS_EKA_NAKSHATRA_EXCEPTION, CONSULT_ASTROLOGER] }
+        vedhai_match: { type: boolean }
+        bride_papa_points: { type: number }
+        groom_papa_points: { type: number }
+        papa_samyam: { type: boolean, description: "Balanced: 0 ≤ groom − bride ≤ 1.5, or |groom − bride| ≤ 1.0." }
+        bride_dosha: { $ref: "#/components/schemas/Dosha" }
+        groom_dosha: { $ref: "#/components/schemas/Dosha" }
+        bride_has_dosha: { type: boolean }
+        groom_has_dosha: { type: boolean }
+        sevvai_mutually_cancelled: { type: boolean, description: "Both have active Sevvai dosha, which cancel each other." }
+        sevvai_compatible: { type: boolean, description: "Neither has active Sevvai dosha, or both do." }
+    Porutham:
+      type: object
+      properties:
+        name: { type: string, example: RAJJU }
+        grade: { type: string, enum: [UTTAMAM, MADHYAMAM, ADHAMAM] }
+        points: { type: number }
+        detail: { type: string, example: "bride Pada (feet), groom Nabhi (navel)" }
+    SynastryReport:
+      type: object
+      description: |
+        `details` of WESTERN_SYNASTRY. Aspects between both users' Sun, Moon,
+        Mercury, Venus and Mars (orbs: conjunction, trine, opposition 8°,
+        square 7°, sextile 5°), weighted by pair and summed; `score` = 50 + 50·tanh(raw/6).
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        raw: { type: number }
+        harmonious: { type: integer }
+        challenging: { type: integer }
+        aspects:
+          type: array
+          items: { $ref: "#/components/schemas/InterAspect" }
+    InterAspect:
+      type: object
+      properties:
+        a: { type: string, description: "Requester's planet." }
+        b: { type: string, description: "Target's planet." }
+        aspect: { type: string, enum: [CONJUNCTION, SEXTILE, SQUARE, TRINE, OPPOSITION] }
+        orb: { type: number }
+        strength: { type: number, description: "1 exact … 0 at the edge of the orb." }
+        effect: { type: number, description: "Pair weight × tone × strength." }
+    NumerologyMatchDetails:
+      type: object
+      description: "`details` of NUMEROLOGY. `primary` (the requester's system) gives the score; `secondary` is for reference."
+      properties:
+        primary: { $ref: "#/components/schemas/NumerologyComparison" }
+        secondary: { $ref: "#/components/schemas/NumerologyComparison" }
+    NumerologyComparison:
+      type: object
+      properties:
+        system: { type: string, enum: [PYTHAGOREAN, CHALDEAN] }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        pairs:
+          type: array
+          items: { $ref: "#/components/schemas/NumerologyPair" }
+    NumerologyPair:
+      type: object
+      description: Harmony 1.0 within a concord triad (1-5-7, 2-4-8, 3-6-9), else 0.5; masters compare by their root.
+      properties:
+        number: { type: string, enum: [LIFE_PATH, DESTINY, SOUL_URGE, BIRTH_NUMBER] }
+        a: { type: integer }
+        b: { type: integer }
+        harmony: { type: number }
+        weight: { type: number }
+    ID: { type: string, format: uuid }

@@ -16,7 +16,6 @@ import (
 	"slices"
 	"sort"
 	"sync"
-	"time"
 
 	"lensdm/internal/astrology"
 	"lensdm/internal/astrology/numerology"
@@ -40,7 +39,7 @@ const (
 type Matcher interface {
 	ID() EngineID
 	// Version changes whenever Evaluate can produce a different result for
-	// the same input; it keys the match_reports cache.
+	// the same input.
 	Version() string
 	Evaluate(ctx context.Context, requester, target UserProfile, opts MatchOptions) (EngineResult, error)
 }
@@ -56,10 +55,9 @@ const (
 
 // UserProfile is what engines see: the user's pre-computed charts.
 type UserProfile struct {
-	UserID    string
-	Gender    Gender
-	Charts    astrology.Charts
-	UpdatedAt time.Time
+	UserID string
+	Gender Gender
+	Charts astrology.Charts
 }
 
 // Dealbreakers are a requester's hard requirements.
@@ -98,7 +96,6 @@ type MatchOptions struct {
 	Dealbreakers     Dealbreakers
 	NumerologySystem numerology.System
 	// VedicRules is the porutham/dosha convention (zero value = default).
-	// It is part of the report cache key.
 	VedicRules vedic.RuleConfig
 	// RequireSevvaiCompatible makes a one-sided active Sevvai dosha a
 	// dealbreaker and forces NOT_RECOMMENDED. Default true (see
@@ -129,29 +126,29 @@ type EngineResult struct {
 	PassesDealbreakers bool            `json:"passes_dealbreakers"`
 	DealbreakersFailed []string        `json:"dealbreakers_failed"`
 	Message            string          `json:"message,omitempty"`
-	Details            json.RawMessage `json:"details,omitempty"`
+	Factors            []Factor        `json:"factors"`           // the 10 poruthams; empty for other systems
+	Details            json.RawMessage `json:"details,omitempty"` // reveals birth data: only for people allowed to see the charts
 	DurationMicros     int64           `json:"duration_us"`
 }
 
-// MatchReport holds every requested engine's result. There is deliberately
-// no overall score: systems are not comparable.
+// Factor is one part of a score, without the birth data behind it.
+type Factor struct {
+	Name   string  `json:"name"`
+	Grade  string  `json:"grade"` // UTTAMAM, MADHYAMAM or ADHAMAM
+	Points float64 `json:"points"`
+}
+
+// MatchReport holds every engine's result. There is deliberately no overall
+// score: systems are not comparable.
 type MatchReport struct {
-	ID                 string         `json:"id"`
-	RequesterID        string         `json:"requester_id"`
-	TargetID           string         `json:"target_id"`
-	EngineVersionsHash string         `json:"engine_versions_hash"`
-	Results            []EngineResult `json:"results"`
-	BlockedBy          []string       `json:"blocked_by"` // "ENGINE: rule" for every failed dealbreaker
-	CreatedAt          time.Time      `json:"created_at"`
-	Cached             bool           `json:"cached"`
+	Results   []EngineResult `json:"results"`
+	BlockedBy []string       `json:"blocked_by"` // "ENGINE: rule" for every failed dealbreaker
 }
 
 // Errors returned to the HTTP layer.
 var (
-	ErrInvalid        = errors.New("invalid request")
-	ErrUnknownEngine  = errors.New("unknown engine")
-	ErrNotFound       = errors.New("not found")
-	ErrNoBirthDetails = errors.New("birth details not set")
+	ErrInvalid       = errors.New("invalid request")
+	ErrUnknownEngine = errors.New("unknown engine")
 )
 
 // Registry is a concurrency-safe set of engines.
