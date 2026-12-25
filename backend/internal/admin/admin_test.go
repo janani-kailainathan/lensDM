@@ -26,6 +26,7 @@ import (
 	"lensdm/internal/database/dbtest"
 	"lensdm/internal/httpx"
 	"lensdm/internal/matching"
+	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/secret"
 	"lensdm/internal/storage"
@@ -65,7 +66,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{pool: pool, uploads: storage.NewUploads(pool, r2, quiet), hasher: hasher}
 	profiles := profile.New(pool, e.uploads, engines, quiet)
 	e.verify = verification.New(pool, e.uploads, hasher, quiet)
-	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify}
+	e.deps = admin.Deps{Pool: pool, Logger: quiet, R2: r2, Auth: authSvc, Profiles: profiles, Verify: e.verify, Posts: posts.New(pool, e.uploads, quiet)}
 	if e.site, err = admin.New(e.deps, admin.Config{}); err != nil {
 		t.Fatal(err)
 	}
@@ -526,6 +527,15 @@ func TestAccountSearch(t *testing.T) {
 	e.exec(t, `UPDATE profiles SET first_name = '<script>alert(1)</script>' WHERE handle = 'amaya'`)
 	if strings.Contains(e.page(t, "/accounts/"+p.account), "<script>") {
 		t.Error("a name can put code into the page")
+	}
+	e.exec(t, `INSERT INTO posts (profile_id, caption) SELECT id, 'my trip' FROM profiles WHERE handle = 'amaya'`)
+	post := e.one(t, `SELECT id::text FROM posts`)
+	if !strings.Contains(e.page(t, "/posts"), "my trip") || !strings.Contains(e.page(t, "/posts?account="+p.account), "my trip") {
+		t.Error("the post is not on the posts page")
+	}
+	e.post(t, "/posts/"+post, url.Values{"decision": {"hide"}}, 303, "")
+	if !strings.Contains(e.page(t, "/posts"), "Show again") {
+		t.Error("the post was not hidden")
 	}
 	for _, path := range []string{"/accounts/nope", "/accounts/00000000-0000-0000-0000-000000000000", "/requests/x", "/other"} {
 		if status, _, _ := e.visit(t, "GET", path, nil); status != 404 {

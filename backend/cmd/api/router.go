@@ -13,6 +13,7 @@ import (
 	"lensdm/internal/auth"
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
+	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
@@ -28,6 +29,7 @@ type routerDeps struct {
 	uploads  *storage.Uploads
 	profiles *profile.Service
 	verify   *verification.Service
+	posts    *posts.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -64,6 +66,10 @@ func newRouter(d routerDeps) http.Handler {
 			d.uploads.Routes(app)
 			d.profiles.Routes(app)
 			d.verify.Routes(app)
+			app.Group(func(g chi.Router) {
+				g.Use(d.profiles.RequireProfile)
+				d.posts.Routes(g)
+			})
 		})
 	})
 

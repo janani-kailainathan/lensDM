@@ -4,8 +4,8 @@ Go backend for lensDM, a marriage matchmaking app. One small process, sized for
 a **1 vCPU / 1 GB** server.
 
 It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
-sessions, deletion), profiles and files, and verification with its admin website.
-Posts, likes and the feed are next.
+sessions, deletion), profiles and files, verification with its admin website, and
+posts with the feed. Interest requests, matches, blocks and reports are next.
 
 | Read | For |
 | --- | --- |
@@ -53,6 +53,7 @@ backend/
 │   ├── httpx/               # JSON and error helpers
 │   ├── jobs/                # background work stored in Postgres
 │   ├── secret/              # encryption and keyed hashes
+│   ├── posts/               # posts, feed, reactions, follows
 │   ├── profile/             # profile, photos, preferences, settings, horoscope
 │   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
 │   ├── verification/        # ID checks and the reviewer's decisions
@@ -112,6 +113,18 @@ There are three buckets: `media` is public, `chat` and `verification` are privat
 Before launch, check on real Cloudflare R2 that only `media` is public, and that a
 link cannot replace an uploaded file (`If-None-Match`). MinIO passes both.
 
+## Posts and the feed
+
+A post has 1 to 10 photos (JPEG or WebP) and optional sound (AAC in an `.m4a` file,
+under 3 MB). Upload the files first, then `POST /v1/posts`. The app must remove
+location data from photos before uploading.
+
+`GET /v1/feed` returns everyone's posts, newest first. Pass `next_cursor` back as
+`?cursor=` for the next page. Always show when an author is not `verified`.
+
+Who can see whom is one database function, `profile_visible`. Every feature that
+shows people or their content must use it.
+
 ## Verification
 
 1. `POST /v1/me/verification/code` gives four digits, valid for 30 minutes.
@@ -165,6 +178,7 @@ without Docker, but skips those tests.
 | Background jobs (`jobs`), encryption (`secret`), settings (`config`) | One run per job with several servers, retries, tampering and wrong keys, stricter production settings |
 | Files (`storage`) | Real uploads to MinIO: wrong size, disguised files, replacing a file, private buckets, limits, clean-up |
 | Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
+| Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, daily limits under simultaneous requests |
 | Verification and admin (`verification`, `admin`) | ID numbers old and new; the whole path from app to approval through the real pages; reviewer mistakes; a stolen IC and its real owner; bans; private files and their deletion; forged and wrong admin tokens |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |

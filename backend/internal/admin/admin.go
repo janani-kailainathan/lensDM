@@ -24,6 +24,7 @@ import (
 
 	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
+	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
@@ -48,6 +49,7 @@ type Deps struct {
 	Auth     *auth.Service
 	Profiles *profile.Service
 	Verify   *verification.Service
+	Posts    *posts.Service
 }
 
 type server struct {
@@ -76,7 +78,7 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	sources := "'self' " + strings.Join(origins, " ")
 	s.csp = "default-src 'none'; style-src 'self'; img-src " + sources + "; media-src " + sources +
 		"; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-	for _, name := range []string{"queue", "request", "photos", "accounts", "account", "message"} {
+	for _, name := range []string{"queue", "request", "photos", "posts", "accounts", "account", "message"} {
 		if s.pages[name], err = template.New("layout.html").Funcs(funcs).ParseFS(files, "pages/layout.html", "pages/"+name+".html"); err != nil {
 			return nil, err
 		}
@@ -94,6 +96,8 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	r.Post("/requests/{id}/reject", s.reject)
 	r.Get("/photos", s.photos)
 	r.Post("/photos/{id}", s.reviewPhoto)
+	r.Get("/posts", s.posts)
+	r.Post("/posts/{id}", s.reviewPost)
 	r.Get("/accounts", s.accounts)
 	r.Get("/accounts/{id}", s.account)
 	r.Post("/accounts/{id}/status", s.setStatus)
@@ -341,6 +345,41 @@ func (s *server) reviewPhoto(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/photos", http.StatusSeeOther)
+}
+
+// posts lists the newest posts, of everyone or of ?account=.
+func (s *server) posts(w http.ResponseWriter, r *http.Request) {
+	account := r.URL.Query().Get("account")
+	if account != "" {
+		var ok bool
+		if account, ok = httpx.ParseUUID(account); !ok {
+			s.fail(w, r, errNotFound)
+			return
+		}
+	}
+	list, err := s.Posts.Recent(r.Context(), account)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.render(w, r, http.StatusOK, "posts", page{Title: "Newest posts", Data: list})
+}
+
+func (s *server) reviewPost(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.id(w, r)
+	if !ok {
+		return
+	}
+	decision := r.PostFormValue("decision")
+	if decision != "hide" && decision != "show" {
+		s.fail(w, r, errNotFound)
+		return
+	}
+	if err := s.Posts.SetHidden(r.Context(), who(r), id, decision == "hide"); err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/posts", http.StatusSeeOther)
 }
 
 type accountLine struct {

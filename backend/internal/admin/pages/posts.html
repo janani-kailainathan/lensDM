@@ -1,0 +1,9 @@
+{{define "body"}}
+{{range .Data}}
+<h2><a href="/accounts/{{.AccountID}}">{{.FirstName}}</a> @{{.Handle}}{{if not .Verified}} (not verified){{end}}{{if .Hidden}} · hidden{{end}}</h2>
+<p>{{when .CreatedAt}}{{with .Caption}}<br>{{.}}{{end}}</p>
+<div class="files photos">{{range .Photos}}<figure><img src="{{.}}" alt="Post photo" loading="lazy"></figure>{{end}}</div>
+{{with .AudioURL}}<p><audio src="{{.}}" controls preload="none"></audio></p>{{end}}
+<form method="post" action="/posts/{{.ID}}"><p>{{if .Hidden}}<button name="decision" value="show">Show again</button>{{else}}<button name="decision" value="hide">Hide from everyone</button>{{end}}</p></form>
+{{else}}<p>No posts.</p>{{end}}
+{{end}}

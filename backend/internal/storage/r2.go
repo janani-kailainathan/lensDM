@@ -175,6 +175,9 @@ func (r *R2) inspect(ctx context.Context, b Bucket, key string) (size int64, con
 	if size, err = strconv.ParseInt(total, 10, 64); !ok || err != nil {
 		return 0, "", fmt.Errorf("unexpected content range %q", aws.ToString(out.ContentRange))
 	}
+	if len(head) >= 12 && string(head[4:12]) == "ftypM4A " { // Go does not know this one
+		return size, "audio/mp4", nil
+	}
 	return size, http.DetectContentType(head), nil
 }
 

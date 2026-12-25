@@ -92,6 +92,7 @@ type Mine struct {
 	City         string    `json:"city"`
 	Bio          string    `json:"bio"`
 	Photos       []Photo   `json:"photos"`
+	Stats        Stats     `json:"stats"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -113,7 +114,24 @@ type Public struct {
 	City         string   `json:"city"`
 	Bio          string   `json:"bio"`
 	PhotoURLs    []string `json:"photo_urls"`
+	Followed     bool     `json:"followed"` // by the person asking
+	Stats        Stats    `json:"stats"`
 }
+
+// Stats are the numbers shown on a profile.
+type Stats struct {
+	Followers int `json:"followers"`
+	Following int `json:"following"`
+	Posts     int `json:"posts"`
+	Reactions int `json:"reactions"` // on all their posts
+}
+
+// statsSQL reads Stats for the profile p.
+const statsSQL = `
+       (SELECT count(*) FROM follows WHERE followed_profile_id = p.id),
+       (SELECT count(*) FROM follows WHERE follower_profile_id = p.id),
+       (SELECT count(*) FROM posts WHERE profile_id = p.id AND hidden_at IS NULL),
+       (SELECT count(*) FROM likes l JOIN posts po ON po.id = l.post_id WHERE po.profile_id = p.id AND po.hidden_at IS NULL)`
 
 var (
 	handleFormat = regexp.MustCompile(`^[a-z0-9_.]{3,30}$`)
@@ -299,10 +317,11 @@ func (s *Service) loadMine(ctx context.Context, db querier, id string) (Mine, er
 	var born time.Time
 	err := db.QueryRow(ctx, `
 SELECT p.id::text, p.status, pe.verified_at IS NOT NULL, p.handle, p.first_name, p.last_name, p.date_of_birth, p.created_at,
-       d.gender, d.height_cm, d.community, d.mother_tongue, d.education, d.job, d.city, d.bio
+       d.gender, d.height_cm, d.community, d.mother_tongue, d.education, d.job, d.city, d.bio, `+statsSQL+`
 FROM profiles p JOIN people pe ON pe.id = p.person_id JOIN profile_details d ON d.profile_id = p.id
 WHERE p.id = $1`, id).Scan(&m.ID, &m.Status, &m.Verified, &m.Handle, &m.FirstName, &m.LastName, &born, &m.CreatedAt,
-		&m.Gender, &m.HeightCM, &m.Community, &m.MotherTongue, &m.Education, &m.Job, &m.City, &m.Bio)
+		&m.Gender, &m.HeightCM, &m.Community, &m.MotherTongue, &m.Education, &m.Job, &m.City, &m.Bio,
+		&m.Stats.Followers, &m.Stats.Following, &m.Stats.Posts, &m.Stats.Reactions)
 	if err != nil {
 		return Mine{}, err
 	}
@@ -318,33 +337,16 @@ func (s *Service) View(ctx context.Context, viewerID, id string) (Public, error)
 	var born time.Time
 	var last string
 	err := s.pool.QueryRow(ctx, `
-SELECT * FROM (
-    SELECT p.id::text, p.handle, p.first_name, p.last_name, p.date_of_birth, pe.verified_at IS NOT NULL AS verified,
-           EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL
-                   AND m.profile_a_id = LEAST(p.id, v.id) AND m.profile_b_id = GREATEST(p.id, v.id)) AS matched,
-           d.gender, d.height_cm, d.community, d.mother_tongue, d.education, d.job, d.city, d.bio
-    FROM profiles p
-    JOIN people pe ON pe.id = p.person_id
-    JOIN profile_details d ON d.profile_id = p.id
-    JOIN profiles v ON v.id = $2
-    WHERE p.id = $1
-) shown
-WHERE EXISTS (
-    SELECT 1 FROM profiles p
-    JOIN settings st ON st.profile_id = p.id
-    JOIN profile_members me ON me.profile_id = p.id AND me.role = 'self'
-    JOIN accounts a ON a.id = me.account_id
-    JOIN profiles v ON v.id = $2
-    JOIN people vp ON vp.id = v.person_id
-    WHERE p.id = $1 AND (p.id = v.id OR (
-        a.status = 'active'
-        AND (p.status = 'active' OR (p.status = 'paused' AND shown.matched))
-        AND (shown.matched OR st.visible_to = 'everyone' OR (st.visible_to = 'verified' AND vp.verified_at IS NOT NULL))
-        AND NOT EXISTS (SELECT 1 FROM blocks b
-            WHERE (b.blocker_profile_id = p.id AND b.blocked_profile_id = v.id)
-               OR (b.blocker_profile_id = v.id AND b.blocked_profile_id = p.id)))))`, id, viewerID).
-		Scan(&p.ID, &p.Handle, &p.FirstName, &last, &born, &p.Verified, &p.Matched,
-			&p.Gender, &p.HeightCM, &p.Community, &p.MotherTongue, &p.Education, &p.Job, &p.City, &p.Bio)
+SELECT p.id::text, p.handle, p.first_name, p.last_name, p.date_of_birth, pe.verified_at IS NOT NULL,
+       EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL
+               AND m.profile_a_id = LEAST(p.id, $2) AND m.profile_b_id = GREATEST(p.id, $2)),
+       EXISTS (SELECT 1 FROM follows WHERE follower_profile_id = $2 AND followed_profile_id = p.id),
+       d.gender, d.height_cm, d.community, d.mother_tongue, d.education, d.job, d.city, d.bio, `+statsSQL+`
+FROM profiles p JOIN people pe ON pe.id = p.person_id JOIN profile_details d ON d.profile_id = p.id
+WHERE p.id = $1 AND profile_visible($2, p.id)`, id, viewerID).
+		Scan(&p.ID, &p.Handle, &p.FirstName, &last, &born, &p.Verified, &p.Matched, &p.Followed,
+			&p.Gender, &p.HeightCM, &p.Community, &p.MotherTongue, &p.Education, &p.Job, &p.City, &p.Bio,
+			&p.Stats.Followers, &p.Stats.Following, &p.Stats.Posts, &p.Stats.Reactions)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Public{}, errNotFound
 	}

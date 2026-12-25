@@ -1,7 +1,8 @@
 {{define "body"}}{{with .Data}}
 <p><b>{{or .FirstName "No profile yet"}}</b>{{with .Handle}} @{{.}}{{end}}{{with .LegalName}}, legal name {{.}}{{end}}<br>
 Status: <b>{{.Status}}</b>, {{if .Verified}}verified{{else}}not verified{{end}}. Joined {{when .CreatedAt}}.<br>
-{{range .Emails}}{{.}}<br>{{end}}</p>
+{{range .Emails}}{{.}}<br>{{end}}
+<a href="/posts?account={{.ID}}">Their posts</a></p>
 
 <h2>Verification requests</h2>
 <ul>{{range .Requests}}<li><a href="/requests/{{.ID}}">{{when .CreatedAt}}</a>, {{doc .DocumentType}}: {{.Status}}{{with .Reason}} ({{reason .}}){{end}}</li>{{else}}<li>None</li>{{end}}</ul>

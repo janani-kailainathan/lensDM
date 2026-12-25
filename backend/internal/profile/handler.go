@@ -43,7 +43,7 @@ func (s *Service) Routes(r chi.Router) {
 		return s.Save(r.Context(), session.AccountID, session.PersonID, in)
 	}))
 	r.Group(func(g chi.Router) {
-		g.Use(s.requireProfile)
+		g.Use(s.RequireProfile)
 		g.Get("/me/profile", s.get(func(r *http.Request, me string) (any, error) { return s.loadMine(r.Context(), s.pool, me) }))
 		g.Get("/profiles/{profileID}", s.get(func(r *http.Request, me string) (any, error) {
 			id, ok := httpx.ParseUUID(chi.URLParam(r, "profileID"))
@@ -97,10 +97,12 @@ func photos(list []Photo, err error) (any, error) { return PhotosResponse{list},
 
 type profileKey struct{}
 
-// Current returns the profile the request acts for, set by requireProfile.
+// Current returns the profile the request acts for, set by RequireProfile.
 func Current(ctx context.Context) string { return ctx.Value(profileKey{}).(string) }
 
-func (s *Service) requireProfile(next http.Handler) http.Handler {
+// RequireProfile rejects people who have not made a profile yet. Use it after
+// auth.RequireSession.
+func (s *Service) RequireProfile(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, err := profileOf(r.Context(), s.pool, auth.CurrentSession(r.Context()).AccountID)
 		if err != nil {

@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 to 4 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 5 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -154,9 +154,19 @@ Anyone on a trial or plan can post, so impersonation has to be caught after the
 fact *(proposed)*:
 
 - Every post and profile shows clearly that the person is not verified.
-- A lower daily post limit than for verified users.
+- Lower limits in any 24 hours: 3 posts and 100 reactions, against 20 and 1000 for
+  verified users.
 - Reported posts from unverified users go to the top of the review queue. A
   credible impersonation report hides the profile until it is reviewed.
+
+## Feed
+
+Everyone's visible posts, newest first. The app shows everybody and marks who fits
+your preferences. Showing people posts chosen for them can come later, once there is
+enough activity to learn from.
+
+One database function, `profile_visible`, decides who can see whom. Profiles, posts,
+reactions and follows all use it.
 
 ## Files
 
@@ -200,7 +210,8 @@ Part of the same Go program, on its own port and address. Cloudflare Access does
 sign-in with your Google account, and the server checks Cloudflare's signed token
 and your email again. Every action is recorded.
 
-Built: the verification queue, photo review, account search, suspensions and bans.
+Built: the verification queue, photo review, newest posts with a hide button, account
+search, suspensions and bans.
 Reports come with step 6 and payment lookup with step 8.
 
 ## Background jobs
@@ -253,7 +264,7 @@ Each step ends with passing tests and updated API docs.
 2. **Accounts (done):** Apple and Google sign-in, sessions, deletion
 3. **Profiles and files (done):** three buckets, profile, photos, birth details
 4. **Verification and admin (done):** ID checks, photo review, suspensions and bans
-5. **Posts, likes and feed**
+5. **Posts, likes and feed (done):** photo posts with sound, five reactions, follows
 6. **Interest, matches, blocks and reports**
 7. **Chat and push notifications**
 8. **Payments:** trial and plan checks, Apple, then the website gateway

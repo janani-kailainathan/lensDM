@@ -22,6 +22,7 @@ import (
 	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
 	"lensdm/internal/matching"
+	"lensdm/internal/posts"
 	"lensdm/internal/profile"
 	"lensdm/internal/storage"
 	"lensdm/internal/verification"
@@ -68,7 +69,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -137,6 +138,16 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"VerificationStatus", verification.Status{}},
 		{"VerificationRequest", verification.Request{}},
 		{"VerificationCode", verification.Code{}},
+		{"ProfileStats", profile.Stats{}},
+		{"PostInput", posts.Input{}},
+		{"PostInputPhoto", posts.InputPhoto{}},
+		{"Post", posts.Post{}},
+		{"PostAuthor", posts.Author{}},
+		{"PostPhoto", posts.Photo{}},
+		{"PostList", posts.List{}},
+		{"ReactionRequest", posts.ReactionRequest{}},
+		{"Reactions", posts.Reactions{}},
+		{"Following", posts.Following{}},
 		{"Charts", astrology.Charts{}},
 		{"ResolvedBirth", astrology.ResolvedBirth{}},
 		{"VedicChart", vedic.Chart{}},
