@@ -57,8 +57,11 @@ services:
           $$S3 s3api list-buckets >/dev/null 2>&1 && break
           echo "waiting for minio..."; sleep 1
         done
-        for b in lensdm-media lensdm-media-test; do
+        # Each environment has its own three buckets. Only media is public.
+        for b in lensdm-media lensdm-media-test lensdm-chat lensdm-chat-test lensdm-verification lensdm-verification-test; do
           $$S3 s3api head-bucket --bucket $$b 2>/dev/null || $$S3 s3api create-bucket --bucket $$b
+        done
+        for b in lensdm-media lensdm-media-test; do
           $$S3 s3api put-bucket-policy --bucket $$b --policy '{
             "Version": "2012-10-17",
             "Statement": [{
@@ -68,8 +71,8 @@ services:
               "Resource": ["arn:aws:s3:::'$$b'/*"]
             }]
           }'
-          echo "bucket $$b ready (public read)"
         done
+        echo "buckets ready"
     restart: "no"
 
 volumes:

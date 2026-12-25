@@ -95,3 +95,15 @@ func TestBackoff(t *testing.T) {
 		t.Errorf("backoff = %v, %v, %v", backoff(1), backoff(3), backoff(100))
 	}
 }
+
+func TestEvery(t *testing.T) {
+	r := NewRunner(nil, quiet, nil)
+	often, rarely := 0, 0
+	r.Every(0, "often", func(context.Context) error { often++; panic("must not stop the others") })
+	r.Every(time.Hour, "rarely", func(context.Context) error { rarely++; return nil })
+	r.runPeriodic(ctx)
+	r.runPeriodic(ctx)
+	if often != 2 || rarely != 1 {
+		t.Errorf("often = %d, rarely = %d", often, rarely)
+	}
+}

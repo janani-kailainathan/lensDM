@@ -86,7 +86,7 @@ func newUser(t *testing.T, pool *pgxpool.Pool, handle string) user {
 	var u user
 	u.person = insertID(t, pool, `INSERT INTO people DEFAULT VALUES`)
 	u.account = insertID(t, pool, `INSERT INTO accounts (person_id) VALUES ($1)`, u.person)
-	u.profile = insertID(t, pool, `INSERT INTO profiles (person_id, handle, display_name) VALUES ($1, $2, $2)`, u.person, handle)
+	u.profile = insertID(t, pool, `INSERT INTO profiles (person_id, handle, first_name, date_of_birth) VALUES ($1, $2, $2, '1998-01-01')`, u.person, handle)
 	exec(t, pool, `INSERT INTO profile_members (account_id, profile_id, role) VALUES ($1, $2, 'self')`, u.account, u.profile)
 	return u
 }

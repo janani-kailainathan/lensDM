@@ -19,6 +19,10 @@ servers:
 tags:
   - name: Account
     description: Sign-in, sessions and account deletion.
+  - name: Profile
+    description: My profile, photos, preferences, settings and horoscope, and other people's profiles.
+  - name: Files
+    description: Uploads go straight to storage, never through this API.
   - name: System
     description: Health and diagnostics.
 
@@ -278,6 +282,476 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/uploads:
+    post:
+      tags: [Files]
+      operationId: createUpload
+      summary: Get a link to upload one file
+      description: |
+        Send the file to `url` with `method` and exactly these `headers`. The link accepts
+        one file of the declared type and size, once. Then use the upload `id`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadRequest" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Upload" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`file_not_allowed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`too_many_uploads`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/profile:
+    get:
+      tags: [Profile]
+      operationId: getMyProfile
+      summary: My profile
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyProfile" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [Profile]
+      operationId: saveMyProfile
+      summary: Create or replace my profile
+      description: |
+        After verification, name, date of birth and gender are locked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileInput" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyProfile" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`, `underage`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`handle_taken` or `locked_after_verification`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/photos:
+    post:
+      tags: [Profile]
+      operationId: addPhoto
+      summary: Add an uploaded photo
+      description: |
+        At most 6. A verified person's new photo is `pending` until it is reviewed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddPhotoRequest" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhotosResponse" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`upload_not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`, `file_not_uploaded` or `photo_limit`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422":
+          description: "`file_not_allowed`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/photos/order:
+    put:
+      tags: [Profile]
+      operationId: orderPhotos
+      summary: Set the photo order
+      description: |
+        The first is the main photo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrderPhotosRequest" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhotosResponse" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/photos/{photoID}:
+    parameters:
+      - name: photoID
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Profile]
+      operationId: deletePhoto
+      summary: Delete a photo
+      description: |
+        The file itself is erased within about an hour.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PhotosResponse" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/partner-preferences:
+    get:
+      tags: [Profile]
+      operationId: getPreferences
+      summary: Who I hope to meet
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerPreferences" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [Profile]
+      operationId: savePreferences
+      summary: Replace who I hope to meet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PartnerPreferences" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PartnerPreferences" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/settings:
+    get:
+      tags: [Profile]
+      operationId: getSettings
+      summary: My settings
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [Profile]
+      operationId: saveSettings
+      summary: Replace my settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Settings" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/horoscope:
+    get:
+      tags: [Profile]
+      operationId: getHoroscope
+      summary: My birth details and charts
+      description: |
+        Private.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Horoscope" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`: no birth details yet"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    put:
+      tags: [Profile]
+      operationId: saveHoroscope
+      summary: Save my birth details
+      description: |
+        Works out every chart. The date of birth comes from the profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BirthInput" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Horoscope" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/profiles/{profileID}:
+    parameters:
+      - name: profileID
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Profile]
+      operationId: getProfile
+      summary: Someone's profile
+      description: |
+        `last_name` is null until you match. `not_found` also means hidden or blocked.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
 security:
   - session: []
 
@@ -337,3 +811,294 @@ components:
         type: { type: string, enum: [apple, google] }
         email: { type: [string, "null"], description: May be an Apple relay address }
         created_at: { type: string, format: date-time }
+    UploadRequest:
+      type: object
+      required: [purpose, content_type, size_bytes]
+      properties:
+        purpose: { type: string, enum: [profile_photo] }
+        content_type: { type: string, enum: [image/jpeg, image/webp] }
+        size_bytes: { type: integer, minimum: 1, maximum: 2097152 }
+    Upload:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string }
+        method: { type: string, enum: [PUT] }
+        headers: { type: object, additionalProperties: { type: string } }
+        expires_at: { type: string, format: date-time }
+    ProfileInput:
+      type: object
+      required: [handle, first_name, date_of_birth, gender]
+      properties:
+        handle: { type: string, pattern: "^[a-z0-9_.]{3,30}$" }
+        first_name: { type: string, maxLength: 50 }
+        last_name: { type: string, maxLength: 80 }
+        date_of_birth: { type: string, format: date }
+        gender: { type: string, enum: [female, male] }
+        height_cm: { type: [integer, "null"], minimum: 100, maximum: 250 }
+        community: { type: string, maxLength: 60 }
+        mother_tongue: { type: string, maxLength: 40 }
+        education: { type: string, maxLength: 100 }
+        job: { type: string, maxLength: 100 }
+        city: { type: string, maxLength: 60 }
+        bio: { type: string, maxLength: 500 }
+    MyProfile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [active, paused, hidden] }
+        verified: { type: boolean }
+        handle: { type: string, pattern: "^[a-z0-9_.]{3,30}$" }
+        first_name: { type: string, maxLength: 50 }
+        last_name: { type: string, maxLength: 80 }
+        date_of_birth: { type: string, format: date }
+        gender: { type: string, enum: [female, male] }
+        height_cm: { type: [integer, "null"], minimum: 100, maximum: 250 }
+        community: { type: string, maxLength: 60 }
+        mother_tongue: { type: string, maxLength: 40 }
+        education: { type: string, maxLength: 100 }
+        job: { type: string, maxLength: 100 }
+        city: { type: string, maxLength: 60 }
+        bio: { type: string, maxLength: 500 }
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/Photo" }
+        created_at: { type: string, format: date-time }
+    Profile:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        matched: { type: boolean }
+        verified: { type: boolean }
+        handle: { type: string, pattern: "^[a-z0-9_.]{3,30}$" }
+        first_name: { type: string, maxLength: 50 }
+        last_name: { type: [string, "null"], description: Null until you match }
+        age: { type: integer }
+        gender: { type: string, enum: [female, male] }
+        height_cm: { type: [integer, "null"], minimum: 100, maximum: 250 }
+        community: { type: string, maxLength: 60 }
+        mother_tongue: { type: string, maxLength: 40 }
+        education: { type: string, maxLength: 100 }
+        job: { type: string, maxLength: 100 }
+        city: { type: string, maxLength: 60 }
+        bio: { type: string, maxLength: 500 }
+        photo_urls:
+          type: array
+          items: { type: string }
+    Photo:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string }
+        status: { type: string, enum: [approved, pending] }
+    PhotosResponse:
+      type: object
+      properties:
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/Photo" }
+    AddPhotoRequest:
+      type: object
+      required: [upload_id]
+      properties:
+        upload_id: { type: string, format: uuid }
+    OrderPhotosRequest:
+      type: object
+      required: [photo_ids]
+      properties:
+        photo_ids:
+          type: array
+          description: Each of my photos once, main photo first
+          items: { type: string, format: uuid }
+    PartnerPreferences:
+      type: object
+      required: [seeking, min_age, max_age]
+      properties:
+        seeking: { type: string, enum: [bride, groom] }
+        min_age: { type: integer, minimum: 18, maximum: 100 }
+        max_age: { type: integer, minimum: 18, maximum: 100 }
+        communities:
+          type: array
+          description: Empty means any
+          items: { type: string }
+        preferred_engines:
+          type: array
+          description: Empty means all
+          items: { type: string, enum: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, WESTERN_SYNASTRY, NUMEROLOGY] }
+        dealbreakers: { $ref: "#/components/schemas/Dealbreakers" }
+        numerology_system: { type: string, enum: [PYTHAGOREAN, CHALDEAN] }
+    Dealbreakers:
+      type: object
+      properties:
+        require_rajju_match: { type: boolean }
+        require_vedhai_match: { type: boolean }
+        require_papa_samyam: { type: boolean }
+        min_poruthams: { type: number, minimum: 0, maximum: 10 }
+        require_sevvai_compatible: { type: boolean, default: true }
+    Settings:
+      type: object
+      required: [language, visible_to]
+      properties:
+        language: { type: string, enum: [en, si, ta] }
+        visible_to: { type: string, enum: [everyone, verified, matches] }
+        paused: { type: boolean, description: Hidden from everyone except matches }
+        notify_interests: { type: boolean }
+        notify_messages: { type: boolean }
+    BirthInput:
+      type: object
+      required: [name_at_birth, birth_time, timezone, latitude, longitude]
+      properties:
+        name_at_birth: { type: string, description: Needs Latin letters for numerology }
+        birth_time: { type: string, examples: ["00:15"] }
+        birth_place: { type: string }
+        timezone: { type: string, examples: [Asia/Colombo] }
+        utc_offset: { type: string, description: "Only for a clock time that happened twice, such as +06:30" }
+        latitude: { type: number }
+        longitude: { type: number }
+        visible_to: { type: string, enum: [matches, verified], default: matches }
+    Horoscope:
+      type: object
+      properties:
+        birth: { $ref: "#/components/schemas/BirthInput" }
+        date_of_birth: { type: string, format: date }
+        charts: { $ref: "#/components/schemas/Charts" }
+        computed_at: { type: string, format: date-time }
+    Charts:
+      type: object
+      properties:
+        birth: { $ref: "#/components/schemas/ResolvedBirth" }
+        vedic_vakya: { $ref: "#/components/schemas/VedicChart" }
+        vedic_thirukanitham: { $ref: "#/components/schemas/VedicChart" }
+        western: { $ref: "#/components/schemas/WesternChart" }
+        numerology: { $ref: "#/components/schemas/NumerologyProfile" }
+    ResolvedBirth:
+      type: object
+      properties:
+        utc: { type: string, format: date-time }
+        utc_offset: { type: string, example: "+06:30", description: "Offset in force at birth." }
+        zone_abbreviation: { type: string, example: "+0630" }
+        local_mean_time: { type: string, example: "1996-10-25T23:05:06", description: "Solar time at the birth longitude (no zone)." }
+        ambiguous: { type: boolean, description: "The wall-clock time occurred twice; the earlier instant was used unless `utc_offset` was given." }
+    VedicChart:
+      type: object
+      description: |
+        Sidereal chart. `VAKYA` uses Surya Siddhanta mean motions with Manda/Sighra
+        corrections and the Chandravakya Moon (Surya Siddhanta ayanamsa for the
+        Lagna); `THIRUKANITHAM` uses modern positions (Astronomy Engine) less the
+        Lahiri ayanamsa, with the mean node for Rahu.
+      properties:
+        system: { type: string, enum: [VAKYA, THIRUKANITHAM] }
+        ayanamsa: { type: number, description: "Degrees." }
+        ayanamsa_name: { type: string, enum: [SURYA_SIDDHANTA, LAHIRI] }
+        lagna: { $ref: "#/components/schemas/VedicPosition" }
+        grahas:
+          type: array
+          description: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu — in that order.
+          items: { $ref: "#/components/schemas/VedicPosition" }
+        rasi: { type: integer, minimum: 1, maximum: 12, description: "Moon sign (Mesha = 1)." }
+        rasi_name: { type: string, example: Meena }
+        nakshatra: { type: integer, minimum: 1, maximum: 27, description: "Janma nakshatra (Ashwini = 1)." }
+        nakshatra_name: { type: string, example: Revati }
+        pada: { type: integer, minimum: 1, maximum: 4 }
+        navamsa:
+          type: array
+          description: D9 rasi of the Lagna followed by each graha in `grahas` order.
+          items: { type: integer, minimum: 1, maximum: 12 }
+        dosha: { $ref: "#/components/schemas/Dosha" }
+    VedicPosition:
+      type: object
+      properties:
+        planet: { type: string, enum: [SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN, RAHU, KETU], description: "Omitted for the Lagna." }
+        longitude: { type: number, description: "Sidereal longitude, degrees." }
+        rasi: { type: integer, minimum: 1, maximum: 12 }
+        rasi_name: { type: string }
+        degree: { type: number, description: "Degrees within the rasi." }
+        nakshatra: { type: integer, minimum: 1, maximum: 27 }
+        nakshatra_name: { type: string }
+        pada: { type: integer, minimum: 1, maximum: 4 }
+        navamsa: { type: integer, minimum: 1, maximum: 12 }
+        house: { type: integer, minimum: 1, maximum: 12, description: "Whole-sign house from the Lagna; omitted for the Lagna." }
+    Dosha:
+      type: object
+      description: |
+        Dosha under a ruleset (`rules`). Charts store it under the default
+        Tamil / Sri Lankan rules (TAMIL_SRI_LANKA_2); matching recomputes it
+        with the ruleset the match uses.
+
+        - Papa points: Mars 1, Rahu ¾, Ketu ¾, Saturn ¾, Sun ½ in houses 1, 2,
+          4, 7, 8 and 12 from Lagna (×1), Moon (×½) and Venus (×½).
+        - Sevvai: Mars in 2, 4, 7, 8 or 12 from Lagna, Moon or Venus. It is
+          cancelled by Mars in Mesha, Vrischika or Makara, or by Jupiter
+          conjunct Mars or aspecting it (Jupiter's 5th, 7th or 9th).
+        - House-sign exceptions void the reference that flagged Mars: 2nd in
+          Mithuna/Kanni, 4th in Mesha/Vrischika, 7th in Kataka/Makara, 8th in
+          Dhanus/Meena, 12th in Rishabha/Thula. The dosha is cancelled when
+          every flagging reference is excepted.
+        - Rahu-Ketu: Rahu or Ketu in 1, 2, 7 or 8 from Lagna.
+      properties:
+        rules: { type: string, example: TAMIL_SRI_LANKA_2 }
+        sevvai_dosha: { type: boolean, description: "Mars is in a dosha house from at least one reference." }
+        sevvai_from:
+          type: array
+          items: { type: string }
+          example: ["LAGNA: house 7"]
+        sevvai_cancelled: { type: boolean }
+        sevvai_cancel_reasons:
+          type: array
+          items: { type: string }
+          example: ["Jupiter aspects Mars (7th from Jupiter)"]
+        sevvai_active: { type: boolean, description: "Sevvai dosha that is not cancelled." }
+        rahu_ketu_dosha: { type: boolean }
+        has_dosha: { type: boolean, description: "Active Sevvai dosha or Rahu-Ketu dosha." }
+        papa_points: { type: number }
+        breakdown:
+          type: array
+          items: { $ref: "#/components/schemas/PapaEntry" }
+    PapaEntry:
+      type: object
+      properties:
+        planet: { type: string }
+        from: { type: string, enum: [LAGNA, MOON, VENUS] }
+        house: { type: integer }
+        points: { type: number }
+    WesternChart:
+      type: object
+      properties:
+        zodiac: { type: string, enum: [TROPICAL] }
+        house_system: { type: string, enum: [PLACIDUS, PORPHYRY], description: "Porphyry is used beyond the polar circles where Placidus is undefined." }
+        ascendant: { $ref: "#/components/schemas/WesternPlacement" }
+        midheaven: { $ref: "#/components/schemas/WesternPlacement" }
+        cusps:
+          type: array
+          description: The 12 house cusps, 1st house first.
+          items: { type: number }
+        bodies:
+          type: array
+          description: Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto.
+          items: { $ref: "#/components/schemas/WesternPlacement" }
+        sun_sign: { type: integer, minimum: 1, maximum: 12, description: "Aries = 1." }
+    WesternPlacement:
+      type: object
+      properties:
+        body: { type: string, example: SUN }
+        longitude: { type: number, description: "Tropical apparent longitude, degrees." }
+        sign: { type: integer, minimum: 1, maximum: 12 }
+        sign_name: { type: string, example: Scorpio }
+        degree: { type: number }
+        house: { type: integer, minimum: 1, maximum: 12, description: "Omitted for the angles." }
+    NumerologyProfile:
+      type: object
+      properties:
+        name_used: { type: string, example: MEENARAJAN, description: "The A–Z letters actually counted." }
+        pythagorean: { $ref: "#/components/schemas/NumerologyNumbers" }
+        chaldean: { $ref: "#/components/schemas/NumerologyNumbers" }
+    NumerologyNumbers:
+      type: object
+      description: Pythagorean keeps master numbers 11, 22 and 33; Chaldean always reduces to 1–9.
+      properties:
+        life_path: { type: integer }
+        birth_number: { type: integer }
+        destiny: { type: integer, description: "Expression number (all letters)." }
+        soul_urge: { type: integer, description: "Vowels A, E, I, O, U." }
+        destiny_compound: { type: integer, description: "Letter total before reduction." }
+        soul_urge_compound: { type: integer }

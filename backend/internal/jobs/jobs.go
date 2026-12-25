@@ -49,6 +49,35 @@ type Runner struct {
 	handlers map[string]Handler
 	kinds    []string
 	wake     chan struct{}
+	periodic []*periodic
+}
+
+type periodic struct {
+	name  string
+	every time.Duration
+	run   func(context.Context) error
+	next  time.Time
+}
+
+// Every also runs f at start-up and then about once per interval. With several
+// servers each runs it, so f must allow that. Call it before Run.
+func (r *Runner) Every(interval time.Duration, name string, f func(context.Context) error) {
+	r.periodic = append(r.periodic, &periodic{name: name, every: interval, run: f})
+}
+
+func (r *Runner) runPeriodic(ctx context.Context) {
+	for _, p := range r.periodic {
+		if ctx.Err() != nil || time.Now().Before(p.next) {
+			continue
+		}
+		p.next = time.Now().Add(p.every)
+		runCtx, cancel := context.WithTimeout(ctx, lockFor)
+		err := safely(runCtx, func(ctx context.Context, _ json.RawMessage) error { return p.run(ctx) }, nil)
+		cancel()
+		if err != nil && ctx.Err() == nil {
+			r.logger.Error("periodic job failed", "name", p.name, "error", err)
+		}
+	}
 }
 
 // NewRunner returns a runner for the given job kinds.
@@ -76,6 +105,7 @@ func (r *Runner) Run(ctx context.Context) {
 		if err := r.RunDue(ctx); err != nil && ctx.Err() == nil {
 			r.logger.Error("background jobs", "error", err)
 		}
+		r.runPeriodic(ctx)
 		select {
 		case <-ctx.Done():
 			return

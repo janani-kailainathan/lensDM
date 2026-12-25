@@ -3,8 +3,9 @@
 Go backend for lensDM, a marriage matchmaking app. One small process, sized for
 a **1 vCPU / 1 GB** server.
 
-It is being rebuilt step by step. **Done:** the foundation, and accounts (sign-in,
-sessions, deletion). Profiles and files are next.
+It is being rebuilt step by step. **Done:** the foundation, accounts (sign-in,
+sessions, deletion), and profiles and files. Verification and the admin page are
+next.
 
 | Read | For |
 | --- | --- |
@@ -50,8 +51,9 @@ backend/
 │   ├── httpx/               # JSON and error helpers
 │   ├── jobs/                # background work stored in Postgres
 │   ├── secret/              # encryption and keyed hashes
-│   ├── storage/             # presigned R2 uploads (not connected yet)
-│   ├── matching/            # matching engines and orchestrator (not connected yet)
+│   ├── profile/             # profile, photos, preferences, settings, horoscope
+│   ├── storage/             # uploads to three R2 buckets, clean-up of unused files
+│   ├── matching/            # matching engines and orchestrator (used from step 6)
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
 │   └── docs/                # /docs page, only with -tags devdocs
 └── docs/openapi.yaml        # the API contract
@@ -90,6 +92,23 @@ Look for `job failed` errors in the logs.
 To try real sign-ins on `dev`, put your own `GOOGLE_CLIENT_IDS` and `APPLE_*` values
 in `.env`. Tests use a fake Apple and Google and need none of this.
 
+## Uploading a file
+
+Files go from the phone straight to storage:
+
+1. `POST /v1/uploads` with the purpose, type and exact size.
+2. `PUT` the file to the returned `url` with exactly the returned `headers`.
+3. Use the upload `id`, for example in `POST /v1/me/photos`.
+
+Each link works for five minutes and accepts one file of that type and size. The
+server then checks that the contents really are that type. Uploads never used are
+deleted after a day; removed photos, and files of deleted accounts, within about
+an hour or two.
+
+There are three buckets: `media` is public, `chat` and `verification` are private.
+Before launch, check on real Cloudflare R2 that only `media` is public, and that a
+link cannot replace an uploaded file (`If-None-Match`). MinIO passes both.
+
 ## Errors
 
 ```json
@@ -116,7 +135,8 @@ without Docker, but skips those tests.
 | API (`cmd/api`) | Error format, panics, health check, and docs matching the code |
 | Sign-in (`auth`) | Forged, expired and wrong-app tokens, a wrong nonce, stolen Apple codes; first sign-ins at the same moment; sessions; adding a login; suspended and banned people; deletion with Apple down; rate limit |
 | Background jobs (`jobs`), encryption (`secret`), settings (`config`) | One run per job with several servers, retries, tampering and wrong keys, stricter production settings |
-| Uploads (`storage`) | Signed URLs, key checks, and a real upload to MinIO |
+| Files (`storage`) | Real uploads to MinIO: wrong size, disguised files, replacing a file, private buckets, limits, clean-up |
+| Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
 | Vedic rules (`astrology/vedic`) | Table integrity, nakshatra/pada/navamsa boundaries, known porutham pairs. Rasi counts including conditional and ashtama, eka nakshatra pass/fail/half. Sevvai with every cancellation path and mutual cancellation, Rahu-Ketu dosha. Papa points worked by hand, the balance window, and `RuleConfig` validation. |
@@ -137,7 +157,8 @@ without Docker, but skips those tests.
 | `PORT` | `8080` | |
 | `DB_MAX_CONNS` | `8` | Keeps 0 idle connections |
 | `R2_ACCOUNT_ID` / `R2_ENDPOINT` | one required | The endpoint overrides the account-derived R2 URL |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` | **required** | |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL` | **required** | The public URL is the media bucket's |
+| `R2_MEDIA_BUCKET`, `R2_CHAT_BUCKET`, `R2_VERIFICATION_BUCKET` | **required** | Three different buckets |
 | `R2_REGION` | `auto` | `us-east-1` for MinIO |
 | `R2_USE_PATH_STYLE` | `false` | `true` for MinIO |
 | `UPLOAD_URL_TTL` | `5m` | |

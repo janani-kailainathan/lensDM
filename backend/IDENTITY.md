@@ -61,7 +61,8 @@ Profiles clearly show when someone is not verified *(proposed)*.
 4. Name and date of birth must match the document, and are locked once approved.
 5. If unsure, the reviewer does a short video call.
 
-A new main photo is reviewed before it appears with the Verified badge.
+Every new photo of a verified person is reviewed before others see it. Checking only
+the main photo would let someone reorder an unreviewed one to the front.
 
 ### Document numbers
 

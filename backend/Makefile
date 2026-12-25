@@ -4,7 +4,6 @@ DEV_ENV := set -a; . ./.env.example; [ ! -f .env ] || . ./.env; set +a;
 
 TEST_DATABASE_URL ?= postgres://lensdm:lensdm@localhost:5432/lensdm_test?sslmode=disable
 R2_TEST_ENDPOINT  ?= http://localhost:9000
-R2_TEST_BUCKET    ?= lensdm-media-test
 
 .PHONY: help up down run docs test db-reset
 
@@ -27,7 +26,7 @@ docs: up ## Run the API with docs at http://localhost:8080/docs
 test: up ## Run every test on the separate lensdm_test database
 	@$(COMPOSE) exec -T postgres psql -U lensdm -d lensdm -tAc "SELECT 1 FROM pg_database WHERE datname = 'lensdm_test'" | grep -q 1 \
 		|| $(COMPOSE) exec -T postgres createdb -U lensdm lensdm_test
-	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' R2_TEST_ENDPOINT='$(R2_TEST_ENDPOINT)' R2_TEST_BUCKET='$(R2_TEST_BUCKET)' \
+	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' R2_TEST_ENDPOINT='$(R2_TEST_ENDPOINT)' \
 		go test -race -count=1 ./...
 
 db-reset: up ## Erase the dev database (the next run recreates it)

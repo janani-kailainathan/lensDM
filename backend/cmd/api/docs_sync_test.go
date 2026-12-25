@@ -15,8 +15,15 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	apispec "lensdm/docs"
+	"lensdm/internal/astrology"
+	"lensdm/internal/astrology/numerology"
+	"lensdm/internal/astrology/vedic"
+	"lensdm/internal/astrology/western"
 	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
+	"lensdm/internal/matching"
+	"lensdm/internal/profile"
+	"lensdm/internal/storage"
 )
 
 // These tests keep docs/openapi.yaml in lock-step with the code. When one fails, update the spec (or the code) so they agree again.
@@ -60,7 +67,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -111,6 +118,30 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"SignInResponse", auth.SignInResponse{}},
 		{"Account", auth.Account{}},
 		{"LoginMethod", auth.LoginMethod{}},
+		{"UploadRequest", storage.UploadRequest{}},
+		{"Upload", storage.Upload{}},
+		{"ProfileInput", profile.Input{}},
+		{"MyProfile", profile.Mine{}},
+		{"Profile", profile.Public{}},
+		{"Photo", profile.Photo{}},
+		{"PhotosResponse", profile.PhotosResponse{}},
+		{"AddPhotoRequest", profile.AddPhotoRequest{}},
+		{"OrderPhotosRequest", profile.OrderPhotosRequest{}},
+		{"PartnerPreferences", profile.Preferences{}},
+		{"Dealbreakers", matching.Dealbreakers{}},
+		{"Settings", profile.Settings{}},
+		{"BirthInput", profile.Birth{}},
+		{"Horoscope", profile.Horoscope{}},
+		{"Charts", astrology.Charts{}},
+		{"ResolvedBirth", astrology.ResolvedBirth{}},
+		{"VedicChart", vedic.Chart{}},
+		{"VedicPosition", vedic.Position{}},
+		{"Dosha", vedic.Dosha{}},
+		{"PapaEntry", vedic.PapaEntry{}},
+		{"WesternChart", western.Chart{}},
+		{"WesternPlacement", western.Placement{}},
+		{"NumerologyProfile", numerology.Profile{}},
+		{"NumerologyNumbers", numerology.Numbers{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.schema, func(t *testing.T) {

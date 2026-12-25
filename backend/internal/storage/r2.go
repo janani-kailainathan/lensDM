@@ -1,15 +1,17 @@
-// Package storage issues presigned Cloudflare R2 (S3-compatible) upload URLs.
+// Package storage lets apps upload files straight to Cloudflare R2 (or any
+// S3-compatible store) with short-lived signed links, and keeps track of them.
 //
-// Media bytes never pass through this server: clients PUT directly to R2
-// using a short-lived signed URL and then report the object key back.
+// File contents never pass through this server, except the first few hundred
+// bytes, which are read to check that a file is what it claims to be.
 package storage
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
-	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,30 +19,15 @@ import (
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/google/uuid"
 )
 
-// Purpose namespaces uploaded objects.
-type Purpose string
+// Bucket is one of our three storage areas.
+type Bucket string
 
 const (
-	PurposePost Purpose = "post"
-	PurposeChat Purpose = "chat"
-)
-
-// allowedTypes maps accepted MIME types to file extensions.
-var allowedTypes = map[string]string{
-	"image/webp": "webp",
-	"audio/aac":  "aac",
-}
-
-// keyPattern matches keys produced by PresignUpload, e.g.
-// post/2026/11/25/0192f0c4-....webp
-var keyPattern = regexp.MustCompile(`^(post|chat)/\d{4}/\d{2}/\d{2}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|aac)$`)
-
-var (
-	ErrInvalidFileType = errors.New(`file_type must be "image/webp" or "audio/aac"`)
-	ErrInvalidPurpose  = errors.New(`purpose must be "post" or "chat"`)
+	Media        Bucket = "media"        // public through the CDN
+	Chat         Bucket = "chat"         // private: the two people in a chat
+	Verification Bucket = "verification" // private: the reviewer only
 )
 
 // Config configures the R2 client.
@@ -49,8 +36,8 @@ type Config struct {
 	Region          string
 	AccessKeyID     string
 	SecretAccessKey string
-	Bucket          string
-	PublicBaseURL   string
+	Buckets         map[Bucket]string // real bucket names
+	PublicBaseURL   string            // of the media bucket
 	UsePathStyle    bool
 	URLTTL          time.Duration
 }
@@ -59,12 +46,9 @@ type Config struct {
 type R2 struct {
 	client        *s3.Client
 	presigner     *s3.PresignClient
-	bucket        string
+	buckets       map[Bucket]string
 	publicBaseURL string
 	ttl           time.Duration
-
-	now   func() time.Time
-	newID func() (uuid.UUID, error)
 }
 
 // New builds an R2 client. It performs no network I/O.
@@ -74,12 +58,18 @@ func New(cfg Config) (*R2, error) {
 		return nil, errors.New("storage: endpoint is required")
 	case cfg.AccessKeyID == "" || cfg.SecretAccessKey == "":
 		return nil, errors.New("storage: access key id and secret are required")
-	case cfg.Bucket == "":
-		return nil, errors.New("storage: bucket is required")
 	case cfg.PublicBaseURL == "":
 		return nil, errors.New("storage: public base URL is required")
 	case cfg.URLTTL <= 0:
 		return nil, errors.New("storage: URL TTL must be positive")
+	}
+	used := map[string]bool{}
+	for _, b := range []Bucket{Media, Chat, Verification} {
+		name := cfg.Buckets[b]
+		if name == "" || used[name] { // sharing one would make private files public
+			return nil, fmt.Errorf("storage: the %s bucket needs its own name", b)
+		}
+		used[name] = true
 	}
 	region := cfg.Region
 	if region == "" {
@@ -99,88 +89,69 @@ func New(cfg Config) (*R2, error) {
 		o.BaseEndpoint = aws.String(cfg.Endpoint)
 		o.UsePathStyle = cfg.UsePathStyle
 	})
-
 	return &R2{
 		client:        client,
 		presigner:     s3.NewPresignClient(client),
-		bucket:        cfg.Bucket,
+		buckets:       cfg.Buckets,
 		publicBaseURL: strings.TrimRight(cfg.PublicBaseURL, "/"),
 		ttl:           cfg.URLTTL,
-		now:           time.Now,
-		newID:         uuid.NewV7,
 	}, nil
 }
 
-// UploadURL is returned to clients so they can PUT the object directly.
-type UploadURL struct {
-	UploadURL string            `json:"upload_url"`
-	Method    string            `json:"method"`
-	Headers   map[string]string `json:"headers"`
-	ObjectKey string            `json:"object_key"`
-	PublicURL string            `json:"public_url"`
-	ExpiresAt time.Time         `json:"expires_at"`
-}
-
-// PresignUpload returns a short-lived PUT URL for a new object. Content-Type
-// is part of the signature, so the client must send exactly fileType.
-func (r *R2) PresignUpload(ctx context.Context, fileType string, purpose Purpose) (UploadURL, error) {
-	ext, ok := allowedTypes[fileType]
-	if !ok {
-		return UploadURL{}, ErrInvalidFileType
-	}
-	if purpose != PurposePost && purpose != PurposeChat {
-		return UploadURL{}, ErrInvalidPurpose
-	}
-
-	id, err := r.newID()
-	if err != nil {
-		return UploadURL{}, fmt.Errorf("generate object id: %w", err)
-	}
-	now := r.now().UTC()
-	key := fmt.Sprintf("%s/%s/%s.%s", purpose, now.Format("2006/01/02"), id, ext)
-
+// presignPut returns a link that accepts exactly one file of this type and size.
+func (r *R2) presignPut(ctx context.Context, b Bucket, key, contentType string, size int64) (url string, headers map[string]string, err error) {
 	req, err := r.presigner.PresignPutObject(ctx, &s3.PutObjectInput{
-		Bucket:      aws.String(r.bucket),
-		Key:         aws.String(key),
-		ContentType: aws.String(fileType),
+		Bucket:        aws.String(r.buckets[b]),
+		Key:           aws.String(key),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(size),
+		// Without this, the link could replace the file after we checked it.
+		IfNoneMatch: aws.String("*"),
 	}, s3.WithPresignExpires(r.ttl))
 	if err != nil {
-		return UploadURL{}, fmt.Errorf("presign put object: %w", err)
+		return "", nil, fmt.Errorf("presign upload: %w", err)
 	}
-
-	return UploadURL{
-		UploadURL: req.URL,
-		Method:    req.Method,
-		Headers:   map[string]string{"Content-Type": fileType},
-		ObjectKey: key,
-		PublicURL: r.PublicURL(key),
-		ExpiresAt: now.Add(r.ttl),
-	}, nil
+	return req.URL, map[string]string{"Content-Type": contentType, "If-None-Match": "*"}, nil
 }
 
-// PublicURL returns the CDN URL for an object key.
+// PublicURL returns the CDN link of a file in the media bucket.
 func (r *R2) PublicURL(key string) string {
 	return r.publicBaseURL + "/" + key
 }
 
-// ObjectExists reports whether key has been uploaded (HEAD request).
-func (r *R2) ObjectExists(ctx context.Context, key string) (bool, error) {
-	_, err := r.client.HeadObject(ctx, &s3.HeadObjectInput{
-		Bucket: aws.String(r.bucket),
+var errNoObject = errors.New("file does not exist")
+
+// inspect returns a stored file's size and its type judged by its contents.
+func (r *R2) inspect(ctx context.Context, b Bucket, key string) (size int64, contentType string, err error) {
+	out, err := r.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(r.buckets[b]),
 		Key:    aws.String(key),
+		Range:  aws.String("bytes=0-511"),
 	})
-	if err == nil {
-		return true, nil
+	if err != nil {
+		var respErr *awshttp.ResponseError
+		if errors.As(err, &respErr) && respErr.HTTPStatusCode() == http.StatusNotFound {
+			return 0, "", errNoObject
+		}
+		return 0, "", fmt.Errorf("read %s file: %w", b, err)
 	}
-	var respErr *awshttp.ResponseError
-	if errors.As(err, &respErr) && respErr.HTTPStatusCode() == http.StatusNotFound {
-		return false, nil
+	defer out.Body.Close()
+	head, err := io.ReadAll(io.LimitReader(out.Body, 512))
+	if err != nil {
+		return 0, "", fmt.Errorf("read %s file: %w", b, err)
 	}
-	return false, fmt.Errorf("head object %q: %w", key, err)
+	// "bytes 0-511/48213"
+	_, total, ok := strings.Cut(aws.ToString(out.ContentRange), "/")
+	if size, err = strconv.ParseInt(total, 10, 64); !ok || err != nil {
+		return 0, "", fmt.Errorf("unexpected content range %q", aws.ToString(out.ContentRange))
+	}
+	return size, http.DetectContentType(head), nil
 }
 
-// ValidKey reports whether key was minted by PresignUpload for purpose.
-// It stops clients from attaching arbitrary bucket paths to posts/messages.
-func ValidKey(key string, purpose Purpose) bool {
-	return keyPattern.MatchString(key) && strings.HasPrefix(key, string(purpose)+"/")
+// remove deletes a file. Deleting one that does not exist succeeds.
+func (r *R2) remove(ctx context.Context, b Bucket, key string) error {
+	_, err := r.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: aws.String(r.buckets[b]), Key: aws.String(key),
+	})
+	return err
 }

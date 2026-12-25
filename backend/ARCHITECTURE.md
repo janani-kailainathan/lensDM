@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: steps 1 and 2 of the build order. Items
+**Status:** approved. Built so far: steps 1 to 3 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -17,6 +17,8 @@ marked *(proposed)* have not been confirmed. Related:
   Either side can unmatch or block.
 - Posts are photos with audio at launch. Video comes later.
 - Unverified users can post photos.
+- Others see only a first name until two people match. The legal name from the ID
+  document stays private.
 - No comments at launch, so people can only talk after a match.
 - Sinhala porondam (20 points) and Blind date video calls come after launch.
 - Chat is kept until the account is deleted. No 30-day deletion.
@@ -133,7 +135,8 @@ match:     active  -> ended (unmatch, block or ban)
 - Limit interest requests per day *(proposed)*.
 - Birth details are private. Others see results, not birth time or place, unless
   the owner's setting allows it.
-- The date of birth used for the horoscope must match the verified document.
+- The date of birth is entered once, in the profile. It gives the age, drives the
+  horoscope, and must match the ID document.
 
 ## Chat
 
@@ -163,8 +166,7 @@ fact *(proposed)*:
 | `chat` | Chat photos | Private: short-lived links for the two people |
 | `verification` | IDs and selfie videos | Private: reviewer only, logged, deleted after review |
 
-Every upload has a type and size limit. Uploads never attached to anything are
-cleaned up daily. The app removes location data before uploading. Public media can
+Every upload has a type and size limit. Unused files are cleaned up automatically. The app removes location data before uploading. Public media can
 be opened by anyone who has its exact link, even if the profile is hidden.
 
 ## Payments
@@ -247,7 +249,7 @@ Each step ends with passing tests and updated API docs.
 1. **Foundation (done):** environment renames, `lensdm_test`, numbered migrations, new
    schema, error format
 2. **Accounts (done):** Apple and Google sign-in, sessions, deletion
-3. **Profiles and files:** three buckets, profile, photos, birth details
+3. **Profiles and files (done):** three buckets, profile, photos, birth details
 4. **Verification and admin**
 5. **Posts, likes and feed**
 6. **Interest, matches, blocks and reports**

@@ -43,7 +43,9 @@ type R2Config struct {
 	Region          string
 	AccessKeyID     string
 	SecretAccessKey string
-	Bucket          string
+	MediaBucket     string
+	ChatBucket      string
+	VerifyBucket    string
 	PublicBaseURL   string
 	UsePathStyle    bool
 	UploadURLTTL    time.Duration
@@ -82,7 +84,9 @@ func Load() (Config, error) {
 			Region:          l.str("R2_REGION", "auto"),
 			AccessKeyID:     l.required("R2_ACCESS_KEY_ID"),
 			SecretAccessKey: l.required("R2_SECRET_ACCESS_KEY"),
-			Bucket:          l.required("R2_BUCKET"),
+			MediaBucket:     l.required("R2_MEDIA_BUCKET"),
+			ChatBucket:      l.required("R2_CHAT_BUCKET"),
+			VerifyBucket:    l.required("R2_VERIFICATION_BUCKET"),
 			PublicBaseURL:   strings.TrimRight(l.required("R2_PUBLIC_BASE_URL"), "/"),
 			UsePathStyle:    l.boolean("R2_USE_PATH_STYLE", false),
 			UploadURLTTL:    l.duration("UPLOAD_URL_TTL", 5*time.Minute),

@@ -11,6 +11,8 @@ import (
 
 	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
+	"lensdm/internal/profile"
+	"lensdm/internal/storage"
 )
 
 var quiet = slog.New(slog.DiscardHandler)
@@ -34,11 +36,13 @@ func wantError(t *testing.T, rec *httptest.ResponseRecorder, status int, code ht
 }
 
 func TestRouterErrorsUseTheStandardFormat(t *testing.T) {
-	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, ping: func(context.Context) error { return nil }})
+	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, ping: func(context.Context) error { return nil }})
 	wantError(t, do(t, r, "GET", "/nope"), http.StatusNotFound, httpx.CodeNotFound)
 	wantError(t, do(t, r, "GET", "/v1/nope"), http.StatusNotFound, httpx.CodeNotFound)
 	wantError(t, do(t, r, "POST", "/healthz"), http.StatusMethodNotAllowed, httpx.CodeMethodNotAllowed)
 	wantError(t, do(t, r, "GET", "/v1/me"), http.StatusUnauthorized, auth.CodeUnauthenticated)
+	wantError(t, do(t, r, "GET", "/v1/me/profile"), http.StatusUnauthorized, auth.CodeUnauthenticated)
+	wantError(t, do(t, r, "POST", "/v1/uploads"), http.StatusUnauthorized, auth.CodeUnauthenticated)
 	// The old, unauthenticated API must be gone.
 	wantError(t, do(t, r, "GET", "/api/v1/feed"), http.StatusNotFound, httpx.CodeNotFound)
 }
@@ -51,7 +55,7 @@ func TestPanicBecomesInternalError(t *testing.T) {
 
 func TestHealth(t *testing.T) {
 	var pingErr error
-	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, ping: func(context.Context) error { return pingErr }})
+	r := newRouter(routerDeps{logger: quiet, auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, ping: func(context.Context) error { return pingErr }})
 	if rec := do(t, r, "GET", "/healthz"); rec.Code != http.StatusOK {
 		t.Errorf("healthy: status %d", rec.Code)
 	}

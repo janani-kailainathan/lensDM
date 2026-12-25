@@ -13,15 +13,19 @@ import (
 	"lensdm/internal/auth"
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
+	"lensdm/internal/profile"
+	"lensdm/internal/storage"
 )
 
 // routerDeps holds everything the HTTP router needs. Keeping route
 // registration in one function lets tests walk the real route table (see
 // docs_sync_test.go, which keeps docs/openapi.yaml honest).
 type routerDeps struct {
-	logger *slog.Logger
-	ping   func(context.Context) error
-	auth   *auth.Service
+	logger   *slog.Logger
+	ping     func(context.Context) error
+	auth     *auth.Service
+	uploads  *storage.Uploads
+	profiles *profile.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -53,6 +57,11 @@ func newRouter(d routerDeps) http.Handler {
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
 		d.auth.Routes(v1)
+		v1.Group(func(app chi.Router) {
+			app.Use(d.auth.RequireSession, auth.RequireActive)
+			d.uploads.Routes(app)
+			d.profiles.Routes(app)
+		})
 	})
 
 	// API docs (/docs). Compiled in only with `-tags devdocs`; in normal

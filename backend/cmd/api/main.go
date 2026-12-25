@@ -19,7 +19,10 @@ import (
 	"lensdm/internal/config"
 	"lensdm/internal/database"
 	"lensdm/internal/jobs"
+	"lensdm/internal/matching"
+	"lensdm/internal/profile"
 	"lensdm/internal/secret"
+	"lensdm/internal/storage"
 )
 
 const requestTimeout = 10 * time.Second
@@ -54,7 +57,7 @@ func run() error {
 	}
 	logger.Info("database ready", "max_conns", cfg.DBMaxConns)
 
-	// --- Sign-in and background jobs -----------------------------------------
+	// --- Features and background jobs ----------------------------------------
 	box, err := secret.NewBox(cfg.EncryptionKey)
 	if err != nil {
 		return err
@@ -78,8 +81,30 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	r2, err := storage.New(storage.Config{
+		Endpoint:        cfg.R2.Endpoint,
+		Region:          cfg.R2.Region,
+		AccessKeyID:     cfg.R2.AccessKeyID,
+		SecretAccessKey: cfg.R2.SecretAccessKey,
+		Buckets: map[storage.Bucket]string{
+			storage.Media: cfg.R2.MediaBucket, storage.Chat: cfg.R2.ChatBucket, storage.Verification: cfg.R2.VerifyBucket,
+		},
+		PublicBaseURL: cfg.R2.PublicBaseURL,
+		UsePathStyle:  cfg.R2.UsePathStyle,
+		URLTTL:        cfg.R2.UploadURLTTL,
+	})
+	if err != nil {
+		return err
+	}
+	uploads := storage.NewUploads(pool, r2, logger)
+	engines, err := matching.DefaultRegistry()
+	if err != nil {
+		return fmt.Errorf("matching engines: %w", err)
+	}
+
 	runner := jobs.NewRunner(pool, logger, authSvc.Jobs())
 	authSvc.OnEnqueue(runner.Wake)
+	runner.Every(time.Hour, "clean up unused files", uploads.CleanUp)
 	jobsCtx, stopJobs := context.WithCancel(context.Background())
 	jobsDone := make(chan struct{})
 	go func() {
@@ -92,7 +117,8 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads,
+		profiles: profile.New(pool, uploads, engines, logger)})
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),

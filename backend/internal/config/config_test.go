@@ -12,7 +12,7 @@ func setAll(t *testing.T, env map[string]string) {
 	key := func(b byte) string { return base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{b}, 32)) }
 	base := map[string]string{
 		"APP_ENV": "", "DATABASE_URL": "postgres://x", "R2_ENDPOINT": "http://x", "R2_ACCESS_KEY_ID": "x",
-		"R2_SECRET_ACCESS_KEY": "x", "R2_BUCKET": "x", "R2_PUBLIC_BASE_URL": "http://x",
+		"R2_SECRET_ACCESS_KEY": "x", "R2_MEDIA_BUCKET": "m", "R2_CHAT_BUCKET": "c", "R2_VERIFICATION_BUCKET": "v", "R2_PUBLIC_BASE_URL": "http://x",
 		"ENCRYPTION_KEY": key(1), "IDENTIFIER_HASH_KEY": key(2), "CLIENT_IP_HEADER": "CF-Connecting-IP",
 		"APPLE_CLIENT_IDS": "a, b", "GOOGLE_CLIENT_IDS": "g", "APPLE_TEAM_ID": "T", "APPLE_KEY_ID": "K",
 		"APPLE_PRIVATE_KEY": base64.StdEncoding.EncodeToString([]byte("pem")),
