@@ -3,8 +3,8 @@
 Go backend for lensDM, a marriage matchmaking app. One small process, sized for
 a **1 vCPU / 1 GB** server.
 
-It is being rebuilt step by step. **Done: step 1, the foundation.** There are no
-app endpoints yet; sign-in is next.
+It is being rebuilt step by step. **Done:** the foundation, and accounts (sign-in,
+sessions, deletion). Profiles and files are next.
 
 | Read | For |
 | --- | --- |
@@ -42,11 +42,14 @@ backend/
 ├── cmd/api/                 # start-up, router, shutdown
 ├── cmd/vakyafit/            # checks reference charts, suggests Vakya bija slopes
 ├── internal/
+│   ├── auth/                # Apple and Google sign-in, sessions, account deletion
 │   ├── config/              # settings from environment variables
 │   ├── database/            # connection pool, migration runner
 │   │   ├── migrations/      # numbered SQL files
 │   │   └── dbtest/          # clean database for integration tests
 │   ├── httpx/               # JSON and error helpers
+│   ├── jobs/                # background work stored in Postgres
+│   ├── secret/              # encryption and keyed hashes
 │   ├── storage/             # presigned R2 uploads (not connected yet)
 │   ├── matching/            # matching engines and orchestrator (not connected yet)
 │   ├── astrology/           # charts: Vakya, Thirukanitham, Western, numerology
@@ -68,6 +71,24 @@ start-up, each one once, all together or not at all.
   `make db-reset` afterwards.
 - Changes must also work with the previous version of the program, so a deploy can
   be rolled back: add first, remove in a later deploy.
+
+## Sign-in
+
+Nobody has a password. The app signs in with Apple or Google, then:
+
+1. Make a random `nonce`. Give Apple or Google its SHA-256 in lowercase hex.
+2. Send the identity token and the original `nonce` to `/v1/auth/apple` or
+   `/v1/auth/google`. Apple also needs the `authorization_code`.
+3. Keep the returned `token` in the Keychain and send it as
+   `Authorization: Bearer <token>`. It lasts 90 days after its last use.
+
+`GET /v1/me` returns the account, `POST /v1/me/login-methods/...` adds a second way
+to sign in, and `DELETE /v1/me` erases the account. Deleting also withdraws our
+Apple access through a background job, retried for about two days if Apple is down.
+Look for `job failed` errors in the logs.
+
+To try real sign-ins on `dev`, put your own `GOOGLE_CLIENT_IDS` and `APPLE_*` values
+in `.env`. Tests use a fake Apple and Google and need none of this.
 
 ## Errors
 
@@ -93,6 +114,8 @@ without Docker, but skips those tests.
 | --- | --- |
 | Database (`database`) | Migrations from empty, repeated, started by several servers at once, edited, and after a rollback. The rules the database enforces: one person per document, one open interest per pair, one active match per pair, payment events once. Deleting a person removes their data. |
 | API (`cmd/api`) | Error format, panics, health check, and docs matching the code |
+| Sign-in (`auth`) | Forged, expired and wrong-app tokens, a wrong nonce, stolen Apple codes; first sign-ins at the same moment; sessions; adding a login; suspended and banned people; deletion with Apple down; rate limit |
+| Background jobs (`jobs`), encryption (`secret`), settings (`config`) | One run per job with several servers, retries, tampering and wrong keys, stricter production settings |
 | Uploads (`storage`) | Signed URLs, key checks, and a real upload to MinIO |
 | Astronomy (`astrology/sky`, `astrology/ephem`) | Meeus reference values: sidereal time, Lahiri ayanamsa, Moon and Venus positions to 1′. The Ascendant is checked to lie on the eastern horizon. Placidus is checked at the equator and its cusps for order; Porphyry is used near the poles. **Concurrency:** 32 goroutines produce results identical to serial calls. |
 | Vakya (`astrology/vakya`) | Kali-epoch state; planetary apsides against Burgess's 499 CE table; ayanamsa; Chandravakyas 1, 2 and 248 against the traditional values; Mesha sankranti on 13 or 14 April for 1950–2040; agreement with modern Lahiri; overrides. Bija parsing and the size of its shifts. Reference-chart parsing. A synthetic round trip: charts generated with known bija verify cleanly, and the fitter recovers the slopes. `TestReferenceCharts` is **skipped** until real charts are added. |
@@ -106,6 +129,11 @@ without Docker, but skips those tests.
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | **required** | |
+| `APP_ENV` | `production` | `dev` relaxes the checks marked * |
+| `ENCRYPTION_KEY`, `IDENTIFIER_HASH_KEY` | **required** | 32 bytes in base64. Back them up: without them, stored tokens and ID hashes are useless. *Production refuses the example keys |
+| `APPLE_CLIENT_IDS`, `GOOGLE_CLIENT_IDS` | required* | Comma-separated bundle IDs and OAuth client IDs |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | required* | The key is the `.p8` file in base64 |
+| `CLIENT_IP_HEADER` | required* | `CF-Connecting-IP` behind Cloudflare. The server must then accept traffic only through Cloudflare |
 | `PORT` | `8080` | |
 | `DB_MAX_CONNS` | `8` | Keeps 0 idle connections |
 | `R2_ACCOUNT_ID` / `R2_ENDPOINT` | one required | The endpoint overrides the account-derived R2 URL |

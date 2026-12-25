@@ -1,6 +1,7 @@
 # Identity, accounts and verification
 
-How lensDM knows who someone is. Nothing here is built yet. **Now** is for the
+How lensDM knows who someone is. Sign-in, sessions and account deletion are built;
+verification is not yet. **Now** is for the
 lensDM app; **Later** is for a separate broker app, which the backend must be
 able to support without a rebuild. Items marked *(proposed)* are suggestions
 that have not been confirmed.

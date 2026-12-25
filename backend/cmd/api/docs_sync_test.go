@@ -15,6 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	apispec "lensdm/docs"
+	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
 )
 
@@ -59,7 +60,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler)})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -106,6 +107,10 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"Health", healthResponse{}},
 		{"Error", httpx.ErrorBody{}},
 		{"ErrorDetail", httpx.ErrorDetail{}},
+		{"Credentials", auth.Credentials{}},
+		{"SignInResponse", auth.SignInResponse{}},
+		{"Account", auth.Account{}},
+		{"LoginMethod", auth.LoginMethod{}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.schema, func(t *testing.T) {

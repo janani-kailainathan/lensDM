@@ -15,8 +15,11 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
+	"lensdm/internal/auth"
 	"lensdm/internal/config"
 	"lensdm/internal/database"
+	"lensdm/internal/jobs"
+	"lensdm/internal/secret"
 )
 
 const requestTimeout = 10 * time.Second
@@ -51,8 +54,45 @@ func run() error {
 	}
 	logger.Info("database ready", "max_conns", cfg.DBMaxConns)
 
+	// --- Sign-in and background jobs -----------------------------------------
+	box, err := secret.NewBox(cfg.EncryptionKey)
+	if err != nil {
+		return err
+	}
+	hasher, err := secret.NewHasher(cfg.IdentifierKey)
+	if err != nil {
+		return err
+	}
+	authCfg := auth.Config{
+		AppleClientIDs:  cfg.Auth.AppleClientIDs,
+		GoogleClientIDs: cfg.Auth.GoogleClientIDs,
+		Endpoints:       auth.RealEndpoints,
+		ClientIPHeader:  cfg.ClientIPHeader,
+	}
+	if cfg.Auth.AppleTeamID != "" {
+		authCfg.AppleKey = &auth.AppleKey{TeamID: cfg.Auth.AppleTeamID, KeyID: cfg.Auth.AppleKeyID, PEM: cfg.Auth.ApplePrivateKey}
+	} else {
+		logger.Warn("no Apple key: deleting an account will not revoke its Apple access")
+	}
+	authSvc, err := auth.New(pool, logger, box, hasher, authCfg)
+	if err != nil {
+		return err
+	}
+	runner := jobs.NewRunner(pool, logger, authSvc.Jobs())
+	authSvc.OnEnqueue(runner.Wake)
+	jobsCtx, stopJobs := context.WithCancel(context.Background())
+	jobsDone := make(chan struct{})
+	go func() {
+		defer close(jobsDone)
+		runner.Run(jobsCtx)
+	}()
+	defer func() { // before pool.Close
+		stopJobs()
+		<-jobsDone
+	}()
+
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc})
 
 	srv := &http.Server{
 		Addr:              net.JoinHostPort("", cfg.Port),

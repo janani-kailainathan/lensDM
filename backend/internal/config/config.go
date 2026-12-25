@@ -2,6 +2,8 @@
 package config
 
 import (
+	"bytes"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/url"
@@ -13,12 +15,26 @@ import (
 
 // Config is the fully validated runtime configuration.
 type Config struct {
+	Production      bool
 	Port            string
 	DatabaseURL     string
 	DBMaxConns      int32
 	LogLevel        string
 	ShutdownTimeout time.Duration
+	ClientIPHeader  string
+	EncryptionKey   []byte
+	IdentifierKey   []byte
+	Auth            AuthConfig
 	R2              R2Config
+}
+
+// AuthConfig holds the Apple and Google sign-in settings.
+type AuthConfig struct {
+	AppleClientIDs  []string
+	GoogleClientIDs []string
+	AppleTeamID     string // empty = no Apple key (dev only)
+	AppleKeyID      string
+	ApplePrivateKey []byte
 }
 
 // R2Config holds Cloudflare R2 (or any S3-compatible store) settings.
@@ -38,12 +54,29 @@ type R2Config struct {
 func Load() (Config, error) {
 	l := &loader{}
 
+	// Unset means production, so forgetting it can never weaken a real server.
+	env := l.str("APP_ENV", "production")
+	if env != "production" && env != "dev" {
+		l.fail(fmt.Errorf("APP_ENV must be production or dev, got %q", env))
+	}
+
 	cfg := Config{
+		Production:      env != "dev",
 		Port:            l.str("PORT", "8080"),
 		DatabaseURL:     l.required("DATABASE_URL"),
 		DBMaxConns:      int32(l.integer("DB_MAX_CONNS", 8, 1, 100)),
 		LogLevel:        strings.ToLower(l.str("LOG_LEVEL", "info")),
 		ShutdownTimeout: l.duration("SHUTDOWN_TIMEOUT", 15*time.Second),
+		ClientIPHeader:  l.str("CLIENT_IP_HEADER", ""),
+		EncryptionKey:   l.key("ENCRYPTION_KEY"),
+		IdentifierKey:   l.key("IDENTIFIER_HASH_KEY"),
+		Auth: AuthConfig{
+			AppleClientIDs:  l.list("APPLE_CLIENT_IDS"),
+			GoogleClientIDs: l.list("GOOGLE_CLIENT_IDS"),
+			AppleTeamID:     l.str("APPLE_TEAM_ID", ""),
+			AppleKeyID:      l.str("APPLE_KEY_ID", ""),
+			ApplePrivateKey: l.base64("APPLE_PRIVATE_KEY"),
+		},
 		R2: R2Config{
 			Endpoint:        l.str("R2_ENDPOINT", ""),
 			Region:          l.str("R2_REGION", "auto"),
@@ -78,10 +111,46 @@ func Load() (Config, error) {
 		l.fail(fmt.Errorf("LOG_LEVEL must be one of debug|info|warn|error, got %q", cfg.LogLevel))
 	}
 
+	l.checkAuth(cfg)
+
 	if err := errors.Join(l.errs...); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
 	}
 	return cfg, nil
+}
+
+// devKeyPrefix marks the public example keys in .env.example.
+var devKeyPrefix = []byte("dev-only-")
+
+func (l *loader) checkAuth(cfg Config) {
+	a := cfg.Auth
+	set := 0
+	for _, ok := range []bool{a.AppleTeamID != "", a.AppleKeyID != "", len(a.ApplePrivateKey) > 0} {
+		if ok {
+			set++
+		}
+	}
+	if set != 0 && set != 3 {
+		l.fail(errors.New("set all of APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY, or none"))
+	}
+	if !cfg.Production {
+		return
+	}
+	if set == 0 {
+		l.fail(errors.New("APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY are required in production"))
+	}
+	if len(a.AppleClientIDs) == 0 || len(a.GoogleClientIDs) == 0 {
+		l.fail(errors.New("APPLE_CLIENT_IDS and GOOGLE_CLIENT_IDS are required in production"))
+	}
+	if cfg.ClientIPHeader == "" {
+		l.fail(errors.New("CLIENT_IP_HEADER is required in production (behind Cloudflare: CF-Connecting-IP)"))
+	}
+	if bytes.HasPrefix(cfg.EncryptionKey, devKeyPrefix) || bytes.HasPrefix(cfg.IdentifierKey, devKeyPrefix) {
+		l.fail(errors.New("ENCRYPTION_KEY and IDENTIFIER_HASH_KEY must not be the example dev keys in production"))
+	}
+	if bytes.Equal(cfg.EncryptionKey, cfg.IdentifierKey) {
+		l.fail(errors.New("ENCRYPTION_KEY and IDENTIFIER_HASH_KEY must differ"))
+	}
 }
 
 type loader struct {
@@ -101,6 +170,33 @@ func (l *loader) required(key string) string {
 	v := l.str(key, "")
 	if v == "" {
 		l.fail(fmt.Errorf("%s is required", key))
+	}
+	return v
+}
+
+func (l *loader) list(key string) []string {
+	var out []string
+	for _, part := range strings.Split(l.str(key, ""), ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (l *loader) base64(key string) []byte {
+	v, err := base64.StdEncoding.DecodeString(l.str(key, ""))
+	if err != nil {
+		l.fail(fmt.Errorf("%s must be base64", key)) // never print the value
+	}
+	return v
+}
+
+// key reads a required 32-byte secret key.
+func (l *loader) key(key string) []byte {
+	v := l.base64(key)
+	if len(v) != 32 {
+		l.fail(fmt.Errorf("%s must be 32 bytes in base64 (make one with: openssl rand -base64 32)", key))
 	}
 	return v
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** approved. Built so far: step 1 of the build order. Items
+**Status:** approved. Built so far: steps 1 and 2 of the build order. Items
 marked *(proposed)* have not been confirmed. Related:
 [ENVIRONMENTS.md](ENVIRONMENTS.md), [IDENTITY.md](IDENTITY.md),
 [ASTROLOGY.md](ASTROLOGY.md).
@@ -91,7 +91,7 @@ payments get a few days of grace.
 2. We look up `login_methods` by Apple's or Google's permanent user ID, never by
    email.
 3. The backend returns a random session token. Only its hash is stored, so a
-   session can be ended at once *(proposed)*.
+   session can be ended at once. It lasts 90 days after its last use.
 
 A second login method is added from Settings while signed in. Deleting an account
 also revokes Apple's token.
@@ -211,7 +211,8 @@ updates.
 - Errors have a fixed code, so the app can show them in English, Sinhala or Tamil:
   `{"error": {"code": "verification_required", "message": "..."}}`
 - Lists use cursors, not page numbers. Times are UTC.
-- Limits on sign-in, likes, interest requests, messages and uploads.
+- Limits on sign-in (60 a minute per address, because phones on one mobile network
+  can share an address), likes, interest requests, messages and uploads.
 
 ## Hosting and backups
 
@@ -245,7 +246,7 @@ Each step ends with passing tests and updated API docs.
 
 1. **Foundation (done):** environment renames, `lensdm_test`, numbered migrations, new
    schema, error format
-2. **Accounts:** Apple and Google sign-in, sessions, deletion
+2. **Accounts (done):** Apple and Google sign-in, sessions, deletion
 3. **Profiles and files:** three buckets, profile, photos, birth details
 4. **Verification and admin**
 5. **Posts, likes and feed**

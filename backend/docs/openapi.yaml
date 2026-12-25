@@ -17,6 +17,8 @@ servers:
   - url: http://localhost:8080
     description: dev
 tags:
+  - name: Account
+    description: Sign-in, sessions and account deletion.
   - name: System
     description: Health and diagnostics.
 
@@ -26,6 +28,7 @@ paths:
       tags: [System]
       operationId: getHealth
       summary: Health check
+      security: []
       description: Pings Postgres.
       responses:
         "200":
@@ -41,7 +44,249 @@ paths:
               schema: { $ref: "#/components/schemas/Health" }
               example: { status: database unavailable }
 
+  /v1/auth/apple:
+    post:
+      tags: [Account]
+      operationId: signInApple
+      summary: Sign in with Apple
+      description: |
+        Before asking the provider, make a random `nonce` and give the provider its
+        SHA-256 in lowercase hex. Send the original `nonce` here.
+        Creates the account on first use (`new_account`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignInResponse" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`invalid_sign_in`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_banned`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`rate_limited`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`provider_unavailable`, try again"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/auth/google:
+    post:
+      tags: [Account]
+      operationId: signInGoogle
+      summary: Sign in with Google
+      description: |
+        Before asking the provider, make a random `nonce` and give the provider its
+        SHA-256 in lowercase hex. Send the original `nonce` here.
+        Creates the account on first use (`new_account`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignInResponse" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`invalid_sign_in`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_banned`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`rate_limited`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`provider_unavailable`, try again"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/auth/sign-out:
+    post:
+      tags: [Account]
+      operationId: signOut
+      summary: End this session
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: My account
+      description: |
+        Also works for suspended accounts.
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Account]
+      operationId: deleteMe
+      summary: Delete my account
+      description: |
+        Erases the person and everything that belongs to them. Cannot be undone.
+        Also works for suspended accounts.
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/login-methods/apple:
+    post:
+      tags: [Account]
+      operationId: addAppleLoginMethod
+      summary: Also sign in with Apple
+      description: |
+        Before asking the provider, make a random `nonce` and give the provider its
+        SHA-256 in lowercase hex. Send the original `nonce` here.
+        Repeating it is safe. Accounts are never merged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `invalid_sign_in`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `account_banned`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`login_method_in_use`: belongs to another account"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`provider_unavailable`, try again"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/login-methods/google:
+    post:
+      tags: [Account]
+      operationId: addGoogleLoginMethod
+      summary: Also sign in with Google
+      description: |
+        Before asking the provider, make a random `nonce` and give the provider its
+        SHA-256 in lowercase hex. Send the original `nonce` here.
+        Repeating it is safe. Accounts are never merged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated` or `invalid_sign_in`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active` or `account_banned`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`login_method_in_use`: belongs to another account"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: "`provider_unavailable`, try again"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+security:
+  - session: []
+
 components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: The `token` from signing in. Lasts 90 days after the last use.
   schemas:
     Health:
       type: object
@@ -59,3 +304,36 @@ components:
       properties:
         code: { type: string, examples: [not_found] }
         message: { type: string, examples: [no such endpoint] }
+    Credentials:
+      type: object
+      required: [id_token, nonce]
+      properties:
+        id_token: { type: string, description: Identity token from Apple or Google }
+        nonce: { type: string, description: The original nonce, not its hash }
+        authorization_code: { type: string, description: Required for Apple }
+    SignInResponse:
+      type: object
+      required: [token, expires_at, new_account, account]
+      properties:
+        token: { type: string, description: Shown once. Keep it in the Keychain. }
+        expires_at: { type: string, format: date-time }
+        new_account: { type: boolean }
+        account: { $ref: "#/components/schemas/Account" }
+    Account:
+      type: object
+      required: [id, status, verified, login_methods, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [active, suspended, banned] }
+        verified: { type: boolean }
+        login_methods:
+          type: array
+          items: { $ref: "#/components/schemas/LoginMethod" }
+        created_at: { type: string, format: date-time }
+    LoginMethod:
+      type: object
+      required: [type, email, created_at]
+      properties:
+        type: { type: string, enum: [apple, google] }
+        email: { type: [string, "null"], description: May be an Apple relay address }
+        created_at: { type: string, format: date-time }

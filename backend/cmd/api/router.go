@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"lensdm/internal/auth"
 	"lensdm/internal/docs"
 	"lensdm/internal/httpx"
 )
@@ -20,6 +21,7 @@ import (
 type routerDeps struct {
 	logger *slog.Logger
 	ping   func(context.Context) error
+	auth   *auth.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -50,6 +52,7 @@ func newRouter(d routerDeps) http.Handler {
 	// Every feature mounts its routes here as it is built.
 	router.Route("/v1", func(v1 chi.Router) {
 		v1.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
+		d.auth.Routes(v1)
 	})
 
 	// API docs (/docs). Compiled in only with `-tags devdocs`; in normal
