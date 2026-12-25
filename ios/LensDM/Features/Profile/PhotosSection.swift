@@ -110,8 +110,8 @@ struct RemotePhoto: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.2))) { phase in
-            if let image = phase.image {
+        RemoteImage(url: url) { phase in
+            if case let .loaded(image) = phase {
                 image.resizable().scaledToFill()
             } else {
                 theme.colors.fill

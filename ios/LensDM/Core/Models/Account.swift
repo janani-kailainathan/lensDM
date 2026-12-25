@@ -10,6 +10,8 @@ struct MyProfile: Hashable, Sendable {
         "Muslim", "Burgher", "Other",
     ]
 
+    /// On the server. Nil with sample data.
+    var id: String? = nil
     var handle: String
     var firstName: String
     var lastName: String

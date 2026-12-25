@@ -18,6 +18,9 @@ struct FeedPostView: View {
     @Environment(\.theme) private var theme
 
     private var feed: FeedModel { app.feed }
+    /// A real post: only what the server can do is offered.
+    private var isLive: Bool { post.creator.profileID != nil }
+    @State private var action: SafetyActions.Action?
 
     var body: some View {
         let m = theme.media
@@ -95,8 +98,8 @@ struct FeedPostView: View {
                 let i = feed.photoIndex[post.id] ?? 0
                 HStack(spacing: 0) {
                     ForEach(Array(photos.enumerated()), id: \.offset) { _, photo in
-                        MediaView(source: photo, stripeWidth: 12)
-                            .frame(width: w, height: w * 4 / 3)
+                        MediaView(source: photo, stripeWidth: 12, fits: isLive)
+                            .frame(width: w, height: isLive ? geo.size.height : w * 4 / 3)
                             .frame(width: w, height: geo.size.height)
                             .background(theme.media.base)
                     }
@@ -104,7 +107,7 @@ struct FeedPostView: View {
                 .offset(x: -CGFloat(i) * w + photoDrag)
             }
             .overlay(alignment: .topTrailing) {
-                HStack(spacing: 5) {
+                if post.media.photoCount > 1 { HStack(spacing: 5) {
                     Image(.photoLibrary).font(.system(size: 13))
                     Text("\((feed.photoIndex[post.id] ?? 0) + 1)/\(post.media.photoCount)")
                         .textStyle(theme.type.label)
@@ -115,7 +118,7 @@ struct FeedPostView: View {
                 .background(Capsule().fill(theme.media.base.opacity(0.6)))
                 .padding(.top, topInset + 52)
                 .padding(.trailing, 14)
-                .allowsHitTesting(false)
+                .allowsHitTesting(false) }
             }
         }
     }
@@ -140,6 +143,10 @@ struct FeedPostView: View {
                             .font(.system(size: 16))
                             .foregroundStyle(m.verified)
                             .accessibilityLabel("Verified")
+                    } else if isLive {
+                        Text("Not verified").textStyle(theme.type.caption)
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .background(Capsule().fill(m.base.opacity(0.6)))
                     }
                 }
                 .foregroundStyle(m.fg)
@@ -149,13 +156,13 @@ struct FeedPostView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("@\(post.creator.handle)")
-            .accessibilityValue(post.creator.isVerified ? "Verified" : "")
+            .accessibilityValue(post.creator.isVerified ? "Verified" : isLive ? "Not verified" : "")
             .accessibilityHint(captionOpen ? "Hides the caption" : "Shows the caption")
 
             if captionOpen {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(post.caption)
+                        Text(post.caption.isEmpty ? "No caption" : post.caption)
                             .textStyle(theme.type.label)
                             .foregroundStyle(m.fg)
                             .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
@@ -174,11 +181,11 @@ struct FeedPostView: View {
                             }
                             .environment(\.colorScheme, .dark)
                         }
-                        HStack(spacing: 5) {
+                        if !post.sound.isEmpty { HStack(spacing: 5) {
                             Image(.musicNote).font(.system(size: 13))
                             Text(post.sound).textStyle(theme.type.footnote).lineLimit(1)
                         }
-                        .foregroundStyle(m.fg.opacity(0.75))
+                        .foregroundStyle(m.fg.opacity(0.75)) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -200,13 +207,14 @@ struct FeedPostView: View {
             ZStack(alignment: .bottom) {
                 Button { onOpenProfile(post.creator) } label: {
                     // White ring for everyone; the gold featured ring is on the profile.
-                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50, ring: m.fg)
+                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50, ring: m.fg,
+                           photo: post.creator.photo)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(post.creator.name)'s profile")
                 .frame(height: 62, alignment: .top)
 
-                Button { app.toggleFollow(post.creator) } label: {
+                if !(isLive && app.isMe(post.creator)) { Button { app.toggleFollow(post.creator) } label: {
                     Image(following ? .check : .add)
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(m.base)
@@ -214,18 +222,21 @@ struct FeedPostView: View {
                         .background(Circle().fill(following ? m.fg : m.accent))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(following ? "Unfollow" : "Follow")
+                .accessibilityLabel(following ? "Unfollow" : "Follow") }
             }
 
             likeButton(reaction)
 
+            if !isLive {
             railButton(icon: .chatBubble, text: Format.compact(feed.commentCount(post)), label: "Comments") {
                 onSheet(.comments(post))
             }
             matchButton
             railButton(icon: .share, text: Format.compact(post.shareCount), label: "Share") { onSheet(.share(post)) }
+            }
             moreMenu
 
+            if !isLive {
             Stripes(a: Color(hex: post.creator.tint.a), b: m.base, width: 4)
                 .clipShape(Circle())
                 .padding(8)
@@ -233,8 +244,10 @@ struct FeedPostView: View {
                 .frame(width: 44, height: 44)
                 .rotationEffect(.degrees(isCurrent && !feed.paused ? (feed.progress[post.id] ?? 0) * 720 : 0))
                 .accessibilityHidden(true)
+            }
         }
         .frame(width: 64)
+        .modifier(SafetyActions(creator: post.creator, post: post, action: $action))
     }
 
     /// Compatibility with this person, for people who fit the user's
@@ -305,6 +318,7 @@ struct FeedPostView: View {
     /// ⋯: Remix and the post's other actions, as a system menu.
     private var moreMenu: some View {
         Menu {
+            if isLive { SafetyMenuItems(isMine: app.isMe(post.creator), action: $action) } else {
             Button("Remix", systemImage: Icon.remix.rawValue) { onSheet(.remix(post)) }
             Button("Save Video", systemImage: "square.and.arrow.down") { app.showToast("Saved to Photos") }
             Button("Add to Favourites", systemImage: "star") { app.showToast("Added to Favourites") }
@@ -314,6 +328,7 @@ struct FeedPostView: View {
             Divider()
             Button("Report", systemImage: "flag", role: .destructive) {
                 app.showToast("Thanks. Our team will review this post")
+            }
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -350,7 +365,7 @@ struct FeedPostView: View {
     @ViewBuilder
     private var progressIndicator: some View {
         let m = theme.media
-        if post.media.isPhotos {
+        if post.media.photoCount > 1 {
             let i = feed.photoIndex[post.id] ?? 0
             HStack(spacing: 0) {
                 ForEach(0..<post.media.photoCount, id: \.self) { j in

@@ -14,7 +14,7 @@ enum FeedSheet: Identifiable {
     }
 }
 
-enum HomeRoute: Hashable { case discover, profile(Creator), people(Creator, PeopleListView.Kind) }
+enum HomeRoute: Hashable { case discover, profile(Creator), post(Post), people(Creator, PeopleListView.Kind) }
 
 /// Home tab: Blind date / For You over full-screen media, search (Discover)
 /// on the left, + (Create) on the right. A creator's profile is pushed, as
@@ -72,7 +72,9 @@ struct HomeView: View {
                     ProfileView(subject: .creator(creator),
                                 onMatch: { sheet = .match($0) },
                                 onPeople: { path.append(.people(creator, $0)) },
+                                onPost: { path.append(.post($0)) },
                                 isTopmost: path.last == .profile(creator))
+                case let .post(post): PostPage(post: post).hidesTabBar()
                 case let .people(owner, kind):
                     PeopleListView(owner: owner, kind: kind) { creator in openProfile(creator) }
                 case .discover:
@@ -94,6 +96,7 @@ struct HomeView: View {
                 .toastHost()
         }
         .task(id: tickerKey) { await runTicker() }
+        .task { await app.feed.start() }
         .onChange(of: overlayOpen, initial: true) { _, open in app.homeOverlayOpen = open }
         .onChange(of: path.isEmpty) { _, empty in
             if empty && pausedForProfile {
@@ -125,6 +128,12 @@ struct HomeView: View {
     // MARK: Navigation
 
     private func openProfile(_ creator: Creator) {
+        if app.isLive, app.isMe(creator) {
+            revealCreator = nil
+            reveal = 0
+            app.tab = .me
+            return
+        }
         if path.isEmpty && !app.feed.paused {
             app.feed.paused = true
             pausedForProfile = true
@@ -184,13 +193,17 @@ private struct HomeTopBar: View {
         // Blind date shows only the switch, as in the design.
         let sideButtons = feed.tab != .blindDate
         HStack {
-            if sideButtons {
+            if app.isLive {
+                // The server has no search yet.
+                Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
+            } else if sideButtons {
                 GlassCircleButton(icon: .search, label: "Discover", action: onSearch)
             } else {
                 Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
             }
             Spacer()
-            HStack(spacing: 2) {
+            // Blind date comes after launch, so real accounts have one feed.
+            if !app.isLive { HStack(spacing: 2) {
                 ForEach(FeedTab.segments) { tab in
                     let on = feed.tab == tab
                     Button { withAnimation(.snappy(duration: 0.25)) { feed.select(tab) } } label: {
@@ -213,7 +226,7 @@ private struct HomeTopBar: View {
             }
             .padding(3)
             .glassEffect(.regular, in: .capsule)
-            .environment(\.colorScheme, .dark)
+            .environment(\.colorScheme, .dark) }
             Spacer()
             if sideButtons {
                 GlassCircleButton(icon: .add, label: "Create a post", action: onCreate)

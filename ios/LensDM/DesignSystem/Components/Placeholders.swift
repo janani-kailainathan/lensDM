@@ -56,6 +56,8 @@ struct MediaView: View {
     let source: MediaSource
     var stripeWidth: CGFloat = 16
     var showsLabel = true
+    /// Shows all of a real photo instead of filling the frame.
+    var fits = false
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -64,11 +66,15 @@ struct MediaView: View {
             Stripes(a: Color(hex: tint.a), b: Color(hex: tint.b), width: stripeWidth)
                 .overlay { if showsLabel { PlaceholderLabel(text: label) } }
         case let .remote(url):
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFill()
-                } else {
-                    theme.media.base
+            RemoteImage(url: url) { phase in
+                switch phase {
+                case let .loaded(image):
+                    image.resizable().aspectRatio(contentMode: fits ? .fit : .fill)
+                case .failed:
+                    Image(systemName: "photo.badge.exclamationmark").font(.system(size: 30)).foregroundStyle(theme.media.fgMuted)
+                        .accessibilityLabel("This photo could not be loaded")
+                case .loading:
+                    theme.media.base.overlay { ProgressView().tint(theme.media.fgMuted) }
                 }
             }
         }

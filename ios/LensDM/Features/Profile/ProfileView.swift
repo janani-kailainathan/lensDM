@@ -31,6 +31,8 @@ struct ProfileView: View {
     var onVerify: (() -> Void)?
     /// Opens the list behind a stat (followers, interests…).
     var onPeople: ((PeopleListView.Kind) -> Void)?
+    /// Opens a real post.
+    var onPost: ((Post) -> Void)?
     /// False while another screen is pushed on top, so the status bar
     /// follows that screen instead of this cover.
     var isTopmost = true
@@ -43,7 +45,54 @@ struct ProfileView: View {
     @State private var coverID = UUID()
 
     private var isMe: Bool { if case .me = subject { true } else { false } }
-    private var creator: Creator? { if case let .creator(c) = subject { c } else { nil } }
+    private var creator: Creator? { if case let .creator(c) = subject { person?.creator ?? c } else { nil } }
+
+    // Real people
+    @State private var person: Person?
+    @State private var posts: [Post] = []
+    @State private var nextPosts: String?
+    @State private var postsLoaded = false
+    /// myPostCount when the posts were loaded.
+    @State private var loadedCount = 0
+    @State private var problem: String?
+    @State private var action: SafetyActions.Action?
+    @Environment(\.dismiss) private var dismiss
+
+    /// Whether this is on the server, rather than a sample person.
+    private var isLive: Bool { isMe ? app.isLive : creator?.profileID != nil }
+    private var profileID: String? { isMe ? app.me.id : creator?.profileID }
+
+    private func load() async {
+        guard isLive, let social = app.services.social, let id = profileID else { return }
+        do {
+            async let page = social.posts(by: id)
+            if !isMe {
+                let p = try await social.person(id)
+                person = p
+                if p.isFollowed { app.follows.insert(p.creator.handle) } else { app.follows.remove(p.creator.handle) }
+            }
+            let first = try await page
+            app.feed.learn(first)
+            posts = first.posts
+            nextPosts = first.next
+            // Posts made on another phone count too.
+            if isMe, first.next == nil { app.myPostCount = first.posts.filter { !$0.isHidden }.count }
+            postsLoaded = true
+            loadedCount = app.myPostCount
+            problem = nil
+        } catch is CancellationError {
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func loadMore() async {
+        guard let social = app.services.social, let id = profileID, let cursor = nextPosts,
+              let page = try? await social.posts(by: id, after: cursor), nextPosts == cursor else { return }
+        app.feed.learn(page)
+        nextPosts = page.next
+        posts += page.posts
+    }
 
     var body: some View {
         let c = theme.colors
@@ -61,9 +110,10 @@ struct ProfileView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 16)
                         Section {
-                            tabContent
+                            if isLive { postGrid } else { tabContent }
                         } header: {
-                            tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0)
+                            // Real accounts have photo posts only.
+                            if !isLive { tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0) }
                         }
                     }
                     .padding(.bottom, 100)
@@ -85,12 +135,21 @@ struct ProfileView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 if isMe {
                     Button("Settings", systemImage: Icon.settings.rawValue) { onSettings?() }
+                } else if isLive {
+                    Menu("More options", systemImage: Icon.moreHoriz.rawValue) { SafetyMenuItems(isMine: false, action: $action) }
                 } else if let creator {
                     Button("More options", systemImage: Icon.moreHoriz.rawValue) {
                         app.showToast("Block, report or share @\(creator.handle)")
                     }
                 }
             }
+        }
+        .modifier(SafetyActions(creator: creator ?? MockData.amaya, action: $action) { dismiss() })
+        // Again only after posting or deleting, so coming back from a post
+        // keeps the place in a long list.
+        .task(id: "\(isTopmost) \(app.myPostCount)") {
+            guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) else { return }
+            await load()
         }
         .onAppear {
             if let initialTab, let t = Tab(rawValue: initialTab) { tab = t }
@@ -122,7 +181,7 @@ struct ProfileView: View {
         let featured = creator?.isFeatured ?? false
         return VStack(spacing: 14) {
             Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92,
-                   photo: isMe ? app.me.photos.first?.url : nil)
+                   photo: isMe ? app.me.photos.first?.url : creator?.photo)
                 .padding(4)
                 .background(Circle().fill(c.bg))
                 .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2.5).padding(1) } }
@@ -139,6 +198,9 @@ struct ProfileView: View {
                     }
                 }
                 Text("@\(creator?.handle ?? app.me.handle)").textStyle(theme.type.label).foregroundStyle(c.mut)
+                if isLive, !verified, !isMe {
+                    Label("Not verified", systemImage: "exclamationmark.shield").textStyle(theme.type.label).foregroundStyle(c.warn)
+                }
                 if !details.isEmpty {
                     Text(details).textStyle(theme.type.label).monospacedDigit().foregroundStyle(c.mut)
                 }
@@ -173,7 +235,8 @@ struct ProfileView: View {
 
             HStack(spacing: 8) {
                 mainAction
-                Button {
+                // The website has no profile pages to link to yet.
+                if !isLive { Button {
                     let handle = creator?.handle ?? app.me.handle
                     UIPasteboard.general.string = "https://lensdm.com/@\(handle)"
                     app.showToast("Copied lensdm.com/@\(handle)")
@@ -183,13 +246,14 @@ struct ProfileView: View {
                         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.fill))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Share profile")
+                .accessibilityLabel("Share profile") }
             }
             .padding(.top, 2)
         }
     }
 
     private var details: String {
+        if let person { return person.summary }
         if let creator {
             guard let f = app.feed.facts(for: creator) else { return "" }
             return f.summary
@@ -199,6 +263,13 @@ struct ProfileView: View {
     }
 
     private var stats: [(value: String, label: String, kind: PeopleListView.Kind?)] {
+        if isLive {
+            let (posts, followers, following) = isMe
+                ? (app.myPostCount, app.me.followers, app.me.following)
+                : (person?.postCount ?? 0, creator?.followers ?? 0, creator?.following ?? 0)
+            return [(Format.compact(posts), "Posts", nil), (Format.compact(followers), "Followers", nil),
+                    (Format.compact(following), "Following", nil)]
+        }
         if creator != nil {
             return [("12", "Posts", nil),
                     (Format.compact(creator?.followers ?? 0), "Followers", .followers),
@@ -217,7 +288,7 @@ struct ProfileView: View {
     private var mainAction: some View {
         let c = theme.colors
         if let creator {
-            if app.fitsPreference(creator) {
+            if !isLive, app.fitsPreference(creator) {
                 InterestButton(creator: creator)
                     .buttonStyle(.ld(.primary, size: .compact))
             } else {
@@ -241,7 +312,15 @@ struct ProfileView: View {
     @ViewBuilder
     private var infoCard: some View {
         let c = theme.colors
-        if let creator {
+        if let person {
+            if !person.facts.isEmpty {
+                GroupedSection(separatorInset: 58) {
+                    ForEach(person.facts, id: \.name) { fact in
+                        infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: fact.name, value: fact.value)
+                    }
+                }
+            }
+        } else if let creator {
             if let f = app.feed.facts(for: creator) {
                 GroupedSection(separatorInset: 58) {
                     if app.fitsPreference(creator), let r = app.feed.report(for: creator) {
@@ -309,6 +388,51 @@ struct ProfileView: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private static let symbols = ["Community": "person.3.fill", "Mother tongue": "character.bubble.fill",
+                                  "Education": "graduationcap.fill", "Height": "ruler.fill"]
+
+    // MARK: Real posts
+
+    @ViewBuilder
+    private var postGrid: some View {
+        if let problem, !postsLoaded {
+            VStack(spacing: 4) {
+                empty("wifi.exclamationmark", problem)
+                Button("Try again") { Task { await load() } }.buttonStyle(.ld(.tonal, size: .compact, fullWidth: false))
+            }
+        } else if !postsLoaded {
+            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
+        } else if posts.isEmpty {
+            empty("photo.on.rectangle", isMe ? "Your posts will appear here." : "No posts yet.")
+        } else {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
+                ForEach(Array(posts.enumerated()), id: \.element.id) { i, post in
+                    Button { onPost?(post) } label: { thumbnail(post) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Post \(i + 1)")
+                        .task { if i == posts.count - 1 { await loadMore() } }
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+
+    private func thumbnail(_ post: Post) -> some View {
+        Color.clear
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .overlay {
+                if case let .photos(photos) = post.media, let first = photos.first { MediaView(source: first) }
+            }
+            .clipped()
+            .overlay(alignment: .topTrailing) {
+                if post.media.photoCount > 1 {
+                    Image(systemName: "square.on.square.fill").font(.system(size: 12)).foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.5), radius: 2).padding(6)
+                }
+            }
+            .contentShape(Rectangle())
     }
 
     // MARK: Tabs
@@ -407,7 +531,7 @@ struct ProfileView: View {
 
 /// The Me tab: the user's own profile; Edit profile and Settings push on top.
 struct MeView: View {
-    enum Route: Hashable { case edit, settings, people(PeopleListView.Kind) }
+    enum Route: Hashable { case edit, settings, people(PeopleListView.Kind), post(Post) }
 
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
@@ -422,12 +546,14 @@ struct MeView: View {
                         onEdit: { path.append(.edit) },
                         onVerify: { showVerify = true },
                         onPeople: { path.append(.people($0)) },
+                        onPost: { path.append(.post($0)) },
                         isTopmost: path.isEmpty)
                 .navigationDestination(for: Route.self) { route in
                     switch route {
                     case .edit: EditProfileView(onVerify: { showVerify = true })
                     case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
                     case let .people(kind): PeopleListView(owner: nil, kind: kind)
+                    case let .post(post): PostPage(post: post).hidesTabBar()
                     }
                 }
                 .onChange(of: path) { old, new in

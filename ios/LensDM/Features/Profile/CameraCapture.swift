@@ -3,9 +3,9 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Something to take with the camera for the ID check.
+/// Something to take with the camera, for a post or the ID check.
 enum Capture: Identifiable, Hashable {
-    case front, back
+    case photo, front, back
     /// A selfie video, in which the person says the code.
     case video(code: String)
     var id: Self { self }

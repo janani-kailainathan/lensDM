@@ -100,6 +100,8 @@ struct AppServices {
     var assistant: any AssistantService
     var account: any AccountService
     var horoscope: any HoroscopeService
+    /// Real posts and people. Nil with sample data.
+    var social: LiveSocialService?
 
     static let mock = AppServices(
         feed: MockFeedService(),

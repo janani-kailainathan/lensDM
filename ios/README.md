@@ -4,8 +4,13 @@ Native SwiftUI app built from the Claude Design prototype ("Tala App",
 10 Dec 2026 redesign): SF Pro, Liquid Glass, SF Symbols.
 
 The account is on the backend (`../backend`): sign-in, profile, photos,
-settings, the birth chart and the ID check. Everything else still shows sample
-data: the feed, matches, inbox, daily readings and LDM.
+settings, the birth chart and the ID check. So are posts and people: the feed
+(newest first, pull down for new ones), reactions, follows, profiles, photo
+posts, reporting and blocking. Everything else still shows sample data:
+matches, inbox, daily readings and LDM.
+
+With a real account the app hides what the server doesn't have: video, sounds,
+comments, sharing links, Discover, Blind date and match scores.
 
 The server has no Sinhala porondam yet (planned for after launch), so a real
 account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
@@ -100,7 +105,7 @@ LensDM/
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)
-│   ├── Network/    the backend: APIClient, Keychain, LiveAccountService, photo preparation
+│   ├── Network/    the backend: APIClient, Keychain, LiveAccountService, LiveSocialService, photo preparation
 │   └── Mock/       the prototype's sample data behind those protocols
 ├── Features/       Onboarding, Feed (incl. Blind date), Match, Discover, Horoscope,
 │                   Profile (incl. Edit Profile, Settings), Create, Inbox, Assistant
@@ -157,7 +162,8 @@ Looking for moving match scores, and phone sign-in through onboarding to the
 feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
-settings and deletion, birth details and the ID check. It is skipped unless `make run` is running in `backend/`.
+settings and deletion, birth details, the ID check, the feed, posting, and
+reporting and blocking. It is skipped unless `make run` is running in `backend/`.
 
 ## Not built yet
 
@@ -166,13 +172,13 @@ Placeholders show a toast saying so.
 - Real video/photo playback (AVPlayer) and the camera (AVFoundation);
   media and viewfinder are striped placeholders. Camera filters and text are
   drawn as SwiftUI effects for now (`Create/CameraEffects.swift`)
-- The backend for everything except the account (see the top). The screens
+- The backend for matches, chat, daily readings and LDM (see the top). The screens
   already call service protocols; `AppConfig.services()` chooses who answers.
   Phone sign-in exists only with sample data.
 - Blind date video (calls are simulated: the camera and the other person are
   placeholders); picking who to call is mock data
 - Settings rows marked "not built yet" (phone number, security, linked
-  sign-ins, match preferences, blocked accounts, hidden words, drafts, saved
+  sign-ins, match preferences, hidden words, drafts, saved
   posts, help pages, download my data)
 - Real sign-in (Apple, Google), uploading a written horoscope
 - Astrologer chat, new chat, attachments, voice, sound search/trim, effects,

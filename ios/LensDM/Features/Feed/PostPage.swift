@@ -1,0 +1,60 @@
+import SwiftUI
+
+/// One real post on a page of its own, opened from a profile.
+struct PostPage: View {
+    let post: Post
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var action: SafetyActions.Action?
+
+    var body: some View {
+        let c = theme.colors, reaction = app.feed.reactions[post.id]
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TabView {
+                    ForEach(Array(photos.enumerated()), id: \.offset) { _, photo in
+                        MediaView(source: photo, fits: true)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: photos.count > 1 ? .always : .never))
+                .containerRelativeFrame(.horizontal)
+                .aspectRatio(3 / 4, contentMode: .fit)
+                .background(theme.media.base)
+                .accessibilityLabel(photos.count == 1 ? "Photo" : "\(photos.count) photos")
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Button { Haptics.tap(); app.feed.toggleLove(post) } label: {
+                        Label("\(app.feed.likeCount(post))", systemImage: reaction == nil ? "heart" : "heart.fill")
+                            .textStyle(theme.type.bodyStrong).monospacedDigit()
+                            .foregroundStyle(reaction == nil ? c.fg : c.pri)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(reaction == nil ? "Like" : "Unlike")
+                    .accessibilityValue("\(app.feed.likeCount(post))")
+                    if post.isHidden {
+                        Label("We hid this post from others because it broke our rules.", systemImage: "eye.slash")
+                            .textStyle(theme.type.label).foregroundStyle(c.mut)
+                    }
+                    if !post.caption.isEmpty {
+                        Text(post.caption).textStyle(theme.type.body).foregroundStyle(c.fg).textSelection(.enabled)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.bottom, 24)
+        }
+        .background(c.bg.ignoresSafeArea())
+        .navigationTitle("@\(post.creator.handle)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("More", systemImage: Icon.moreHoriz.rawValue) { SafetyMenuItems(isMine: app.isMe(post.creator), action: $action) }
+            }
+        }
+        .modifier(SafetyActions(creator: post.creator, post: post, action: $action) { dismiss() })
+    }
+
+    private var photos: [MediaSource] { if case let .photos(p) = post.media { p } else { [] } }
+}

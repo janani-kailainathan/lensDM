@@ -48,7 +48,17 @@ struct FeedPager: View {
                     FeedSkeleton()
                         .frame(width: size.width, height: size.height)
                 } else if posts.isEmpty {
-                    EmptyFollowing { feed.select(.forYou) }
+                    Group {
+                        if let problem = feed.problem {
+                            FeedMessage(title: "Can't load posts", text: problem, button: "Try again") { Task { await feed.refresh() } }
+                        } else if app.isLive {
+                            FeedMessage(title: "No posts yet", text: "Be the first to share a photo.", button: "Create a post") {
+                                app.startCreate(.normal, source: nil)
+                            }
+                        } else {
+                            EmptyFollowing { feed.select(.forYou) }
+                        }
+                    }
                         .frame(width: size.width, height: size.height)
                 } else {
                     ForEach(visibleIndices, id: \.self) { i in
@@ -71,6 +81,13 @@ struct FeedPager: View {
                             y: CGFloat(i - feed.index) * size.height + (axis == .vertical ? dragY : 0)
                         )
                     }
+                }
+
+                if feed.refreshing && !posts.isEmpty {
+                    ProgressView().tint(theme.media.fg)
+                        .frame(width: size.width)
+                        .padding(.top, topInset + 60)
+                        .accessibilityLabel("Loading new posts")
                 }
 
                 if feed.holding, let post = current {
@@ -182,6 +199,8 @@ struct FeedPager: View {
             if axis == .vertical {
                 let flick = value.predictedEndTranslation.height
                 var next = feed.index
+                // Pulling the first post down looks for new ones.
+                if next == 0, dragY > 40 { Task { await feed.refresh() } }
                 if dragY < -90 || flick < -size.height * 0.4 { next += 1 }
                 else if dragY > 90 || flick > size.height * 0.4 { next -= 1 }
                 withAnimation(snap) {
@@ -349,6 +368,28 @@ private struct ScrubOverlay: View {
 }
 
 /// The feed with nothing to show.
+private struct FeedMessage: View {
+    let title: String
+    let text: String
+    let button: String
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(title).textStyle(theme.type.h1).foregroundStyle(theme.media.fg)
+            Text(text)
+                .textStyle(theme.type.body)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(theme.media.fgMuted)
+            Button(button, action: action)
+                .buttonStyle(.ld(.primary, fullWidth: false))
+                .padding(.top, 8)
+        }
+        .padding(.horizontal, 48)
+    }
+}
+
 private struct EmptyFollowing: View {
     let browse: () -> Void
     @Environment(\.theme) private var theme

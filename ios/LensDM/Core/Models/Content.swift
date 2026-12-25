@@ -32,7 +32,11 @@ struct Creator: Identifiable, Hashable, Sendable {
     let bio: String
     /// Colours for the avatar and cover until real photos exist.
     let tint: PlaceholderTint
-    let role: PartnerRole
+    /// Nil for the author of a real post, until their profile is loaded.
+    let role: PartnerRole?
+    /// Their ID on the server. Nil for sample people.
+    var profileID: String? = nil
+    var photo: URL? = nil
 
     var initial: String { String(name.prefix(1)) }
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
@@ -55,9 +59,14 @@ struct Post: Identifiable, Hashable, Sendable {
     let caption: String
     let tags: String
     let sound: String
+    /// Without the user's own reaction, which FeedModel adds.
     var likeCount: Int
     var commentCount: Int
     var shareCount: Int
+    /// From the server; FeedModel.reactions has the current one.
+    var myReaction: Reaction? = nil
+    /// By a moderator. Only the author still sees it.
+    var isHidden = false
 
     /// "#galle #photography" as ["#galle", "#photography"].
     var tagList: [String] { tags.split(separator: " ").map(String.init) }

@@ -34,14 +34,138 @@ final class FeedModel {
     /// Moves to the next post when one finishes (off in the prototype).
     var autoAdvance = false
 
+    // Real posts
+    /// Why the first page could not be loaded.
+    private(set) var problem: String?
+    /// Where the next page starts; nil at the end.
+    private var next: String?
+    private var loadingMore = false
+    /// The first page arrived.
+    private var started = false
+    /// Changes when someone signs out, so a late answer isn't shown to the next person.
+    private var session = 0
+    private(set) var refreshing = false
+    /// Posts whose reaction is on its way to the server.
+    private var sending: Set<String> = []
+    /// What the server has.
+    private var savedReactions: [String: Reaction] = [:]
+    /// Set by AppModel: shows an error; learns who is followed.
+    var onError: (Error) -> Void = { _ in }
+    var onFollowed: (Set<String>) -> Void = { _ in }
+
     init(services: AppServices) {
         self.services = services
+    }
+
+    /// Loads the newest posts from the server, unless they are here already.
+    func start() async {
+        if services.social != nil, !started { await refresh() }
+    }
+
+    func refresh() async {
+        guard let social = services.social, !refreshing else { return }
+        let mine = session
+        refreshing = true
+        defer { if mine == session { refreshing = false } }
+        if posts.isEmpty { isLoading = true }
+        do {
+            let page = try await social.feed()
+            guard mine == session else { return }
+            started = true
+            learn(page)
+            next = page.next
+            problem = nil
+            withAnimation(.easeOut(duration: 0.25)) { posts = page.posts }
+            index = 0
+            photoElapsed = 0
+        } catch is CancellationError { // the screen went away; it asks again
+        } catch {
+            guard mine == session else { return }
+            if posts.isEmpty { problem = error.localizedDescription } else { onError(error) }
+        }
+        if mine == session { isLoading = false }
+    }
+
+    private func loadMoreIfNeeded() {
+        guard let social = services.social, let cursor = next, !loadingMore, index >= posts.count - 4 else { return }
+        loadingMore = true
+        Task {
+            // A failure is silent: the next swipe tries again.
+            if let page = try? await social.feed(after: cursor), next == cursor {
+                learn(page)
+                next = page.next
+                let known = Set(posts.map(\.id))
+                posts += page.posts.filter { !known.contains($0.id) }
+            }
+            loadingMore = false
+        }
+    }
+
+    /// Takes over what the server says about these posts. Also for the posts
+    /// on a profile.
+    func learn(_ page: LiveSocialService.Page) {
+        for post in page.posts where !sending.contains(post.id) {
+            savedReactions[post.id] = post.myReaction
+            reactions[post.id] = post.myReaction
+        }
+        onFollowed(page.followed)
+    }
+
+    /// The user's own new post, first in the feed.
+    func insert(_ post: Post) {
+        posts.insert(post, at: 0)
+        select(.forYou)
+    }
+
+    func remove(where gone: (Post) -> Bool) {
+        let current = posts.indices.contains(index) ? posts[index].id : nil
+        posts.removeAll(where: gone)
+        index = posts.firstIndex { $0.id == current } ?? min(index, max(posts.count - 1, 0))
+        loadMoreIfNeeded()
+    }
+
+    /// Forgets everything of the person who signed out.
+    func reset() {
+        guard services.social != nil else { return }
+        session += 1
+        refreshing = false
+        started = false
+        posts = []
+        next = nil
+        problem = nil
+        reactions = [:]
+        savedReactions = [:]
+        openCaptions = []
+        photoIndex = [:]
+        progress = [:]
+        isLoading = true
+        select(.forYou)
+    }
+
+    /// Sends the reaction, and once more if it changed in the meantime.
+    private func sync(_ post: Post) {
+        guard let social = services.social, sending.insert(post.id).inserted else { return }
+        Task {
+            while reactions[post.id] != savedReactions[post.id] {
+                let wanted = reactions[post.id]
+                do {
+                    let others = try await social.react(wanted, to: post.id)
+                    savedReactions[post.id] = wanted
+                    if let i = posts.firstIndex(where: { $0.id == post.id }) { posts[i].likeCount = others }
+                } catch {
+                    reactions[post.id] = savedReactions[post.id]
+                    onError(error)
+                }
+            }
+            sending.remove(post.id)
+        }
     }
 
     /// Loads posts, everyone's public facts, and compatibility scores for the
     /// people who fit the user's preference (`seeking`). Everyone stays in
     /// the feed; only preferred people get a match chip and score.
     func load(myChart: MyChart, seeking: PartnerRole) async {
+        guard services.social == nil else { return } // see start()
         if posts.isEmpty, let loaded = try? await services.feed.posts() {
             withAnimation(.easeOut(duration: 0.25)) { posts = loaded }
         }
@@ -79,6 +203,7 @@ final class FeedModel {
         index = min(max(newIndex, 0), max(list.count - 1, 0))
         paused = false
         photoElapsed = 0
+        loadMoreIfNeeded()
     }
 
     func showPhoto(_ i: Int, of post: Post) {
@@ -117,16 +242,19 @@ final class FeedModel {
 
     func toggleLove(_ post: Post) {
         reactions[post.id] = reactions[post.id] == nil ? .love : nil
+        sync(post)
     }
 
     /// Double-tap: always ends liked (never un-likes).
     func love(_ post: Post) {
         if reactions[post.id] == nil { reactions[post.id] = .love }
         paused = false
+        sync(post)
     }
 
     func pick(_ reaction: Reaction, for post: Post) {
         reactions[post.id] = reactions[post.id] == reaction ? nil : reaction
+        sync(post)
     }
 
     // MARK: Comments

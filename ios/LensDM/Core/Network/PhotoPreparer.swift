@@ -7,6 +7,14 @@ enum PhotoPreparer {
     nonisolated static let maxSide = 1600
     nonisolated static let maxBytes = 2 << 20 // the server's limit
 
+    /// In pixels.
+    static func size(of jpeg: Data) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+              let p = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return (w, h)
+    }
+
     /// A smaller JPEG with nothing but the picture in it: the place, time and
     /// camera that phones save in photos are left out.
     @concurrent nonisolated static func jpeg(from data: Data, maxSide: Int = maxSide, maxBytes: Int = maxBytes) async throws -> Data {

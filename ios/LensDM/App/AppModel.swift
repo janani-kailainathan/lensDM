@@ -95,6 +95,8 @@ final class AppModel {
         if services.account.isLive {
             phase = .loading
             me = .blank
+            feed.onError = { [weak self] in self?.showError($0) }
+            feed.onFollowed = { [weak self] in self?.follows.formUnion($0) }
         }
     }
 
@@ -128,6 +130,7 @@ final class AppModel {
     func isFollowing(_ creator: Creator) -> Bool { follows.contains(creator.handle) }
 
     func toggleFollow(_ creator: Creator) {
+        if creator.profileID != nil { return setFollowing(creator, !isFollowing(creator)) }
         if follows.remove(creator.handle) == nil {
             follows.insert(creator.handle)
             showToast("Following @\(creator.handle)")

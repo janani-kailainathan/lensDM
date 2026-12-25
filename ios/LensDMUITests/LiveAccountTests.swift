@@ -109,6 +109,230 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.scrollViews.images.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
     }
 
+    // MARK: Feed
+
+    /// Talks to the server as someone else.
+    private struct Other {
+        let api: String
+        let name: String
+        var token = ""
+
+        @discardableResult
+        func call(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
+            var r = URLRequest(url: URL(string: api + "/v1/" + path)!)
+            r.httpMethod = method
+            if !token.isEmpty { r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+            if let body {
+                r.httpBody = try JSONSerialization.data(withJSONObject: body)
+                r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            }
+            let (data, response) = try await URLSession.shared.data(for: r)
+            let status = (response as! HTTPURLResponse).statusCode
+            guard (200..<300).contains(status) else { throw NSError(domain: "\(path): " + String(decoding: data, as: UTF8.self), code: status) }
+            return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        }
+
+        static func signUp(_ api: String, _ name: String) async throws -> Other {
+            var o = Other(api: api, name: name)
+            o.token = try await o.call("POST", "auth/dev", ["name": name])["token"] as! String
+            try await o.call("PUT", "me/profile", ["handle": name, "first_name": "Kavin", "last_name": "Secret", "gender": "male",
+                                                  "date_of_birth": "1996-02-03", "city": "Kandy", "job": "Doctor", "community": "Tamil Hindu"])
+            return o
+        }
+
+        func post(_ caption: String, photos: Int) async throws {
+            var list: [[String: Any]] = []
+            for i in 0..<photos {
+                let size = CGSize(width: 600, height: 800)
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) { c in
+                    UIColor(hue: CGFloat(abs(caption.hashValue) % 100) / 100, saturation: 0.6, brightness: 0.6, alpha: 1).setFill()
+                    c.fill(CGRect(origin: .zero, size: size))
+                    ("\(caption) / \(i + 1)" as NSString).draw(at: CGPoint(x: 60, y: 360), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 60), .foregroundColor: UIColor.white])
+                }
+                let link = try await call("POST", "uploads", ["purpose": "post_photo", "content_type": "image/jpeg", "size_bytes": jpeg.count])
+                var r = URLRequest(url: URL(string: link["url"] as! String)!)
+                r.httpMethod = "PUT"
+                for (k, v) in link["headers"] as! [String: String] where k.lowercased() != "content-length" { r.setValue(v, forHTTPHeaderField: k) }
+                let (_, response) = try await URLSession.shared.upload(for: r, from: jpeg)
+                XCTAssertEqual((response as! HTTPURLResponse).statusCode, 200)
+                list.append(["upload_id": link["id"]!, "width": 600, "height": 800])
+            }
+            try await call("POST", "posts", ["caption": caption, "photos": list])
+        }
+    }
+
+    /// A new account, past the steps after sign-up.
+    @MainActor
+    private func newAccount(_ name: String) -> XCUIApplication {
+        let app = launch(signedOut: true)
+        signIn(app, name)
+        signUp(app, username: name)
+        for title in ["Add your photos", "Your horoscope"] {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
+            app.buttons["Add later"].tap()
+        }
+        app.buttons["Do this later"].tap()
+        return app
+    }
+
+    /// Four people with three posts each: more than one page of the feed.
+    @MainActor
+    func testFeedPostsAndSafety() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        for p in 0..<4 {
+            let other = try await Other.signUp(api, base + "p\(p)")
+            for n in 0..<3 { try await other.post("Post \(p)\(n)", photos: p == 3 && n == 2 ? 2 : 1) }
+        }
+        let name = base + "f"
+        var app = newAccount(name)
+
+        let handle = { (p: Int) in app.buttons["@\(base)p\(p)"].firstMatch }
+        let top = { (label: String) in // the visible one; the feed keeps its neighbours too
+            app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { $0.isHittable }
+        }
+        XCTAssertTrue(handle(3).waitForExistence(timeout: 15), app.debugDescription)
+        for hidden in ["Comments", "Share", "Match", "Discover", "Blind date"] {
+            XCTAssertFalse(app.buttons[hidden].exists, "\(hidden) is not on the server")
+        }
+        sleep(2)
+        snap(app, "feed")
+        handle(3).tap()
+        XCTAssertTrue(app.staticTexts["Post 32"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["1/2"].exists || app.staticTexts["2/2"].exists)
+
+        // Like and follow; both survive a restart.
+        top("Like")!.tap()
+        XCTAssertTrue(app.buttons["Reacted Love"].waitForExistence(timeout: 5))
+        top("Follow")!.tap()
+        sleep(2)
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(app.buttons["Reacted Love"].waitForExistence(timeout: 15), "the like was lost")
+        XCTAssertEqual(app.buttons["Reacted Love"].firstMatch.value as? String, "1")
+        XCTAssertTrue(app.buttons["Unfollow"].exists, "the follow was lost")
+
+        // The profile
+        app.buttons["Kavin's profile"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Tamil Hindu"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Not verified"].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Secret'")).firstMatch.exists, "the last name is only for matches")
+        XCTAssertTrue(app.buttons["Post 3"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Post 4"].exists)
+        sleep(1)
+        snap(app, "person")
+        app.buttons["Post 1"].tap()
+        XCTAssertTrue(app.staticTexts["Post 32"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Unlike"].exists)
+        sleep(1)
+        snap(app, "post")
+        app.buttons["More"].tap()
+        app.buttons["Report"].tap()
+        app.buttons["Scam or asking for money"].tap()
+        XCTAssertTrue(app.staticTexts["Thanks. We'll look at this report."].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["More options"].waitForExistence(timeout: 5))
+        app.buttons["More options"].tap()
+        app.buttons["Block"].tap()
+        app.alerts.buttons["Block"].tap()
+
+        // Their posts are gone. The others are all there, over two pages.
+        XCTAssertTrue(handle(2).waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(handle(3).exists)
+        for _ in 0..<8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6))
+                .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.15)))
+            usleep(700_000)
+        }
+        app.buttons.matching(NSPredicate(format: "label == %@", "@\(base)p0")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        XCTAssertTrue(app.staticTexts["Post 00"].waitForExistence(timeout: 5), "the second page is missing")
+
+        // Unblocking
+        app.tabBars.buttons["Me"].tap()
+        app.buttons["Settings"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Blocked accounts'")).firstMatch
+        for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.tap()
+        let unblock = app.buttons["Unblock @\(base)p3"]
+        XCTAssertTrue(unblock.waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "blocked")
+        unblock.tap()
+        XCTAssertTrue(app.staticTexts["You haven't blocked anyone."].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+        sleep(3)
+        // The feed was refreshed while out of sight, which must not break its photos.
+        XCTAssertFalse(app.descendants(matching: .any)["This photo could not be loaded"].exists, app.debugDescription)
+        // Tests running at the same time may have posted since.
+        for _ in 0..<6 where !handle(3).exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6))
+                .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.15)))
+            usleep(700_000)
+        }
+        XCTAssertTrue(handle(3).exists, "their posts are not back")
+    }
+
+    @MainActor
+    func testOwnPosts() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))o"
+        let app = newAccount(name)
+        XCTAssertTrue(app.buttons["Create a post"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Create a post"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add photos"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Post"].isEnabled)
+        app.buttons["Add photos"].tap()
+        pickPhoto(app)
+        XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 15), app.debugDescription)
+        let caption = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Write something'")).firstMatch
+        caption.tap()
+        caption.typeText("Hello from Negombo")
+        snap(app, "newpost")
+        app.buttons["Post"].tap()
+        let mine = app.buttons["@" + name].firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(1)
+        snap(app, "mine")
+
+        // Two more from elsewhere. Pulling down shows them; a fourth in one
+        // day is refused, and what was written stays.
+        var me = Other(api: api, name: name)
+        me.token = try await me.call("POST", "auth/dev", ["name": name])["token"] as! String
+        for n in 2...3 { try await me.post("Elsewhere \(n)", photos: 1) }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3))
+            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.7)))
+        sleep(3)
+        mine.tap()
+        XCTAssertTrue(app.staticTexts["Elsewhere 3"].waitForExistence(timeout: 5), "pulling down found nothing new")
+        app.buttons["Create a post"].firstMatch.tap()
+        app.buttons["Add photos"].tap()
+        pickPhoto(app)
+        XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 15))
+        app.buttons["Post"].tap()
+        XCTAssertTrue(app.staticTexts["You've reached today's limit. Try again tomorrow."].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["Photo 1"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Discard"].tap()
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Post 3"].waitForExistence(timeout: 10))
+        sleep(1)
+        snap(app, "meposts")
+        XCTAssertTrue(app.staticTexts["3"].exists, "posts from elsewhere are not counted")
+        app.buttons["Post 3"].tap()
+        XCTAssertTrue(app.staticTexts["Hello from Negombo"].waitForExistence(timeout: 5))
+        app.buttons["More"].tap()
+        app.buttons["Delete post"].tap()
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(app.buttons["Post 2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Post 3"].waitForNonExistence(timeout: 5), "the deleted post is still there")
+    }
+
+    @MainActor
+    private func pickPhoto(_ app: XCUIApplication) {
+        if app.buttons["Choose photos"].waitForExistence(timeout: 3) { app.buttons["Choose photos"].tap() }
+        choose("Photo", in: app)
+        app.buttons["Add"].firstMatch.tap()
+    }
+
     /// Picks from the photo library.
     @MainActor
     private func choose(_ label: String, in app: XCUIApplication) {

@@ -30,6 +30,8 @@ enum APIError: LocalizedError, Equatable {
             case "already_verified": return "You're already verified with this kind of ID."
             case "rate_limited", "too_many_uploads": return "Too many tries. Please wait a while."
             case "plan_required": return "Your free month is over."
+            case "daily_limit_reached": return "You've reached today's limit. Try again tomorrow."
+            case "not_found": return "This is no longer available."
             case "invalid_request": return "Please check what you entered."
             default: return "Something went wrong. Please try again."
             }
@@ -68,9 +70,13 @@ final class APIClient {
 
     // MARK: Requests
 
-    func get<Out: Decodable>(_ path: String) async throws -> Out {
-        try decode(await send("GET", path))
+    func get<Out: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> Out {
+        try decode(await send("GET", path, query: query))
     }
+
+    func put<Out: Decodable>(_ path: String) async throws -> Out { try decode(await send("PUT", path)) }
+
+    func delete<Out: Decodable>(_ path: String) async throws -> Out { try decode(await send("DELETE", path)) }
 
     func send<Out: Decodable>(_ method: String, _ path: String, _ body: some Encodable) async throws -> Out {
         try decode(await send(method, path, json: Self.encoder.encode(body)))
@@ -78,8 +84,10 @@ final class APIClient {
 
     /// The plain request behind the others.
     @discardableResult
-    func send(_ method: String, _ path: String, json: Data? = nil) async throws -> Data {
-        var request = URLRequest(url: baseURL.appending(path: "v1/" + path))
+    func send(_ method: String, _ path: String, query: [URLQueryItem] = [], json: Data? = nil) async throws -> Data {
+        var url = baseURL.appending(path: "v1/" + path)
+        if !query.isEmpty { url.append(queryItems: query) }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = json
         if json != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
@@ -96,8 +104,19 @@ final class APIClient {
         throw APIError.server(status: status, code: code)
     }
 
+    /// Stores a file and returns the ID to use it with.
+    func store(_ file: Data, for purpose: String, type: String) async throws -> String {
+        struct Upload: Decodable { let id: String; let url: URL; let headers: [String: String] }
+        let answer = try await send("POST", "uploads", json: JSONSerialization.data(withJSONObject:
+            ["purpose": purpose, "content_type": type, "size_bytes": file.count]))
+        // A plain decoder, because the usual one would change the header names.
+        guard let link = try? JSONDecoder().decode(Upload.self, from: answer) else { throw APIError.unexpected }
+        try await upload(file, to: link.url, headers: link.headers)
+        return link.id
+    }
+
     /// Sends a file straight to storage, with a link from `POST /v1/uploads`.
-    func upload(_ data: Data, to url: URL, headers: [String: String]) async throws {
+    private func upload(_ data: Data, to url: URL, headers: [String: String]) async throws {
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         for (name, value) in headers where name.lowercased() != "content-length" { // set by iOS

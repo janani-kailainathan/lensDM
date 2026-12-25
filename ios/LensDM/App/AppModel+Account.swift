@@ -259,6 +259,8 @@ extension AppModel {
     private func leave(message: String?) {
         saved = nil
         if isLive {
+            feed.reset()
+            follows = []
             me = .blank
             verification = Verification()
             horoscope = blankHoroscope(name: "", dateOfBirth: .now)

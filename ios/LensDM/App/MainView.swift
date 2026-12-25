@@ -32,7 +32,9 @@ struct MainView: View {
         .tint(app.mediaOnScreen ? theme.media.fg : theme.colors.pri)
         .background(theme.colors.bg.ignoresSafeArea())
         .fullScreenCover(item: $app.createRequest) { request in
-            CreateView(request: request)
+            Group {
+                if app.isLive { NewPhotoPostView() } else { CreateView(request: request) }
+            }
                 .themed(themeStore.theme)
                 .toastHost()
         }

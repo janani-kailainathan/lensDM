@@ -103,7 +103,11 @@ struct SettingsView: View {
                     ChoicePage(title: "Profile visibility", options: SettingsPrefs.Visibility.allCases, label: \.rawValue,
                                selection: $app.prefs.visibility)
                 }
-                soonRow("nosign", .danger, "Blocked accounts", "\(prefs.blocked.count)")
+                if app.isLive {
+                    FormLinkRow(icon: "nosign", tone: .danger, title: "Blocked accounts", value: nil) { BlockedPeopleView() }
+                } else {
+                    soonRow("nosign", .danger, "Blocked accounts", "\(prefs.blocked.count)")
+                }
                 soonRow("minus.circle.fill", .warning, "Hidden words", "\(prefs.hiddenWords.count)")
                 FormToggleRow(icon: "pause.circle.fill", tone: .neutral, title: "Pause my profile", isOn: $app.prefs.paused)
                     .onChange(of: prefs.paused) { _, on in app.showToast(on ? "Profile paused" : "Your profile is visible again") }

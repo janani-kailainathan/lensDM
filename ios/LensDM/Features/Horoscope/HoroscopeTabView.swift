@@ -48,7 +48,9 @@ struct HoroscopeTabView: View {
         let count = app.horoscopeMatches.count
         return Picker("Horoscope view", selection: $page) {
             Text("Forecast").tag(Page.forecast)
-            Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
+            if !app.isLive { // real scores come with interests and matches
+                Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
+            }
             Text("My chart").tag(Page.chart)
         }
         .pickerStyle(.segmented)

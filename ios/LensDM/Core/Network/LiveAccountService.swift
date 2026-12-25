@@ -54,7 +54,7 @@ final class LiveAccountService: AccountService {
     private nonisolated struct ProfileData: Decodable, Sendable {
         struct Stats: Decodable { let followers, following, posts, reactions: Int }
         let verified: Bool
-        let handle, firstName, lastName, dateOfBirth, gender: String
+        let id, handle, firstName, lastName, dateOfBirth, gender: String
         let heightCm: Int?
         let community, motherTongue, education, job, city, bio: String
         let photos: [ProfilePhoto]
@@ -97,7 +97,7 @@ final class LiveAccountService: AccountService {
         guard let born = CalendarDay.date(from: p.dateOfBirth) else { throw APIError.unexpected }
         savedHeight = p.heightCm
         let me = MyProfile(
-            handle: p.handle, firstName: p.firstName, lastName: p.lastName, gender: p.gender == "male" ? .male : .female,
+            id: p.id, handle: p.handle, firstName: p.firstName, lastName: p.lastName, gender: p.gender == "male" ? .male : .female,
             height: p.heightCm.map(Height.text) ?? "", community: p.community, tongue: .init(rawValue: p.motherTongue),
             education: p.education, job: p.job, city: p.city, bio: p.bio, seeking: seeking == "bride" ? .bride : .groom,
             followers: p.stats.followers, following: p.stats.following, totalLikes: p.stats.reactions,
@@ -155,20 +155,9 @@ final class LiveAccountService: AccountService {
 
     func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto] {
         struct Add: Encodable { let uploadId: String }
-        let id = try await upload(jpeg, for: "profile_photo", type: "image/jpeg")
+        let id = try await api.store(jpeg, for: "profile_photo", type: "image/jpeg")
         let out: Photos = try await api.send("POST", "me/photos", Add(uploadId: id))
         return out.photos
-    }
-
-    /// Stores a file and returns the ID to use it with.
-    private func upload(_ file: Data, for purpose: String, type: String) async throws -> String {
-        struct Upload: Decodable { let id: String; let url: URL; let headers: [String: String] }
-        let answer = try await api.send("POST", "uploads", json: JSONSerialization.data(withJSONObject:
-            ["purpose": purpose, "content_type": type, "size_bytes": file.count]))
-        // A plain decoder, because the usual one would change the header names.
-        guard let upload = try? JSONDecoder().decode(Upload.self, from: answer) else { throw APIError.unexpected }
-        try await api.upload(file, to: upload.url, headers: upload.headers)
-        return upload.id
     }
 
     func removePhoto(_ id: String) async throws -> [ProfilePhoto] {
@@ -249,10 +238,10 @@ final class LiveAccountService: AccountService {
     func submit(_ id: IDSubmission) async throws -> Verification {
         struct Input: Encodable { let documentType, country, documentNumber, frontUploadId, backUploadId, videoUploadId: String }
         try id.check()
-        async let front = upload(id.front, for: "verification_photo", type: "image/jpeg")
-        async let video = upload(id.video, for: "verification_video", type: "video/mp4")
+        async let front = api.store(id.front, for: "verification_photo", type: "image/jpeg")
+        async let video = api.store(id.video, for: "verification_video", type: "video/mp4")
         var back = ""
-        if let file = id.back { back = try await upload(file, for: "verification_photo", type: "image/jpeg") }
+        if let file = id.back { back = try await api.store(file, for: "verification_photo", type: "image/jpeg") }
         let data: VerificationData = try await api.send("POST", "me/verification", Input(
             documentType: id.isPassport ? "passport" : "ic", country: id.country, documentNumber: id.number,
             frontUploadId: front, backUploadId: back, videoUploadId: video))

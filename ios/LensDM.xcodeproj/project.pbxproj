@@ -212,7 +212,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = LensDM;
-				INFOPLIST_KEY_NSCameraUsageDescription = "To photograph your ID and record the video that proves it is you.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "To take photos for your posts and your ID, and to record the video that proves it is you.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "To hear the code you say in your verification video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -246,7 +246,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = LensDM;
-				INFOPLIST_KEY_NSCameraUsageDescription = "To photograph your ID and record the video that proves it is you.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "To take photos for your posts and your ID, and to record the video that proves it is you.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "To hear the code you say in your verification video.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

@@ -31,7 +31,7 @@ enum AppConfig {
         #endif
     }
 
-    /// The account is real. Everything else still shows sample data.
+    /// The account, posts and people are real. Everything else still shows sample data.
     static func services() -> AppServices {
         var services = AppServices.mock
         if !usesMock {
@@ -41,6 +41,7 @@ enum AppConfig {
             if UserDefaults.standard.bool(forKey: "ldSignedOut") { api.forgetToken() }
             #endif
             services.account = LiveAccountService(api: api)
+            services.social = LiveSocialService(api: api)
         }
         return services
     }

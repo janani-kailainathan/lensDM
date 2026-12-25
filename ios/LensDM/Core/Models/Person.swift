@@ -1,0 +1,30 @@
+import Foundation
+
+/// Someone else's profile from the server.
+struct Person {
+    var creator: Creator
+    /// Age, city and job.
+    let summary: String
+    /// Only what they filled in.
+    let facts: [(name: String, value: String)]
+    let photos: [URL]
+    var postCount: Int
+    let isFollowed: Bool
+}
+
+/// Why someone is reported. The server knows them by these names.
+enum ReportReason: String, CaseIterable, Identifiable, Sendable {
+    case impersonation, inappropriate, harassment, scam, underage, other
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .impersonation: "Fake profile, or someone else's photos"
+        case .inappropriate: "Nudity or offensive content"
+        case .harassment: "Harassment or threats"
+        case .scam: "Scam or asking for money"
+        case .underage: "Under 18"
+        case .other: "Something else"
+        }
+    }
+}
