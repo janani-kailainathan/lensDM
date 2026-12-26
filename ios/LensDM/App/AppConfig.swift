@@ -12,12 +12,12 @@ enum AppConfig {
     }
 
     /// The Go backend. Debug builds use the one on this Mac (`make run` in
-    /// backend/); a real phone needs the Mac's address:
-    /// `-ldAPI http://192.168.1.10:8080`.
+    /// backend/), which a real iPhone reaches by its name on the Wi-Fi
+    /// (`make phone`).
     static var apiURL: URL {
         #if DEBUG
         if let custom = UserDefaults.standard.string(forKey: "ldAPI").flatMap(URL.init(string:)) { return custom }
-        return URL(string: "http://localhost:8080")!
+        return URL(string: "http://\(macHost):8080")!
         #else
         return URL(string: "https://api.lensdm.com")!
         #endif
@@ -29,9 +29,18 @@ enum AppConfig {
         return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
     }
 
+    #if DEBUG
+    private static var macHost: String {
+        #if !targetEnvironment(simulator)
+        if let name = Bundle.main.object(forInfoDictionaryKey: "LDMacHost") as? String, !name.isEmpty { return name }
+        #endif
+        return "localhost"
+    }
+    #endif
+
     static var websiteURL: URL {
         #if DEBUG
-        URL(string: "http://localhost:8082")!
+        URL(string: "http://\(macHost):8082")!
         #else
         URL(string: "https://lensdm.com")!
         #endif

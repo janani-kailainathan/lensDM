@@ -192,7 +192,7 @@ func run() error {
 	// --- HTTP ---------------------------------------------------------------
 	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher, plans: plansSvc, export: export.New(pool, uploads, logger)})
 
-	servers := []*http.Server{newServer(":"+cfg.Port, router)}
+	servers := []*http.Server{newServer(net.JoinHostPort(cfg.ListenHost, cfg.Port), router)}
 
 	if cfg.Admin.Port != "" {
 		site, err := admin.New(
@@ -220,7 +220,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		servers = append(servers, newServer(":"+cfg.Website.Port, recoverJSON(logger)(site)))
+		servers = append(servers, newServer(net.JoinHostPort(cfg.ListenHost, cfg.Website.Port), recoverJSON(logger)(site)))
 	} else {
 		logger.Warn("the public website is off: WEBSITE_PORT is not set")
 	}

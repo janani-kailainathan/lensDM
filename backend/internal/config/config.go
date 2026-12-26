@@ -17,6 +17,7 @@ import (
 type Config struct {
 	Production      bool
 	Port            string
+	ListenHost      string // which address to answer on; empty = all
 	DatabaseURL     string
 	DBMaxConns      int32
 	LogLevel        string
@@ -87,6 +88,7 @@ func Load() (Config, error) {
 	cfg := Config{
 		Production:      env != "dev",
 		Port:            l.str("PORT", "8080"),
+		ListenHost:      l.str("LISTEN_HOST", ""),
 		DatabaseURL:     l.required("DATABASE_URL"),
 		DBMaxConns:      int32(l.integer("DB_MAX_CONNS", 8, 1, 100)),
 		LogLevel:        strings.ToLower(l.str("LOG_LEVEL", "info")),

@@ -5,7 +5,7 @@ DEV_ENV := set -a; . ./.env.example; [ ! -f .env ] || . ./.env; set +a;
 TEST_DATABASE_URL ?= postgres://lensdm:lensdm@localhost:5432/lensdm_test?sslmode=disable
 R2_TEST_ENDPOINT  ?= http://localhost:9000
 
-.PHONY: help up down run docs people end-trial test db-reset local local-down load deploy
+.PHONY: help up down run phone docs people end-trial test db-reset local local-down load deploy
 
 help: ## Show these commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 12
@@ -19,6 +19,17 @@ down: ## Stop them (data is kept)
 
 run: up ## Run the API on the dev environment
 	$(DEV_ENV) go run -tags devlogin ./cmd/api
+
+# The Mac's own name on the Wi-Fi. It stays the same when its address changes. In
+# lowercase, because iOS sends it so and upload links are signed with it.
+MAC_HOST = $(shell scutil --get LocalHostName | tr A-Z a-z).local
+
+phone: export STORAGE_HOST = 0.0.0.0
+phone: up ## Like run, for your own iPhone on the same Wi-Fi (home only: see ios/README.md)
+	@echo 'LENSDM_MAC_HOST = $(MAC_HOST)' > ../ios/Local.xcconfig
+	@echo 'Open to your Wi-Fi as $(MAC_HOST). Now run the app on your iPhone from Xcode.'
+	$(DEV_ENV) export LISTEN_HOST= R2_ENDPOINT=http://$(MAC_HOST):9000 WEBSITE_URL=http://$(MAC_HOST):8082 \
+		R2_PUBLIC_BASE_URL=http://$(MAC_HOST):9000/$$R2_MEDIA_BUCKET; go run -tags devlogin ./cmd/api
 
 people: ## Add made-up people to a running dev server; TO=<username> also sends you interests
 	go run ./cmd/people -to "$(TO)"

@@ -64,7 +64,8 @@ made-up people say hello; run it again and they answer.
 
 ## 5. On a real iPhone
 
-The app must first be set up to reach the Mac over Wi-Fi.
+How: "On your own iPhone" in `ios/README.md`. In short: `make phone` in `backend/`,
+then Run in Xcode with your iPhone chosen. Use test pictures, never your real ID.
 
 - [ ] Everything above
 - [ ] Slow or lost mobile connection, while chatting and while posting

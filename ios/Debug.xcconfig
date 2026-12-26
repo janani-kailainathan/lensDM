@@ -1,0 +1,4 @@
+// Debug builds of the app. Local.xcconfig is written by `make phone` in backend/ and
+// holds this Mac's name on the Wi-Fi, for a real iPhone. It is not in git.
+LENSDM_MAC_HOST =
+#include? "Local.xcconfig"

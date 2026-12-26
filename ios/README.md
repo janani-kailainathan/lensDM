@@ -48,6 +48,29 @@ searched with Apple Maps, which gives their position and time zone.
    have this button and only a `dev` server accepts it. Sign in with Apple and
    Google wait for their developer accounts.
 
+### On your own iPhone
+
+A free Apple account is enough; the app then works for 7 days, until you run it
+from Xcode again.
+
+1. Mac and iPhone on the same Wi-Fi, at home. Anyone on it can open every account
+   on the test server, so don't use a public Wi-Fi, and never send your real ID.
+2. In `backend/`: `make phone` instead of `make run`. It also writes
+   `Local.xcconfig`, which tells the app the name of this Mac.
+3. Connect the iPhone with a cable and tap Trust. Switch on Settings > Privacy &
+   Security > Developer Mode on it; it restarts.
+4. In Xcode, choose the iPhone at the top and press Run. The first time, the iPhone
+   refuses to open the app: allow yourself in Settings > General > VPN & Device
+   Management, and run it again.
+5. The app asks to find devices on your network: allow it, then try again.
+
+Later the app also opens without the cable, while `make phone` runs. If the Mac's
+firewall is on, allow incoming connections when it asks. If the app can't reach the
+server, open `http://<name of this Mac>.local:8080/healthz` in Safari on the iPhone:
+no answer there means the Wi-Fi keeps devices apart, as guest networks do.
+
+Sign in with Apple and notifications still need the paid membership.
+
 To see an ended free month: `make end-trial TO=<username>` in `backend/`, then
 leave the app and come back. Run from Xcode, the app buys from the test store in
 `LensDMTests/LensDM.storekit`; nothing is paid, and only a `dev` server accepts
@@ -60,7 +83,7 @@ Launch arguments for debug builds:
 | --- | --- |
 | `-ldMock YES` | The whole prototype on sample data, without a server |
 | `-ldScreen <name>` | The same, opening one screen (see below) |
-| `-ldAPI http://192.168.1.10:8080` | Another server, such as this Mac from a real phone |
+| `-ldAPI http://192.168.1.10:8080` | Another server |
 | `-ldSignedOut YES` | Forget the last session |
 | `-ldLibrary YES` | Choose ID photos and the selfie video from the photo library, not the camera |
 

@@ -32,6 +32,7 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | `make up` / `make down` | Start / stop Postgres and MinIO (data is kept) |
 | `make people` | While `make run` is running: add 10 made-up people. `make people TO=<username>` also has two of them send you an interest, everyone you asked says yes, and your matches write or answer |
 | `make end-trial TO=<username>` | End the free month of a person on the dev database, to try paying |
+| `make phone` | Like `make run`, but also for your own iPhone on the same Wi-Fi. Home only: the test login opens every account. See `ios/README.md` |
 | `make run` | Run the API on `dev`, the admin website at http://localhost:8081 and the public website at http://localhost:8082 |
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |
@@ -311,6 +312,7 @@ without Docker, but skips those tests.
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | required* | The key is the `.p8` file in base64 |
 | `CLIENT_IP_HEADER` | required* | `CF-Connecting-IP` behind Cloudflare. The server must then accept traffic only through Cloudflare |
 | `PORT` | `8080` | |
+| `LISTEN_HOST` | every address | `127.0.0.1` in `dev`, so that only this Mac is answered |
 | `DB_MAX_CONNS` | `8` | Keeps 0 idle connections |
 | `R2_ACCOUNT_ID` / `R2_ENDPOINT` | one required | The endpoint overrides the account-derived R2 URL |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL` | **required** | The public URL is the media bucket's |

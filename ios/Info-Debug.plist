@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Added to the generated Info.plist of debug builds only: a real iPhone reaches the
+     server on this Mac over Wi-Fi, without https. -->
+<plist version="1.0">
+<dict>
+	<key>LDMacHost</key>
+	<string>$(LENSDM_MAC_HOST)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>To reach the test server on your Mac.</string>
+</dict>
+</plist>
