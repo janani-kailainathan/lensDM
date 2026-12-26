@@ -25,6 +25,11 @@ struct RequestsView: View {
                 } else if inbox.interests.isEmpty && chats.isEmpty {
                     note("When someone sends you an interest, or accepts yours, you'll see it here.")
                 }
+                if app.notifier?.permission == .notDetermined {
+                    GroupedSection(footer: "Get told about new interests, matches and messages.") {
+                        Button("Turn on notifications") { Task { await app.notifier?.ask() } }
+                    }
+                }
                 if !inbox.pendingInterests.isEmpty {
                     GroupedSection(header: "Interested in you", uppercaseHeader: false) {
                         ForEach(inbox.pendingInterests) { interest in
@@ -67,8 +72,12 @@ struct RequestsView: View {
                 case let .post(post): PostPage(post: post).hidesTabBar()
                 }
             }
-            .onAppear(perform: openPending)
+            .onAppear {
+                openPending()
+                app.notifier?.remove { $0.kind == .interest }
+            }
             .onChange(of: app.pendingChat) { openPending() }
+            .onChange(of: app.showsInboxTop) { openPending() }
         }
     }
 
@@ -79,6 +88,10 @@ struct RequestsView: View {
 
     /// Opens a chat another screen asked for.
     private func openPending() {
+        if app.showsInboxTop {
+            app.showsInboxTop = false
+            path = []
+        }
         guard let id = app.pendingChat else { return }
         app.pendingChat = nil
         path = [.chat(id)]

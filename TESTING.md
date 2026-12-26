@@ -69,7 +69,11 @@ The app must first be set up to reach the Mac over Wi-Fi.
 - [ ] Sign in with Apple
 - [ ] Buying with a sandbox Apple Account, and in TestFlight
 - [ ] Apple telling our server about renewals, failed payments and refunds
-- [ ] Notifications
+- [ ] Notifications on a real iPhone, sent by our server through Apple. First switch
+      on the push entitlement (see `ios/README.md`). On the simulator, only
+      simulated ones were tested: permission, banners, tapping
+- [ ] The number on the app's icon goes up and down
+- [ ] Notifications in Sinhala and Tamil
 
 ## 6. Needs the other accounts and the real server
 

@@ -23,6 +23,14 @@ lost when the app is closed.
 what is paid: the app only passes on what Apple signed, and finishes a payment
 after the server has it. When the plan has ended, `PlanView` is the only page.
 
+`Notifier` asks for permission after the first interest is sent, or from the Inbox
+or Settings, tells the server this phone's address, and opens the right page when a
+notification is tapped. A real iPhone needs the push entitlement, which only a
+paid Apple Developer team can sign, so for now only the simulator has it
+(`LensDM-Simulator.entitlements`). With the membership, use it for every device:
+in the project's build settings, remove `[sdk=iphonesimulator*]` from
+`CODE_SIGN_ENTITLEMENTS`. To try one on the simulator: `xcrun simctl push`.
+
 The server has no Sinhala porondam yet (planned for after launch), so a real
 account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
 searched with Apple Maps, which gives their position and time zone.
@@ -180,7 +188,7 @@ feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
 settings and deletion, birth details, the ID check, the feed, posting,
-reporting, blocking, requests, matches, compatibility, chat and the plan. It is
+reporting, blocking, requests, matches, compatibility, chat, notifications and the plan. It is
 skipped unless `make run` is running in `backend/`.
 
 `LensDMTests` runs inside the app: buying, renewing and restoring in Xcode's test

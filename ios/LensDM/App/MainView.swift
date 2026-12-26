@@ -10,6 +10,12 @@ struct MainView: View {
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
 
+    /// The number on the app's icon. Nil until it is known.
+    private var unread: Int? {
+        guard let chat = app.chat, !chat.isLoading, !app.inbox.isLoading else { return nil }
+        return app.inbox.badgeCount + chat.unreadThreads
+    }
+
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.tab) {
@@ -35,6 +41,10 @@ struct MainView: View {
         // Connected while the app is open; loads everything on each connect.
         .task(id: scenePhase == .background) {
             if scenePhase != .background, let id = app.me.id { await app.chat?.run(myID: id) }
+        }
+        .onChange(of: unread, initial: true) { _, count in
+            // Not before everything is loaded, or the number would blink.
+            if app.isLive, let count { app.notifier?.setBadge(count) }
         }
         .alert("Get verified first", isPresented: $app.asksToVerify) {
             Button("Not now", role: .cancel) {}

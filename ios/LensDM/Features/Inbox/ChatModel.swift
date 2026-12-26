@@ -246,7 +246,7 @@ final class ChatModel {
 
     // MARK: Reading
 
-    private func isOnScreen(_ id: String) -> Bool { isActive && openID == id }
+    func isOnScreen(_ id: String) -> Bool { isActive && openID == id }
 
     func open(_ id: String) async {
         openID = id

@@ -45,6 +45,7 @@ extension AppModel {
             inbox.add(try await social.sendRequest(to: id))
             Haptics.success()
             showToast("Interest sent to \(creator.firstName)")
+            Task { await notifier?.ask() } // now there is an answer to wait for
         }
     }
 

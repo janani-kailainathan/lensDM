@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct LensDMApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app: AppModel
     @State private var themeStore = ThemeStore()
 

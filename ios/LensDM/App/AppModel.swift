@@ -112,6 +112,11 @@ final class AppModel {
         if services.account.isLive {
             phase = .loading
             me = .blank
+            notifier?.onTap = { [weak self] in
+                self?.tapped = $0
+                self?.openTapped()
+            }
+            notifier?.shows = { [weak self] in self?.shows($0) ?? false }
             services.plan?.onPlanRequired { [weak self] in self?.planEnded() }
             chat?.onError = { [weak self] in self?.showError($0) }
             chat?.onRequestsChanged = { [weak self] in await self?.refreshRequests() }
@@ -223,6 +228,33 @@ final class AppModel {
 
     /// A chat to open when the Inbox tab next appears.
     var pendingChat: String?
+    /// The Inbox should show its first page.
+    var showsInboxTop = false
+
+    // MARK: Notifications
+
+    var notifier: Notifier? { services.notifier }
+    /// A notification that was tapped, until the app is ready to open it.
+    @ObservationIgnored private var tapped: PushInfo?
+
+    /// Opens what the tapped notification is about.
+    func openTapped() {
+        guard phase == .app, let info = tapped else { return }
+        tapped = nil
+        showsPlan = false
+        if let id = info.conversationID { pendingChat = id } else { showsInboxTop = true }
+        tab = .inbox
+    }
+
+    /// While the app is open, only what isn't on the screen anyway.
+    private func shows(_ info: PushInfo) -> Bool {
+        guard phase == .app else { return false }
+        return switch info.kind {
+        case .message: !(info.conversationID.map { chat?.isOnScreen($0) ?? false } ?? false)
+        case .interest: true
+        case .match: false // the app says it itself, see refreshRequests
+        }
+    }
 
     /// Switches to Inbox and opens the chat with someone (once an interest
     /// is accepted).

@@ -39,11 +39,14 @@ enum AppConfig {
             #if DEBUG
             // For tests: start without the last session.
             if UserDefaults.standard.bool(forKey: "ldSignedOut") { api.forgetToken() }
+            // For tests: use the same server when iOS starts the app itself.
+            if UserDefaults.standard.bool(forKey: "ldKeepAPI") { UserDefaults.standard.set(apiURL.absoluteString, forKey: "ldAPI") }
             #endif
             services.account = LiveAccountService(api: api)
             services.social = LiveSocialService(api: api)
             services.chat = LiveChatService(api: api)
             services.plan = LivePlanService(api: api)
+            services.notifier = Notifier(api: api)
         }
         return services
     }

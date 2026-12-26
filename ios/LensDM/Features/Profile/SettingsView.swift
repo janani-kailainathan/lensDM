@@ -120,7 +120,21 @@ struct SettingsView: View {
                     .onChange(of: prefs.paused) { _, on in app.showToast(on ? "Profile paused" : "Your profile is visible again") }
             }
 
-            GroupedSection(header: "Notifications", separatorInset: 58) {
+            GroupedSection(header: "Notifications",
+                           footer: app.notifier?.permission == .denied ? "Notifications are off for LensDM in your iPhone's Settings." : nil,
+                           separatorInset: 58) {
+                if let notifier = app.notifier, notifier.permission == .notDetermined || notifier.permission == .denied {
+                    Button {
+                        if notifier.permission == .denied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                            openURL(url)
+                        } else {
+                            Task { await notifier.ask() }
+                        }
+                    } label: {
+                        FormRow(icon: "bell.badge.fill", tone: .brand, title: "Turn on notifications", accessory: .chevron)
+                    }
+                    .buttonStyle(.plain)
+                }
                 FormToggleRow(icon: "heart.fill", tone: .brand, title: "Interests and matches", isOn: $app.prefs.notifyInterests)
                 FormToggleRow(icon: "message.fill", tone: .verified, title: "Messages", isOn: $app.prefs.notifyMessages)
                 FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)

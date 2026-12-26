@@ -46,13 +46,13 @@ final class PurchaseTests: XCTestCase {
         await plan.loadPrice()
         XCTAssertEqual(plan.product?.displayPrice.contains("0.29"), true, plan.product?.displayPrice ?? "no price")
 
-        store.failTransactionsEnabled = true
+        try await store.setSimulatedError(.purchase(.productUnavailable), forAPI: .purchase)
         do {
             let result = try await buy(plan)
             XCTFail("a failed payment gave \(result)")
         } catch {}
         XCTAssertEqual(plan.info?.kind, .trial)
-        store.failTransactionsEnabled = false
+        try await store.setSimulatedError(nil, forAPI: .purchase)
 
         let bought = try await buy(plan)
         XCTAssertEqual(bought, .paid)

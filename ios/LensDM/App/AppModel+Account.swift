@@ -45,6 +45,8 @@ extension AppModel {
                     tab = .home
                     phase = .app
                 }
+                openTapped()
+                Task { await notifier?.signedIn() }
                 Task { await checkPlan() }
             }
         } catch {
@@ -291,6 +293,8 @@ extension AppModel {
             inbox.reset()
             chat?.reset()
             plan?.reset()
+            notifier?.signedOut()
+            showsInboxTop = false
             (showsPlan, remindsOfPlan) = (false, false)
             UserDefaults.standard.removeObject(forKey: "planReminder")
             pendingChat = nil

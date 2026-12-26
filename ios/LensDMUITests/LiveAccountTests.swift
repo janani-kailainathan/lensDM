@@ -406,6 +406,64 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertFalse(row("Bala").exists)
     }
 
+    /// Notifications as Apple would deliver them, sent to the simulator by
+    /// whoever runs the tests when a post says "push …". Needs a fresh install,
+    /// because iOS asks only once.
+    @MainActor
+    func testNotifications() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["LD_PUSH"] == nil, "nobody to send notifications")
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let (me, man, chat) = try await matched(base)
+        try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Hello from Arun"])
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let bubble = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Hello from Arun'")).firstMatch
+        XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Inbox"].tap()
+        let composer = app.descendants(matching: .any)["composer"].firstMatch
+        XCTAssertTrue(app.buttons["Turn on notifications"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "turnon")
+        app.buttons["Turn on notifications"].tap()
+        XCTAssertTrue(springboard.alerts.buttons["Allow"].waitForExistence(timeout: 5))
+        springboard.alerts.buttons["Allow"].tap()
+        XCTAssertTrue(app.buttons["Turn on notifications"].waitForNonExistence(timeout: 5))
+        app.tabBars.buttons["Home"].tap()
+
+        // While the app is open: shown elsewhere, but not in that chat
+        try await man.post("push message", photos: 1)
+        XCTAssertTrue(banner.waitForExistence(timeout: 15), "no banner while the app is open")
+        snap(app, "banner")
+        banner.tap()
+        XCTAssertTrue(bubble.waitForExistence(timeout: 10), app.debugDescription)
+        try await man.post("push message", photos: 1)
+        XCTAssertFalse(banner.waitForExistence(timeout: 8), "a banner in the chat it is about")
+
+        // From the background, a request goes to the Inbox and not to that chat.
+        XCUIDevice.shared.press(.home)
+        try await man.post("push interest", photos: 1)
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        banner.tap()
+        XCTAssertTrue(app.navigationBars["Inbox"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(composer.waitForNonExistence(timeout: 5), "still in the chat")
+
+        // The tap starts the app, without this test's launch arguments.
+        app.terminate()
+        app.launchArguments = ["-ldAPI", api, "-ldKeepAPI", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
+        app.terminate()
+        let other = try await Other.signUp(api, base + "z", firstName: "Zed")
+        try await other.post("push match", photos: 1)
+        XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        banner.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(composer.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        snap(app, "opened")
+    }
+
     /// The free month, its end and a paid plan. Buying itself is in
     /// LensDMTests. The free month is ended by whoever runs the tests, when a
     /// post says so.

@@ -48,6 +48,7 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await app.refreshVerification() } }
             if phase == .active { Task { await app.checkPlan() } }
+            if phase == .active { Task { await app.notifier?.refresh() } }
             if phase == .active { themeStore.systemScheme = ThemeStore.currentSystemScheme() }
         }
     }

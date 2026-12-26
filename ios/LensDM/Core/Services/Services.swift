@@ -106,6 +106,8 @@ struct AppServices {
     var chat: LiveChatService?
     /// The free month and payments. Nil with sample data.
     var plan: LivePlanService?
+    /// Nil with sample data.
+    var notifier: Notifier?
 
     static let mock = AppServices(
         feed: MockFeedService(),

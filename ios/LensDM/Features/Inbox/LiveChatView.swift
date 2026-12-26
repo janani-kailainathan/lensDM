@@ -111,6 +111,8 @@ struct LiveChatView: View {
         }
         .hidesTabBar()
         .task {
+            let id = threadID
+            app.notifier?.remove { $0.conversationID == id }
             await chat.open(threadID)
             loaded = true
         }
