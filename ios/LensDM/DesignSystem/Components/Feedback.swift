@@ -141,7 +141,6 @@ struct EmptyState: View {
 /// Shown briefly after accepting an interest.
 struct CelebrationView: View {
     let name: String
-    var chats = true
     let dismiss: () -> Void
     @Environment(\.theme) private var theme
     @State private var appeared = false
@@ -167,7 +166,7 @@ struct CelebrationView: View {
                         .background(Circle().fill(c.pri))
                         .scaleEffect(appeared ? 1 : 0.4)
                     Text("Interest accepted").textStyle(theme.type.h2).foregroundStyle(c.fg)
-                    Text(chats ? "You and \(name) can now chat." : "You and \(name) are now matched.").textStyle(theme.type.body).foregroundStyle(c.mut)
+                    Text("You and \(name) can now chat.").textStyle(theme.type.body).foregroundStyle(c.mut)
                 }
                 .multilineTextAlignment(.center)
                 .padding(28)

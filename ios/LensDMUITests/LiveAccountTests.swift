@@ -138,10 +138,10 @@ final class LiveAccountTests: XCTestCase {
             return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
         }
 
-        static func signUp(_ api: String, _ name: String, firstName: String = "Kavin") async throws -> Other {
+        static func signUp(_ api: String, _ name: String, firstName: String = "Kavin", gender: String = "male") async throws -> Other {
             var o = Other(api: api, name: name)
             o.token = try await o.call("POST", "auth/dev", ["name": name])["token"] as! String
-            try await o.call("PUT", "me/profile", ["handle": name, "first_name": firstName, "last_name": "Secret", "gender": "male",
+            try await o.call("PUT", "me/profile", ["handle": name, "first_name": firstName, "last_name": "Secret", "gender": gender,
                                                   "date_of_birth": "1996-02-03", "city": "Kandy", "job": "Doctor", "community": "Tamil Hindu"])
             return o
         }
@@ -372,9 +372,9 @@ final class LiveAccountTests: XCTestCase {
         snap(app, "poruthams")
         app.buttons["Close"].firstMatch.tap()
         app.buttons["Accept interest"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'You and Arun are now matched.'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'You and Arun can now chat.'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Arun Secret"].waitForExistence(timeout: 10), "no full name after matching")
-        XCTAssertTrue(app.buttons["Matched"].exists)
+        XCTAssertTrue(app.buttons["Message"].exists)
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Decline Chandran"].tap()
         XCTAssertTrue(app.buttons["Decline Chandran"].waitForNonExistence(timeout: 5))
@@ -382,16 +382,188 @@ final class LiveAccountTests: XCTestCase {
         sleep(3)
         snap(app, "matches")
 
-        // Unmatching
+        // Unmatching on the profile, which is open on top of the chat
         row("Arun Secret").tap()
+        app.buttons["Arun Secret, profile"].tap()
+        XCTAssertTrue(app.buttons["Message"].waitForExistence(timeout: 10))
         app.buttons["More options"].tap()
         app.buttons["Unmatch"].tap()
         app.alerts.buttons["Unmatch"].tap()
         XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Arun Secret"].waitForNonExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(row("Bala Secret").waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Bala Secret").waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(row("Arun").exists)
+
+        // Blocking in the chat
+        row("Bala Secret").tap()
+        app.buttons["More options"].tap()
+        snap(app, "chatmenu")
+        app.buttons["Block"].tap()
+        app.alerts.buttons["Block"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'You blocked'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Inbox"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(row("Bala").exists)
+    }
+
+    /// Two verified people who are matched, and their conversation.
+    @MainActor
+    private func matched(_ base: String) async throws -> (me: Other, man: Other, chat: String) {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
+        let me = try await Other.signUp(api, base + "w", firstName: "Amaya", gender: "female")
+        let man = try await Other.signUp(api, base + "a", firstName: "Arun")
+        for person in [me, man] { try await person.post("verify me", photos: 1) }
+        try await Task.sleep(for: .seconds(4))
+        let request = try await man.call("POST", "interests", ["profile_id": try await me.id()])
+        let match = try await me.call("POST", "interests/\(request["id"]!)/accept")
+        return (me, man, match["conversation_id"] as! String)
+    }
+
+    @MainActor
+    func testChat() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let (me, man, chat) = try await matched(base)
+        func say(_ text: String) async throws {
+            try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": text])
+        }
+        func messages() async throws -> [[String: Any]] {
+            try await man.call("GET", "conversations/\(chat)/messages")["messages"] as! [[String: Any]]
+        }
+        try await say("Hello from Arun")
+
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let bubble = { (text: String) in app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
+        sleep(2)
+        app.tabBars.buttons["Inbox"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(row.label.contains("Hello from Arun") && row.label.contains("1 unread"), row.label)
+        snap(app, "chats")
+        row.tap()
+        XCTAssertTrue(bubble("Hello from Arun").waitForExistence(timeout: 5), app.debugDescription)
+
+        // Mine arrives; he reads it, types, answers and hearts it.
+        let field = app.descendants(matching: .any)["composer"].firstMatch
+        field.tap()
+        field.typeText("Hi Arun, how are you?")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(bubble("You: Hi Arun, how are you?, sent").waitForExistence(timeout: 5), app.debugDescription)
+        let mine = try await messages()[0]
+        XCTAssertEqual(mine["body"] as? String, "Hi Arun, how are you?")
+        try await man.call("PUT", "conversations/\(chat)/read", ["message_id": mine["id"]!])
+        XCTAssertTrue(bubble("You: Hi Arun, how are you?, read").waitForExistence(timeout: 5), "no read mark")
+        var request = URLRequest(url: URL(string: api.replacingOccurrences(of: "http", with: "ws") + "/v1/live")!)
+        request.setValue("Bearer " + man.token, forHTTPHeaderField: "Authorization")
+        let socket = URLSession.shared.webSocketTask(with: request)
+        socket.resume()
+        try await socket.send(.string(#"{"type":"typing","conversation_id":"\#(chat)"}"#))
+        XCTAssertTrue(app.descendants(matching: .any)["Typing"].firstMatch.waitForExistence(timeout: 4), "no typing sign")
+        try await say("Very well, thank you! My parents would love to meet your family one day.")
+        XCTAssertTrue(bubble("Very well").waitForExistence(timeout: 5), "nothing arrives while the chat is open")
+        XCTAssertFalse(app.descendants(matching: .any)["Typing"].exists)
+        try await man.call("PUT", "messages/\(mine["id"]!)/like")
+        XCTAssertTrue(bubble("You: Hi Arun, how are you?, read, with a heart").waitForExistence(timeout: 5), "no heart")
+        bubble("Very well").doubleTap()
+        sleep(1)
+        let liked = try await messages()[0]["liked"] as? Bool
+        XCTAssertEqual(liked, true)
+        let conversation = try await man.call("GET", "conversations/\(chat)")
+        XCTAssertNotNil(conversation["their_read_at"] as? String, "he can't see that I read it")
+
+        // A photo
+        app.buttons["Send a photo"].tap()
+        app.buttons["Choose a photo"].tap()
+        choose("Photo", in: app)
+        XCTAssertTrue(bubble("You: Photo, sent").waitForExistence(timeout: 20), app.debugDescription)
+        let kind = try await messages()[0]["type"] as? String
+        XCTAssertEqual(kind, "photo")
+        sleep(1)
+        snap(app, "chat")
+        bubble("You: Photo").tap()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 5))
+        app.buttons["Close"].firstMatch.tap()
+
+        // The list changes by itself.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(row.label.contains("unread"), row.label)
+        try await say("Good night")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret' AND label CONTAINS 'Good night' AND label CONTAINS '1 unread'")).firstMatch
+            .waitForExistence(timeout: 5), row.label)
+
+        // From the profile, and reporting a message
+        row.tap()
+        app.buttons["Arun Secret, profile"].tap()
+        XCTAssertTrue(app.buttons["Message"].waitForExistence(timeout: 10))
+        app.buttons["Message"].tap()
+        XCTAssertTrue(bubble("Good night").waitForExistence(timeout: 5))
+        bubble("Good night").press(forDuration: 1)
+        app.buttons["Report"].tap()
+        app.buttons["Harassment or threats"].tap()
+        XCTAssertTrue(app.staticTexts["Thanks. We'll look at this report."].waitForExistence(timeout: 5))
+
+        // He unmatches while the chat is open.
+        let match = (try await man.call("GET", "matches")["matches"] as! [[String: Any]])[0]["id"]!
+        try await man.call("DELETE", "matches/\(match)")
+        XCTAssertTrue(app.staticTexts["This chat has ended"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        socket.cancel()
+    }
+
+    /// A long conversation, and the server stopping for a while. That needs
+    /// someone who restarts it when a post says "restart server".
+    @MainActor
+    func testChatAfterOutage() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let (me, man, chat) = try await matched(base)
+        for n in 1...45 {
+            try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Message number \(n)."])
+        }
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Inbox"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.label.contains("45 unread"), row.label)
+        row.tap()
+        let bubble = { (text: String) in app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(bubble("Message number 45.").waitForExistence(timeout: 5))
+        XCTAssertTrue(bubble("Message number 45.").isHittable, "doesn't start at the newest message")
+        for _ in 0..<12 where !bubble("Message number 1.").exists { app.swipeDown() }
+        XCTAssertTrue(bubble("Message number 1.").waitForExistence(timeout: 5), "older messages are not loaded")
+        snap(app, "history")
+        for _ in 0..<14 where !(bubble("Message number 45.").exists && bubble("Message number 45.").isHittable) { app.swipeUp() }
+
+        try await man.post("restart server", photos: 1)
+        try await Task.sleep(for: .seconds(4))
+        let field = app.descendants(matching: .any)["composer"].firstMatch
+        field.tap()
+        field.typeText("Written while offline")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(bubble("You: Written while offline, not sent").waitForExistence(timeout: 10), app.debugDescription)
+        sleep(1)
+        snap(app, "offline")
+        let composer = field.frame.minY
+        XCTAssertLessThan(bubble("You: Written while offline").frame.maxY, composer, "one's own new message is hidden")
+        XCTAssertTrue(bubble("You: Written while offline, sent").waitForExistence(timeout: 60), "not sent after the server came back")
+        try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "I got it"])
+        XCTAssertTrue(bubble("I got it").waitForExistence(timeout: 5), "not connected again")
+        sleep(1)
+        XCTAssertLessThan(bubble("I got it").frame.maxY, composer, "the new message is hidden")
+        snap(app, "back")
+        // Reading further up, a new message doesn't move the page.
+        app.swipeDown()
+        app.swipeDown()
+        sleep(1)
+        XCTAssertFalse(bubble("I got it").exists && bubble("I got it").isHittable)
+        try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "One more"])
+        sleep(2)
+        XCTAssertFalse(bubble("One more").exists && bubble("One more").isHittable, "the page jumped")
+        let list = try await man.call("GET", "conversations/\(chat)/messages")["messages"] as! [[String: Any]]
+        XCTAssertEqual(list.filter { $0["body"] as? String == "Written while offline" }.count, 1)
     }
 
     @MainActor

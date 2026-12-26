@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The Inbox of a real account: requests to answer, matches, and requests
+/// The Inbox of a real account: requests to answer, chats, and requests
 /// still waiting for an answer.
 struct RequestsView: View {
-    enum Route: Hashable { case profile(Creator), post(Post) }
+    enum Route: Hashable { case chat(String), profile(Creator), post(Post) }
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -16,12 +16,13 @@ struct RequestsView: View {
         let top = path.last // read here, or the pages below would see an old path
         NavigationStack(path: $path) {
             FormPage {
-                if inbox.isLoading {
+                let chats = app.chat?.threads ?? []
+                if inbox.isLoading || app.chat?.isLoading == true {
                     ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
-                } else if let problem = inbox.problem {
+                } else if let problem = inbox.problem ?? app.chat?.problem {
                     note(problem)
-                    GroupedSection { Button("Try again") { Task { await inbox.load() } } }
-                } else if inbox.interests.isEmpty && inbox.matches.isEmpty {
+                    GroupedSection { Button("Try again") { Task { await refresh() } } }
+                } else if inbox.interests.isEmpty && chats.isEmpty {
                     note("When someone sends you an interest, or accepts yours, you'll see it here.")
                 }
                 if !inbox.pendingInterests.isEmpty {
@@ -43,9 +44,9 @@ struct RequestsView: View {
                         }
                     }
                 }
-                if !inbox.matches.isEmpty {
-                    GroupedSection(header: "Matches", uppercaseHeader: false) {
-                        ForEach(inbox.matches) { row($0.person, $0.summary) }
+                if !chats.isEmpty {
+                    GroupedSection(header: "Chats", uppercaseHeader: false) {
+                        ForEach(chats) { chatRow($0) }
                     }
                 }
                 if !inbox.sentPending.isEmpty {
@@ -54,19 +55,64 @@ struct RequestsView: View {
                     }
                 }
             }
-            .refreshable { await inbox.load() }
+            .refreshable { await refresh() }
             .background(c.bg.ignoresSafeArea())
             .navigationTitle("Inbox")
             .navigationDestination(for: Route.self) { route in
                 switch route {
+                case let .chat(id): LiveChatView(threadID: id) { path.append(.profile($0)) }
                 case let .profile(creator):
                     ProfileView(subject: .creator(creator), onPost: { path.append(.post($0)) },
                                 isTopmost: top == .profile(creator))
                 case let .post(post): PostPage(post: post).hidesTabBar()
                 }
             }
-            .task { await inbox.load() }
+            .onAppear(perform: openPending)
+            .onChange(of: app.pendingChat) { openPending() }
         }
+    }
+
+    private func refresh() async {
+        await app.inbox.load()
+        await app.chat?.loadThreads()
+    }
+
+    /// Opens a chat another screen asked for.
+    private func openPending() {
+        guard let id = app.pendingChat else { return }
+        app.pendingChat = nil
+        path = [.chat(id)]
+    }
+
+    private func chatRow(_ thread: ChatThread) -> some View {
+        let c = theme.colors, unread = thread.unread > 0, typing = app.chat?.typing.contains(thread.id) ?? false
+        let last = thread.last.map { ($0.fromMe ? "You: " : "") + $0.preview } ?? "Say hello 👋"
+        return Button { path.append(.chat(thread.id)) } label: {
+            HStack(spacing: 12) {
+                Avatar(initial: thread.person.initial, tint: Color(hex: thread.person.tint.a), size: 48, photo: thread.person.photo)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(thread.person.name).textStyle(theme.type.h3).foregroundStyle(c.fg).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(ChatTime.short(thread.updatedAt)).textStyle(theme.type.footnote).foregroundStyle(unread ? c.pri : c.mut)
+                    }
+                    HStack {
+                        Text(typing ? "typing…" : last).textStyle(theme.type.label).fontWeight(unread ? .semibold : .regular)
+                            .foregroundStyle(typing ? c.ok : unread ? c.fg : c.mut).lineLimit(1)
+                        Spacer(minLength: 4)
+                        if unread {
+                            Text(thread.unread > 99 ? "99+" : "\(thread.unread)").font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                                .foregroundStyle(c.pfg).padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
+                                .background(Capsule().fill(c.pri))
+                                .accessibilityLabel("\(thread.unread) unread")
+                        }
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     private func answer(_ interest: Interest, _ work: @escaping () async -> Void) {

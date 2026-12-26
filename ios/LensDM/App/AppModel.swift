@@ -33,6 +33,8 @@ final class AppModel {
     let services: AppServices
     let feed: FeedModel
     let inbox: InboxModel
+    /// Nil with sample data.
+    let chat: ChatModel?
     let assistant: AssistantModel
     let blindDate = BlindDateModel()
 
@@ -96,11 +98,14 @@ final class AppModel {
         self.services = services
         feed = FeedModel(services: services)
         inbox = InboxModel(services: services)
+        chat = services.chat.map(ChatModel.init)
         assistant = AssistantModel(services: services)
         phase = startInApp ? .app : .onboarding
         if services.account.isLive {
             phase = .loading
             me = .blank
+            chat?.onError = { [weak self] in self?.showError($0) }
+            chat?.onRequestsChanged = { [weak self] in await self?.refreshRequests() }
             feed.onError = { [weak self] in self?.showError($0) }
             feed.onFollowed = { [weak self] in self?.follows.formUnion($0) }
         }
@@ -213,6 +218,11 @@ final class AppModel {
     /// Switches to Inbox and opens the chat with someone (once an interest
     /// is accepted).
     func openChat(with creator: Creator) {
+        if isLive {
+            guard let match = inbox.match(with: creator) else { return }
+            pendingChat = match.conversationID
+            return tab = .inbox
+        }
         pendingChat = inbox.openChat(with: creator)
         tab = .inbox
     }

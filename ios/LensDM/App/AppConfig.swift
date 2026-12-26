@@ -31,7 +31,7 @@ enum AppConfig {
         #endif
     }
 
-    /// The account, posts and people are real. Everything else still shows sample data.
+    /// The account, posts, people and chats are real. Everything else still shows sample data.
     static func services() -> AppServices {
         var services = AppServices.mock
         if !usesMock {
@@ -42,6 +42,7 @@ enum AppConfig {
             #endif
             services.account = LiveAccountService(api: api)
             services.social = LiveSocialService(api: api)
+            services.chat = LiveChatService(api: api)
         }
         return services
     }

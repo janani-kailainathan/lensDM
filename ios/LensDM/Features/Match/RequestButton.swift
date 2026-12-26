@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where things stand with a real person: send a request, take it back,
-/// accept theirs, or already matched.
+/// accept theirs, or write to them.
 struct RequestButton: View {
     let creator: Creator
     @Environment(AppModel.self) private var app
@@ -13,11 +13,11 @@ struct RequestButton: View {
         case .none: ("Send interest", .favorite, true)
         case .sent: ("Interest sent", .check, false)
         case .received: ("Accept interest", .favorite, true)
-        case .accepted: ("Matched", .check, false)
+        case .accepted: ("Message", .chatBubble, true)
         }
         Button { act() } label: { Label(label, systemImage: icon.rawValue) }
             .buttonStyle(.ld(prominent ? .primary : .tonal, size: .compact))
-            .allowsHitTesting(!busy && app.interestState(with: creator) != .accepted)
+            .allowsHitTesting(!busy)
             .confirmationDialog("Take back your interest?", isPresented: $confirmsWithdraw, titleVisibility: .visible) {
                 Button("Take back", role: .destructive) { run { await app.withdrawRequest(to: creator) } }
             } message: {
@@ -30,7 +30,7 @@ struct RequestButton: View {
         case .none: run { await app.sendRequest(to: creator) }
         case .sent: confirmsWithdraw = true
         case .received: run { if let i = app.inbox.interest(with: creator) { await app.acceptRequest(i) } }
-        case .accepted: break
+        case .accepted: app.openChat(with: creator)
         }
     }
 

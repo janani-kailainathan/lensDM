@@ -102,6 +102,8 @@ struct AppServices {
     var horoscope: any HoroscopeService
     /// Real posts and people. Nil with sample data.
     var social: LiveSocialService?
+    /// Real conversations. Nil with sample data.
+    var chat: LiveChatService?
 
     static let mock = AppServices(
         feed: MockFeedService(),

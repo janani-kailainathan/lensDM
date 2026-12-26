@@ -33,6 +33,7 @@ enum APIError: LocalizedError, Equatable {
             case "daily_limit_reached": return "You've reached today's limit. Try again tomorrow."
             case "verification_required": return "Get verified first."
             case "already_matched": return "You're already matched."
+            case "chat_unavailable": return "This person can't chat until they are verified again."
             case "interest_pending": return "They haven't answered your last request yet."
             case "interest_already_received": return "This person already sent you an interest."
             case "interest_too_soon": return "You can't ask this person again yet."
@@ -73,6 +74,23 @@ final class APIClient {
         token = nil
         keychain.delete()
     }
+
+    /// A WebSocket. It has no time limit of its own, because it is quiet for long.
+    func socket(_ path: String) -> URLSessionWebSocketTask {
+        var parts = URLComponents(url: baseURL.appending(path: "v1/" + path), resolvingAgainstBaseURL: false)!
+        parts.scheme = parts.scheme == "http" ? "ws" : "wss"
+        var request = URLRequest(url: parts.url!)
+        if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
+        return Self.sockets.webSocketTask(with: request)
+    }
+
+    private static let sockets: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 7 * 24 * 3600
+        return URLSession(configuration: config)
+    }()
+
+    static func decoded<T: Decodable>(_ type: T.Type, _ data: Data) -> T? { try? decoder.decode(type, from: data) }
 
     // MARK: Requests
 

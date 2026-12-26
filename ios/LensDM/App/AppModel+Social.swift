@@ -61,6 +61,7 @@ extension AppModel {
             inbox.add(try await social.accept(interest.id))
             Haptics.success()
             withAnimation(.spring(duration: 0.4)) { celebration = Celebration(name: interest.person.firstName) }
+            await chat?.loadThreads()
         }
     }
 
@@ -77,6 +78,7 @@ extension AppModel {
             guard let match = inbox.match(with: creator) else { return }
             try await social.unmatch(match.id)
             inbox.remove(creator)
+            chat?.remove(creator)
             showToast("You're no longer matched")
         }
     }
@@ -120,6 +122,26 @@ extension AppModel {
         }
     }
 
+    func report(_ creator: Creator, message: ChatEntry, reason: ReportReason) async {
+        guard let social = services.social, let id = creator.profileID else { return }
+        do {
+            try await social.report(id, message: message.serverID, reason: reason)
+            showToast("Thanks. We'll look at this report.")
+        } catch {
+            showError(error)
+        }
+    }
+
+    /// Something about requests or matches changed on the server.
+    func refreshRequests() async {
+        let asked = inbox.sentPending.map(\.person.handle)
+        await inbox.load()
+        if let yes = inbox.matches.first(where: { asked.contains($0.person.handle) }) {
+            Haptics.success()
+            showToast("\(yes.person.firstName) accepted your interest")
+        }
+    }
+
     func block(_ creator: Creator) async -> Bool {
         guard let social = services.social, let id = creator.profileID else { return false }
         do {
@@ -127,6 +149,7 @@ extension AppModel {
             follows.remove(creator.handle)
             feed.remove { $0.creator.handle == creator.handle }
             inbox.remove(creator)
+            chat?.remove(creator)
             showToast("You blocked @\(creator.handle)")
             return true
         } catch {

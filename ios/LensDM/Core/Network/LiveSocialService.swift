@@ -84,9 +84,10 @@ final class LiveSocialService {
         return list.blocked
     }
 
-    func report(_ profileID: String, post postID: String?, reason: ReportReason) async throws {
+    func report(_ profileID: String, post postID: String? = nil, message messageID: String? = nil, reason: ReportReason) async throws {
         var body = ["profile_id": profileID, "reason": reason.rawValue]
         body["post_id"] = postID
+        body["message_id"] = messageID
         try await api.send("POST", "reports", json: JSONSerialization.data(withJSONObject: body))
     }
 
@@ -140,7 +141,7 @@ final class LiveSocialService {
 
     // MARK: Answers
 
-    fileprivate nonisolated struct CardData: Decodable, Sendable {
+    nonisolated struct CardData: Decodable, Sendable {
         let id, handle, firstName, city, job: String
         let lastName: String?
         let verified: Bool
@@ -159,7 +160,7 @@ final class LiveSocialService {
     }
 
     fileprivate nonisolated struct MatchData: Decodable, Sendable {
-        let id: String
+        let id, conversationId: String
         let person: CardData
     }
 
@@ -223,7 +224,7 @@ private extension LiveSocialService.PostData {
     }
 }
 
-private extension LiveSocialService.CardData {
+extension LiveSocialService.CardData {
     var summary: String { ["\(age)", city, job].filter { !$0.isEmpty }.joined(separator: " · ") }
 
     func creator() -> Creator {
@@ -241,7 +242,7 @@ private extension LiveSocialService.InterestData {
 }
 
 private extension LiveSocialService.MatchData {
-    func match() -> MatchedPerson { MatchedPerson(id: id, person: person.creator(), summary: person.summary) }
+    func match() -> MatchedPerson { MatchedPerson(id: id, conversationID: conversationId, person: person.creator(), summary: person.summary) }
 }
 
 private extension LiveSocialService.ReportData {

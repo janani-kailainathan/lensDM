@@ -6,13 +6,18 @@ Native SwiftUI app built from the Claude Design prototype ("Tala App",
 The account is on the backend (`../backend`): sign-in, profile, photos,
 settings, the birth chart and the ID check. So are posts and people: the feed
 (newest first, pull down for new ones), reactions, follows, profiles, photo
-posts, reporting and blocking; and interest requests, matches and
-compatibility. Daily readings and LDM still show sample data.
+posts, reporting and blocking; and interest requests, matches,
+compatibility and chat. Daily readings and LDM still show sample data.
 
 With a real account the app hides what the server doesn't have: video, sounds,
 comments, sharing links, Discover and Blind date. Compatibility is shown on a
-profile, system by system, because the server gives no overall score. Until
-chat is connected, the Inbox lists requests and matches (`RequestsView`).
+profile, system by system, because the server gives no overall score. The Inbox
+of a real account is `RequestsView`: requests and chats.
+
+`ChatModel` holds the chats. While the app is open it keeps one WebSocket, and
+loads what it missed after every connect. A message has an ID from the start, so
+sending it again never makes a second one. Messages that were not sent yet are
+lost when the app is closed.
 
 The server has no Sinhala porondam yet (planned for after launch), so a real
 account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
@@ -165,7 +170,7 @@ feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
 settings and deletion, birth details, the ID check, the feed, posting,
-reporting, blocking, requests, matches and compatibility. It is skipped unless `make run` is running in `backend/`.
+reporting, blocking, requests, matches, compatibility and chat. It is skipped unless `make run` is running in `backend/`.
 
 ## Not built yet
 
@@ -174,7 +179,7 @@ Placeholders show a toast saying so.
 - Real video/photo playback (AVPlayer) and the camera (AVFoundation);
   media and viewfinder are striped placeholders. Camera filters and text are
   drawn as SwiftUI effects for now (`Create/CameraEffects.swift`)
-- The backend for chat, daily readings and LDM (see the top). The screens
+- The backend for daily readings and LDM (see the top). The screens
   already call service protocols; `AppConfig.services()` chooses who answers.
   Phone sign-in exists only with sample data.
 - Blind date video (calls are simulated: the camera and the other person are

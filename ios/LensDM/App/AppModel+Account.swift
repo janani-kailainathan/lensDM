@@ -261,6 +261,8 @@ extension AppModel {
         if isLive {
             feed.reset()
             inbox.reset()
+            chat?.reset()
+            pendingChat = nil
             follows = []
             me = .blank
             verification = Verification()

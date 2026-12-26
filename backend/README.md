@@ -30,7 +30,7 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | Command | What it does |
 | --- | --- |
 | `make up` / `make down` | Start / stop Postgres and MinIO (data is kept) |
-| `make people` | While `make run` is running: add 10 made-up people. `make people TO=<username>` also has two of them send you an interest, and everyone you asked says yes |
+| `make people` | While `make run` is running: add 10 made-up people. `make people TO=<username>` also has two of them send you an interest, everyone you asked says yes, and your matches write or answer |
 | `make run` | Run the API on `dev`, the admin website at http://localhost:8081 and the public website at http://localhost:8082 |
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |

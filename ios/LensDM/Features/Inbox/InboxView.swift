@@ -527,7 +527,7 @@ private struct ReadTicks: View {
 }
 
 /// Three dots while the other person types.
-private struct TypingBubble: View {
+struct TypingBubble: View {
     @Environment(\.theme) private var theme
 
     var body: some View {

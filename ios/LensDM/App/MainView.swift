@@ -8,6 +8,7 @@ struct MainView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
     @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var app = app
@@ -18,7 +19,7 @@ struct MainView: View {
             Tab("Inbox", systemImage: Icon.forum.rawValue, value: AppTab.inbox) {
                 Group { if app.isLive { RequestsView() } else { InboxView() } }.tabBarHiddenWhen(app.tabBarHidden)
             }
-            .badge(app.inbox.badgeCount)
+            .badge(app.inbox.badgeCount + (app.chat?.unreadThreads ?? 0))
             Tab("Horoscope", systemImage: Icon.nightsStay.rawValue, value: AppTab.horoscope) {
                 HoroscopeTabView().tabBarHiddenWhen(app.tabBarHidden)
             }
@@ -31,7 +32,10 @@ struct MainView: View {
         }
         .tint(app.mediaOnScreen ? theme.media.fg : theme.colors.pri)
         .background(theme.colors.bg.ignoresSafeArea())
-        .task { if app.isLive { await app.inbox.load() } }
+        // Connected while the app is open; loads everything on each connect.
+        .task(id: scenePhase == .background) {
+            if scenePhase != .background, let id = app.me.id { await app.chat?.run(myID: id) }
+        }
         .alert("Get verified first", isPresented: $app.asksToVerify) {
             Button("Not now", role: .cancel) {}
             Button("Get verified") { app.openMyProfile(tab: "verify") }

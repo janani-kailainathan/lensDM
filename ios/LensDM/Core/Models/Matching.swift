@@ -3,6 +3,7 @@ import Foundation
 /// Someone who said yes, on the server.
 struct MatchedPerson: Identifiable {
     let id: String
+    let conversationID: String
     let person: Creator
     /// Age, city and job.
     let summary: String

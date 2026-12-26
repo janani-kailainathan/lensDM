@@ -2,8 +2,8 @@
 // app by hand. Run it with `make people` while `make run` is running. Running
 // it again changes nothing.
 //
-// With -to <username>, some of them also send that person an interest, and
-// everyone who was asked by that person says yes.
+// With -to <username>, some of them also send that person an interest, everyone
+// who was asked by that person says yes, and matches write or answer.
 package main
 
 import (
@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math/rand/v2"
 	"net/http"
 	"strings"
 	"time"
@@ -183,6 +184,51 @@ func run(ctx context.Context, to string) error {
 	return meet(ctx, pool, clients, to)
 }
 
+var answers = []string{
+	"That sounds lovely. Tell me more!",
+	"I was just thinking about you. How was your day?",
+	"My family would like to hear more about yours.",
+	"Ha, same here! What do you do on weekends?",
+}
+
+// write says hello in a new conversation, or answers if it is m's turn.
+func write(c client, m made, to string) error {
+	var list struct {
+		Conversations []struct {
+			ID          string
+			Person      struct{ ID string }
+			LastMessage *struct {
+				Sender string `json:"sender_id"`
+				ID     string
+			} `json:"last_message"`
+		}
+	}
+	if err := c.call("GET", "conversations", nil, &list); err != nil {
+		return err
+	}
+	for _, chat := range list.Conversations {
+		if chat.Person.ID != to || (chat.LastMessage != nil && chat.LastMessage.Sender != to) {
+			continue
+		}
+		text := "Hello! I'm " + m.first + ". Nice to meet you."
+		if chat.LastMessage != nil {
+			text = answers[rand.IntN(len(answers))]
+			if err := c.call("PUT", "conversations/"+chat.ID+"/read", map[string]string{"message_id": chat.LastMessage.ID}, nil); err != nil {
+				return err
+			}
+		}
+		if err := c.call("POST", "conversations/"+chat.ID+"/messages", map[string]string{"client_id": uuid(), "body": text}, nil); err != nil {
+			return err
+		}
+		log.Printf("%s wrote to you", m.first)
+	}
+	return nil
+}
+
+func uuid() string {
+	return fmt.Sprintf("%08x-%04x-4%03x-8%03x-%012x", rand.Uint32(), rand.IntN(1<<16), rand.IntN(1<<12), rand.IntN(1<<12), rand.Int64N(1<<48))
+}
+
 // add creates one person, unless they are there already.
 func add(ctx context.Context, pool *pgxpool.Pool, c client, m made, n int) (bool, error) {
 	if err := c.call("GET", "me/profile", nil, nil); err == nil {
@@ -254,6 +300,9 @@ func meet(ctx context.Context, pool *pgxpool.Pool, clients []client, to string) 
 					log.Printf("%s said yes to you", m.first)
 				}
 			}
+		}
+		if err := write(clients[i], m, id); err != nil {
+			return err
 		}
 		if asked || sent == 2 {
 			continue
