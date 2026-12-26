@@ -189,7 +189,7 @@ final class LiveSocialService {
     fileprivate nonisolated struct PostData: Decodable, Sendable {
         struct Author: Decodable {
             let id, handle, firstName: String
-            let verified, followed: Bool
+            let verified, followed, fits: Bool
             let photoUrl: URL?
         }
         struct Photo: Decodable { let url: URL }
@@ -205,7 +205,7 @@ final class LiveSocialService {
         struct Stats: Decodable { let followers, following, posts, reactions: Int }
         let id, handle, firstName, gender, community, motherTongue, education, job, city, bio: String
         let lastName: String?
-        let verified, followed: Bool
+        let verified, followed, fits: Bool
         let age: Int
         let heightCm: Int?
         let photoUrls: [URL]
@@ -217,7 +217,7 @@ private extension LiveSocialService.PostData {
     func post() -> Post {
         let creator = Creator(handle: author.handle, name: author.firstName, isVerified: author.verified, isFeatured: false,
                               followers: 0, following: 0, totalLikes: 0, bio: "", tint: MyProfile.blank.tint, role: nil,
-                              profileID: author.id, photo: author.photoUrl)
+                              profileID: author.id, photo: author.photoUrl, fits: author.fits)
         return Post(id: id, creator: creator, media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
                     likeCount: reactionCount - (myReaction == nil ? 0 : 1), commentCount: 0, shareCount: 0,
                     myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden)
@@ -270,7 +270,7 @@ private extension LiveSocialService.PersonData {
         let creator = Creator(handle: handle, name: name, isVerified: verified, isFeatured: false,
                               followers: stats.followers, following: stats.following, totalLikes: stats.reactions, bio: bio,
                               tint: MyProfile.blank.tint, role: gender == "female" ? .bride : .groom,
-                              profileID: id, photo: photoUrls.first)
+                              profileID: id, photo: photoUrls.first, fits: fits)
         let facts = [("Community", community), ("Mother tongue", motherTongue), ("Education", education),
                      ("Height", heightCm.map(Height.text) ?? "")].filter { !$0.1.isEmpty }
         return Person(creator: creator, summary: ["\(age)", city, job].filter { !$0.isEmpty }.joined(separator: " · "),

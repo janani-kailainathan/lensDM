@@ -59,6 +59,8 @@ final class AppModel {
     var myChart: MyChart = MockData.myChart
     var verification = Verification()
     var prefs = SettingsPrefs()
+    var matchPreferences = MatchPreferences()
+    @ObservationIgnored var savingPreferences: Task<Void, Never>?
     var language: AppLanguage = .english
     var interests: Set<String> = ["Cooking", "Music"]
     var follows: Set<String> = []

@@ -89,6 +89,7 @@ type Author struct {
 	Verified  bool    `json:"verified"`
 	PhotoURL  *string `json:"photo_url"`
 	Followed  bool    `json:"followed"` // by the person asking
+	Fits      bool    `json:"fits"`     // the preferences of the person asking
 }
 
 // Photo is one photo of a post.
@@ -191,6 +192,7 @@ SELECT po.id::text, po.caption, po.audio_key, po.hidden_at IS NOT NULL, po.creat
        p.id::text, p.handle, p.first_name, pe.verified_at IS NOT NULL,
        (SELECT object_key FROM profile_photos WHERE profile_id = p.id AND status = 'approved' ORDER BY position LIMIT 1),
        EXISTS (SELECT 1 FROM follows WHERE follower_profile_id = $1 AND followed_profile_id = p.id),
+       fits_preferences($1, p.id),
        (SELECT json_agg(json_build_object('url', object_key, 'width', width, 'height', height) ORDER BY position) FROM post_media WHERE post_id = po.id),
        (SELECT count(*) FROM likes WHERE post_id = po.id),
        (SELECT reaction FROM likes WHERE post_id = po.id AND profile_id = $1)
@@ -205,7 +207,7 @@ func (s *Service) query(ctx context.Context, where string, args ...any) ([]Post,
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Post, error) {
 		var p Post
 		err := row.Scan(&p.ID, &p.Caption, &p.AudioURL, &p.Hidden, &p.CreatedAt,
-			&p.Author.ID, &p.Author.Handle, &p.Author.FirstName, &p.Author.Verified, &p.Author.PhotoURL, &p.Author.Followed,
+			&p.Author.ID, &p.Author.Handle, &p.Author.FirstName, &p.Author.Verified, &p.Author.PhotoURL, &p.Author.Followed, &p.Author.Fits,
 			&p.Photos, &p.ReactionCount, &p.MyReaction)
 		p.CreatedAt = p.CreatedAt.UTC()
 		for i := range p.Photos {

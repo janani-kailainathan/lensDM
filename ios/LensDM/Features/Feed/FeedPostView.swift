@@ -159,6 +159,15 @@ struct FeedPostView: View {
             .accessibilityValue(post.creator.isVerified ? "Verified" : isLive ? "Not verified" : "")
             .accessibilityHint(captionOpen ? "Hides the caption" : "Shows the caption")
 
+            if post.creator.fits {
+                Label("Fits your preferences", systemImage: "heart.fill")
+                    .textStyle(theme.type.caption)
+                    .foregroundStyle(m.fg)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Capsule().fill(m.base.opacity(0.6)))
+                    .allowsHitTesting(false)
+            }
+
             if captionOpen {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {

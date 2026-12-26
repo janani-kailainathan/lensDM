@@ -7,10 +7,15 @@ The account is on the backend (`../backend`): sign-in, profile, photos,
 settings, the birth chart and the ID check. So are posts and people: the feed
 (newest first, pull down for new ones), reactions, follows, profiles, photo
 posts, reporting and blocking; and interest requests, matches,
-compatibility and chat; and the free month and the paid plan. Daily readings and LDM still show sample data.
+compatibility and chat; and the free month and the paid plan.
+
+The server marks who fits the match preferences (bride or groom, age, community);
+the feed and profiles show the mark and hide nobody.
 
 With a real account the app hides what the server doesn't have: video, sounds,
-comments, sharing links, Discover and Blind date. Compatibility is shown on a
+comments, sharing links, Discover, Blind date, the LDM tab, daily readings
+(Horoscope is only My chart) and the settings that would do nothing. All of that
+is still there with sample data (`-ldMock YES`). Compatibility is shown on a
 profile, system by system, because the server gives no overall score. The Inbox
 of a real account is `RequestsView`: requests and chats.
 
@@ -188,7 +193,8 @@ feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
 settings and deletion, birth details, the ID check, the feed, posting,
-reporting, blocking, requests, matches, compatibility, chat, notifications and the plan. It is
+reporting, blocking, requests, matches, compatibility, chat, notifications, the plan,
+match preferences and the copy of one's data. It is
 skipped unless `make run` is running in `backend/`.
 
 `LensDMTests` runs inside the app: buying, renewing and restoring in Xcode's test
@@ -196,7 +202,7 @@ store, against the same server.
 
 ## Not built yet
 
-Placeholders show a toast saying so.
+Only sample data shows these. Placeholders show a toast saying so.
 
 - Real video/photo playback (AVPlayer) and the camera (AVFoundation);
   media and viewfinder are striped placeholders. Camera filters and text are
@@ -206,9 +212,9 @@ Placeholders show a toast saying so.
   Phone sign-in exists only with sample data.
 - Blind date video (calls are simulated: the camera and the other person are
   placeholders); picking who to call is mock data
-- Settings rows marked "not built yet" (phone number, security, linked
-  sign-ins, match preferences, hidden words, drafts, saved
-  posts, help pages, download my data)
+- Settings rows marked "not built yet" (phone number, security, a second way to
+  sign in, hidden words, drafts, saved posts, report history), and who can
+  contact me, activity status, quiet hours
 - Real sign-in (Apple, Google), uploading a written horoscope
 - Astrologer chat, new chat, attachments, voice, sound search/trim, effects,
   gallery upload

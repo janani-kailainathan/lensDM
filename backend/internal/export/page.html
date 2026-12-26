@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your lensDM data</title>
+<style>
+:root { color-scheme: light dark }
+body { font: 17px/1.45 -apple-system, system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; overflow-wrap: anywhere }
+h2 { margin: 2.5rem 0 .5rem; font-size: 1.25rem }
+dl { margin: 0; padding: .75rem 0; border-top: 1px solid #8884; display: grid; grid-template-columns: 10rem 1fr; gap: .25rem 1rem }
+dt { opacity: .7 }
+dd { margin: 0; white-space: pre-line }
+dd span, dd a { display: block }
+@media (max-width: 30rem) { dl { grid-template-columns: 1fr } dd { margin-bottom: .4rem } }
+</style>
+</head>
+<body>
+<h1>Your lensDM data</h1>
+<p>Made on {{.Made}}. Keep this file private: it has your messages and your birth details in it.</p>
+<p>Links to photos you sent in chats work for 7 days. Links to your other photos work until you delete them.</p>
+<p>Not in this file: messages other people wrote to you, reports other people made, the pictures and video of your ID check, and your ID number, which we only keep in scrambled form.</p>
+{{range .Tables}}<h2>{{.Title}}</h2>
+{{range .Rows}}<dl>{{range .}}<dt>{{.Name}}</dt><dd>{{range .Values}}{{if .URL}}<a href="{{.URL}}">{{.Text}}</a>{{else}}<span>{{.Text}}</span>{{end}}{{end}}</dd>{{end}}</dl>
+{{end}}{{end}}</body>
+</html>

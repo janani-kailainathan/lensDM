@@ -207,6 +207,32 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/me/export:
+    get:
+      tags: [Account]
+      operationId: exportMe
+      summary: A copy of my data
+      description: |
+        One web page to save, with everything stored about the person. Links to
+        their chat photos work for 7 days. Also works for suspended accounts and
+        without a plan.
+      responses:
+        "200":
+          description: Success.
+          content:
+            text/html:
+              schema: { type: string }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429":
+          description: "`rate_limited`: others are doing this now. Try again in a moment"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/me/login-methods/apple:
     post:
       tags: [Account]
@@ -2382,6 +2408,7 @@ components:
           type: array
           items: { type: string }
         followed: { type: boolean, description: By me }
+        fits: { type: boolean, description: "Fits my partner preferences: bride or groom, age and community" }
         stats: { $ref: "#/components/schemas/ProfileStats" }
     Photo:
       type: object
@@ -2684,6 +2711,7 @@ components:
         verified: { type: boolean, description: Always show when someone is not verified }
         photo_url: { type: [string, "null"] }
         followed: { type: boolean, description: By me }
+        fits: { type: boolean, description: "Fits my partner preferences: bride or groom, age and community" }
     PostPhoto:
       type: object
       properties:

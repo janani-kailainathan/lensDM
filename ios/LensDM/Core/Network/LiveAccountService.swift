@@ -74,7 +74,11 @@ final class LiveAccountService: AccountService {
         let paused, notifyInterests, notifyMessages: Bool
     }
 
-    private nonisolated struct Seeking: Decodable, Sendable { let seeking: String }
+    private nonisolated struct PreferencesData: Decodable, Sendable {
+        let seeking: String
+        let minAge, maxAge: Int
+        let communities: [String]
+    }
 
     private nonisolated struct AccountData: Decodable, Sendable {
         struct Method: Decodable { let type: String }
@@ -84,24 +88,24 @@ final class LiveAccountService: AccountService {
     private func load() async throws -> AccountSnapshot {
         let profile: ProfileData = try await api.get("me/profile")
         async let settings: SettingsData = api.get("me/settings")
-        async let seeking: Seeking = api.get("me/partner-preferences")
+        async let preferences: PreferencesData = api.get("me/partner-preferences")
         async let account: AccountData = api.get("me")
         async let horoscope = loadHoroscope()
         async let verification = verification()
-        var out = try await snapshot(profile, settings: settings, seeking: seeking.seeking,
+        var out = try await snapshot(profile, settings: settings, preferences: preferences,
                                      logins: account.loginMethods.map(\.type.capitalized))
         out.horoscope = try await horoscope
         out.verification = try await verification
         return out
     }
 
-    private func snapshot(_ p: ProfileData, settings s: SettingsData, seeking: String, logins: [String]) throws -> AccountSnapshot {
+    private func snapshot(_ p: ProfileData, settings s: SettingsData, preferences: PreferencesData, logins: [String]) throws -> AccountSnapshot {
         guard let born = CalendarDay.date(from: p.dateOfBirth) else { throw APIError.unexpected }
         savedHeight = p.heightCm
         let me = MyProfile(
             id: p.id, handle: p.handle, firstName: p.firstName, lastName: p.lastName, gender: p.gender == "male" ? .male : .female,
             height: p.heightCm.map(Height.text) ?? "", community: p.community, tongue: .init(rawValue: p.motherTongue),
-            education: p.education, job: p.job, city: p.city, bio: p.bio, seeking: seeking == "bride" ? .bride : .groom,
+            education: p.education, job: p.job, city: p.city, bio: p.bio, seeking: preferences.seeking == "bride" ? .bride : .groom,
             followers: p.stats.followers, following: p.stats.following, totalLikes: p.stats.reactions,
             tint: MyProfile.blank.tint, photos: p.photos)
         return AccountSnapshot(profile: me, dateOfBirth: born, verified: p.verified, posts: p.stats.posts,
@@ -109,6 +113,8 @@ final class LiveAccountService: AccountService {
                                    language: AppLanguage(rawValue: s.language) ?? .english,
                                    visibility: s.visibleTo == "verified" ? .verified : s.visibleTo == "matches" ? .matches : .everyone,
                                    paused: s.paused, notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages),
+                               preferences: MatchPreferences(minAge: preferences.minAge, maxAge: min(preferences.maxAge, MatchPreferences.ages.upperBound),
+                                                             communities: preferences.communities),
                                logins: logins)
     }
 
@@ -129,14 +135,20 @@ final class LiveAccountService: AccountService {
         return try await load()
     }
 
+    func save(seeking: PartnerRole) async throws {
+        try await changePreferences(["seeking": seeking == .bride ? "bride" : "groom"])
+    }
+
+    func save(_ p: MatchPreferences) async throws {
+        try await changePreferences(["min_age": p.minAge, "max_age": p.maxAge, "communities": p.communities])
+    }
+
     /// The server replaces all preferences at once, so the ones this app does
     /// not show yet are sent back as they were.
-    func save(seeking: PartnerRole) async throws {
-        let value = seeking == .bride ? "bride" : "groom"
+    private func changePreferences(_ changes: [String: Any]) async throws {
         guard var all = try JSONSerialization.jsonObject(with: await api.send("GET", "me/partner-preferences")) as? [String: Any]
         else { throw APIError.unexpected }
-        guard all["seeking"] as? String != value else { return }
-        all["seeking"] = value
+        all.merge(changes) { _, new in new }
         try await api.send("PUT", "me/partner-preferences", json: JSONSerialization.data(withJSONObject: all))
     }
 
@@ -150,6 +162,8 @@ final class LiveAccountService: AccountService {
             language: s.language.rawValue, visibleTo: visibleTo, paused: s.paused,
             notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages))
     }
+
+    func exportData() async throws -> Data { try await api.send("GET", "me/export") }
 
     // MARK: Photos
 

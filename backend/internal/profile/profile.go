@@ -116,6 +116,7 @@ type Public struct {
 	Bio          string   `json:"bio"`
 	PhotoURLs    []string `json:"photo_urls"`
 	Followed     bool     `json:"followed"` // by the person asking
+	Fits         bool     `json:"fits"`     // the preferences of the person asking
 	Stats        Stats    `json:"stats"`
 }
 
@@ -342,10 +343,11 @@ SELECT p.id::text, p.handle, p.first_name, p.last_name, p.date_of_birth, pe.veri
        EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL
                AND m.profile_a_id = LEAST(p.id, $2) AND m.profile_b_id = GREATEST(p.id, $2)),
        EXISTS (SELECT 1 FROM follows WHERE follower_profile_id = $2 AND followed_profile_id = p.id),
+       fits_preferences($2, p.id),
        d.gender, d.height_cm, d.community, d.mother_tongue, d.education, d.job, d.city, d.bio, `+statsSQL+`
 FROM profiles p JOIN people pe ON pe.id = p.person_id JOIN profile_details d ON d.profile_id = p.id
 WHERE p.id = $1 AND profile_visible($2, p.id)`, id, viewerID).
-		Scan(&p.ID, &p.Handle, &p.FirstName, &last, &born, &p.Verified, &p.Matched, &p.Followed,
+		Scan(&p.ID, &p.Handle, &p.FirstName, &last, &born, &p.Verified, &p.Matched, &p.Followed, &p.Fits,
 			&p.Gender, &p.HeightCM, &p.Community, &p.MotherTongue, &p.Education, &p.Job, &p.City, &p.Bio,
 			&p.Stats.Followers, &p.Stats.Following, &p.Stats.Posts, &p.Stats.Reactions)
 	if errors.Is(err, pgx.ErrNoRows) {

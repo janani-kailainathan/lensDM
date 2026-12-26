@@ -37,6 +37,8 @@ struct Creator: Identifiable, Hashable, Sendable {
     /// Their ID on the server. Nil for sample people.
     var profileID: String? = nil
     var photo: URL? = nil
+    /// Fits the user's match preferences, says the server.
+    var fits = false
 
     var initial: String { String(name.prefix(1)) }
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }

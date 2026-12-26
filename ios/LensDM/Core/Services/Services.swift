@@ -70,6 +70,9 @@ protocol AccountService {
     func save(_ profile: MyProfile, dateOfBirth: Date) async throws -> AccountSnapshot
     func save(seeking: PartnerRole) async throws
     func save(_ settings: AccountSettings) async throws
+    func save(_ preferences: MatchPreferences) async throws
+    /// A web page with everything the server has about the person.
+    func exportData() async throws -> Data
     /// These return the new list. The first photo is the main one.
     func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto]
     func removePhoto(_ id: String) async throws -> [ProfilePhoto]

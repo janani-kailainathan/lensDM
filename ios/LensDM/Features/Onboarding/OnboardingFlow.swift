@@ -196,7 +196,7 @@ private struct WelcomeStep: View {
     var body: some View {
         let m = theme.media
         ZStack(alignment: .top) {
-            VideoWall()
+            VideoWall(showsPeople: !app.isLive)
                 .frame(height: 560)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .ignoresSafeArea()
@@ -228,13 +228,14 @@ private struct WelcomeStep: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Spacer(minLength: 0)
-                    matchPill
+                    if !app.isLive { matchPill }
                     VStack(alignment: .leading, spacing: 8) {
                         // Balanced over two lines, as in the design.
                         Text("Meet your match,\nthen meet the family.")
                             .textStyle(theme.type.display)
                             .foregroundStyle(m.fg)
-                        Text("Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you.")
+                        Text(app.isLive ? "Look for the verified mark: we have checked their ID. Compare your horoscopes by Vakya, Thirukanitham, astrology and numerology."
+                             : "Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you.")
                             .textStyle(theme.type.body)
                             .foregroundStyle(m.fgMuted)
                     }
@@ -465,6 +466,8 @@ private extension WelcomeStep {
 
 /// Three columns of people's videos drifting slowly behind the welcome text.
 private struct VideoWall: View {
+    /// Names and scores of sample people. Without them it is only colours.
+    let showsPeople: Bool
     @State private var drift = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -518,15 +521,15 @@ private struct VideoWall: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .overlay(alignment: .bottomLeading) {
-                HStack(spacing: 5) {
+                if showsPeople { HStack(spacing: 5) {
                     Circle().fill(a).frame(width: 18, height: 18).overlay(Circle().stroke(.white.opacity(0.6), lineWidth: 1.5))
                     Text("@\(tile.creator.handle)").font(.system(size: 11, weight: .semibold)).lineLimit(1)
                 }
                 .foregroundStyle(.white.opacity(0.85))
-                .padding(8)
+                .padding(8) }
             }
             .overlay(alignment: .topTrailing) {
-                if let p = tile.percent {
+                if showsPeople, let p = tile.percent {
                     Text("\(p)%")
                         .font(.system(size: 11, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(.white)

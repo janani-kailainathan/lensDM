@@ -116,9 +116,13 @@ func (r *R2) presignPut(ctx context.Context, b Bucket, key, contentType string, 
 }
 
 func (r *R2) presignGet(ctx context.Context, b Bucket, key string) (string, error) {
+	return r.presignGetFor(ctx, b, key, r.ttl)
+}
+
+func (r *R2) presignGetFor(ctx context.Context, b Bucket, key string, ttl time.Duration) (string, error) {
 	req, err := r.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
 		Bucket: aws.String(r.buckets[b]), Key: aws.String(key),
-	}, s3.WithPresignExpires(r.ttl))
+	}, s3.WithPresignExpires(ttl))
 	if err != nil {
 		return "", fmt.Errorf("presign download: %w", err)
 	}

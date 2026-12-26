@@ -123,6 +123,8 @@ struct PlanView: View {
             }
             .font(.footnote).frame(minHeight: 44)
             if required {
+                NavigationLink("Download my data") { DownloadDataView() }
+                    .font(.footnote).frame(minHeight: 44)
                 HStack(spacing: 24) {
                     Button("Sign out") { Task { await app.signOut() } }
                     Button("Delete account", role: .destructive) { confirmsDelete = true }

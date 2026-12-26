@@ -59,6 +59,7 @@ backend/
 │   ├── live/                # WebSocket connections to open apps
 │   ├── push/                # notifications through Apple
 │   ├── config/              # settings from environment variables
+│   ├── export/              # the copy of someone's data
 │   ├── database/            # connection pool, migration runner
 │   │   ├── migrations/      # numbered SQL files
 │   │   └── dbtest/          # clean database for integration tests
@@ -108,6 +109,10 @@ to sign in, and `DELETE /v1/me` erases the account. Deleting also withdraws our
 Apple access through a background job, retried for about two days if Apple is down.
 Look for `job failed` errors in the logs.
 
+`GET /v1/me/export` gives people a copy of their data as one web page. It works for
+suspended accounts and without a plan. A test fails when a new table is neither in
+the copy nor left out for a written reason.
+
 `make run` and `make docs` also accept a test login: `POST /v1/auth/dev` with
 `{"name": "amaya"}`. The same name always gets the same account. It is compiled in only
 with `-tags devlogin`, and such a program refuses to start in production.
@@ -140,6 +145,7 @@ location data from photos before uploading.
 
 `GET /v1/feed` returns everyone's posts, newest first. Pass `next_cursor` back as
 `?cursor=` for the next page. Always show when an author is not `verified`.
+`fits` says whether the author fits the reader's partner preferences.
 
 Who can see whom is one database function, `profile_visible`. Every feature that
 shows people or their content must use it.
@@ -280,7 +286,8 @@ without Docker, but skips those tests.
 | Background jobs (`jobs`), encryption (`secret`), settings (`config`) | One run per job with several servers, retries, tampering and wrong keys, stricter production settings |
 | Files (`storage`) | Real uploads to MinIO: wrong size, disguised files, replacing a file, private buckets, limits, clean-up |
 | Profiles (`profile`) | Validation, age limit by Sri Lankan date, locked details after verification, who can see what, photos, horoscope recalculation |
-| Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, daily limits under simultaneous requests |
+| Posts (`posts`) | Real photo and sound uploads, deletion of files, feed pages without gaps or repeats, who sees what, hidden posts, reactions, follows, who fits the preferences, daily limits under simultaneous requests |
+| Copy of my data (`export`) | Everything of mine and nothing of others, suspended and unfinished accounts, no table forgotten |
 | Matching and safety (`connections`) | Every request path, both people acting at the same moment, waiting times, limits, names and charts before and after a match, blocks, reports |
 | Chat (`chat`, `live`, `push`) | Real WebSockets, retries and both people sending at the same moment, blocking during a send, read marks, private photos and their clean-up, notifications against a fake Apple server |
 | Plans (`plans`) | A fake Apple that signs like the App Store: buying, renewing, failed payments, refunds, old and repeated news, forged and stolen purchases; Apple's real certificates |

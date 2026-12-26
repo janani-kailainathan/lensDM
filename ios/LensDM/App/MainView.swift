@@ -32,8 +32,10 @@ struct MainView: View {
             Tab("Me", systemImage: Icon.person.rawValue, value: AppTab.me) {
                 MeView().tabBarHiddenWhen(app.tabBarHidden)
             }
-            Tab("LDM", systemImage: Icon.sparkles.rawValue, value: AppTab.ask, role: .search) {
-                AssistantView()
+            if !app.isLive { // after launch, with the AI plan
+                Tab("LDM", systemImage: Icon.sparkles.rawValue, value: AppTab.ask, role: .search) {
+                    AssistantView()
+                }
             }
         }
         .tint(app.mediaOnScreen ? theme.media.fg : theme.colors.pri)

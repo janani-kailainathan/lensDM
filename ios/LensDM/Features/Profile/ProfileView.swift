@@ -374,7 +374,11 @@ struct ProfileView: View {
         if let person {
             if fitsMe || !person.facts.isEmpty {
                 GroupedSection(separatorInset: 58) {
-                    if fitsMe { fitRow }
+                    if fitsMe {
+                        fitRow
+                        infoRow(symbol: "slider.horizontal.3", tone: .neutral, label: "Your preferences",
+                                value: person.creator.fits ? "Fits" : "Doesn't fit")
+                    }
                     ForEach(person.facts, id: \.name) { fact in
                         infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: fact.name, value: fact.value)
                     }

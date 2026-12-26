@@ -827,7 +827,7 @@ final class LiveAccountTests: XCTestCase {
 
         // My chart
         app.tabBars.buttons["Horoscope"].tap()
-        app.buttons["My chart"].tap()
+        XCTAssertFalse(app.buttons["Forecast"].exists, "there are no real readings yet")
         XCTAssertTrue(app.staticTexts["Vakya · Tamil"].waitForExistence(timeout: 5))
         snap(app, "chart1")
         app.swipeUp()
@@ -857,6 +857,102 @@ final class LiveAccountTests: XCTestCase {
         row("Try again").tap()
         XCTAssertTrue(app.staticTexts["The code in the video was not the right one."].waitForExistence(timeout: 5))
         snap(app, "rejected")
+    }
+
+    /// Match preferences, who sees the chart, the help pages and the copy of
+    /// one's data. And nothing in Settings that isn't real.
+    @MainActor
+    func testPreferencesAndHelp() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let man = try await Other.signUp(api, base + "m") // Tamil Hindu, born in 1996
+        try await man.post("Hello", photos: 1)
+        let me = try await Other.signUp(api, base + "w", firstName: "Amaya", gender: "female")
+        try await me.addBirth()
+        try await me.call("PUT", "me/partner-preferences", ["seeking": "groom", "min_age": 18, "max_age": 99, "numerology_system": "CHALDEAN"])
+
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let handle = app.buttons["@\(man.name)"].firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 15), app.debugDescription)
+        let mark = app.staticTexts["Fits your preferences"].firstMatch
+        XCTAssertTrue(mark.exists, app.debugDescription)
+        snap(app, "fits")
+        XCTAssertFalse(app.buttons["LDM"].exists, "the assistant is not real yet")
+
+        func row(_ start: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+        }
+        func open(_ title: String) {
+            for _ in 0..<8 where !row(title).isHittable { app.swipeUp(velocity: .slow) }
+            row(title).tap()
+        }
+        let back = { app.navigationBars.buttons.firstMatch.tap() }
+        app.tabBars.buttons["Me"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(row("Match preferences").waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Match preferences").label.contains("Any age"), row("Match preferences").label)
+        snap(app, "settings1")
+
+        open("Match preferences")
+        row("Youngest").tap()
+        app.buttons["25"].tap()
+        app.buttons["Muslim"].tap()
+        snap(app, "preferences")
+        back() // at once: the choice is saved all the same
+        XCTAssertTrue(row("Match preferences").label.contains("25 or older, Muslim"), row("Match preferences").label)
+        try await Task.sleep(for: .seconds(2))
+        let saved = try await me.call("GET", "me/partner-preferences")
+        XCTAssertEqual(saved["min_age"] as? Int, 25)
+        XCTAssertEqual(saved["communities"] as? [String], ["Muslim"])
+        XCTAssertEqual(saved["numerology_system"] as? String, "CHALDEAN", "a preference the app doesn't show was lost")
+
+        open("Who can see my chart")
+        app.buttons["All verified"].tap()
+        back()
+        try await Task.sleep(for: .seconds(2))
+        let birth = try await me.call("GET", "me/horoscope")["birth"] as? [String: Any]
+        XCTAssertEqual(birth?["visible_to"] as? String, "verified")
+        XCTAssertEqual((birth?["birth_time"] as? String)?.prefix(5), "06:30")
+
+        open("Safety tips")
+        XCTAssertTrue(app.staticTexts["Never send money"].waitForExistence(timeout: 5))
+        snap(app, "safety")
+        back()
+        open("Help")
+        XCTAssertTrue(app.staticTexts["How does matching work?"].waitForExistence(timeout: 5))
+        snap(app, "help")
+        back()
+        open("Download my data")
+        app.buttons["Prepare my data"].tap()
+        let save = app.buttons["Save or send the file"]
+        XCTAssertTrue(save.waitForExistence(timeout: 15), app.debugDescription)
+        snap(app, "download")
+        save.tap()
+        sleep(3)
+        snap(app, "share")
+        app.terminate()
+
+        // The same after a restart, and nothing that isn't built
+        app.launchArguments.removeAll { $0 == "-ldSignedOut" || $0 == "YES" }
+        app.launch()
+        XCTAssertTrue(handle.waitForExistence(timeout: 15))
+        XCTAssertFalse(mark.exists, "he does not fit any more")
+        app.tabBars.buttons["Me"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(row("Match preferences").waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Match preferences").label.contains("25 or older, Muslim"), row("Match preferences").label)
+        var seen = ""
+        for i in 0..<5 {
+            seen += app.debugDescription // one call for the whole page
+            snap(app, "all\(i)")
+            app.swipeUp()
+        }
+        XCTAssertTrue(seen.contains("label: 'Sign out"), "did not reach the end")
+        XCTAssertTrue(seen.contains("label: 'Pause my profile"), "a page was skipped")
+        for gone in ["Blind date", "Who can contact", "Activity status", "Hidden words", "Daily horoscope", "Quiet hours", "Video and data",
+                     "Drafts", "Saved posts", "Report history", "Linked sign-ins"] {
+            XCTAssertFalse(seen.contains("label: '\(gone)"), "\(gone) is not real yet")
+        }
     }
 
     @MainActor

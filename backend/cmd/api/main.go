@@ -21,6 +21,7 @@ import (
 	"lensdm/internal/config"
 	"lensdm/internal/connections"
 	"lensdm/internal/database"
+	"lensdm/internal/export"
 	"lensdm/internal/jobs"
 	"lensdm/internal/live"
 	"lensdm/internal/matching"
@@ -189,7 +190,7 @@ func run() error {
 	}()
 
 	// --- HTTP ---------------------------------------------------------------
-	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher, plans: plansSvc})
+	router := newRouter(routerDeps{logger: logger, ping: pool.Ping, auth: authSvc, uploads: uploads, profiles: profiles, verify: verify, posts: postsSvc, connections: links, chat: chats, live: hub, push: pusher, plans: plansSvc, export: export.New(pool, uploads, logger)})
 
 	servers := []*http.Server{newServer(":"+cfg.Port, router)}
 

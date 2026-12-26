@@ -14,6 +14,7 @@ import (
 	"lensdm/internal/chat"
 	"lensdm/internal/connections"
 	"lensdm/internal/docs"
+	"lensdm/internal/export"
 	"lensdm/internal/httpx"
 	"lensdm/internal/live"
 	"lensdm/internal/plans"
@@ -40,6 +41,7 @@ type routerDeps struct {
 	live        *live.Hub
 	push        *push.Service
 	plans       *plans.Service
+	export      *export.Service
 }
 
 // healthResponse is the body of GET /healthz.
@@ -73,6 +75,8 @@ func newRouter(d routerDeps) http.Handler {
 		v1.Use(accessLog(d.logger), middleware.Timeout(requestTimeout))
 		d.auth.Routes(v1)
 		d.plans.Webhooks(v1)
+		// Everyone may have a copy of their data, also suspended or without a plan.
+		v1.With(d.auth.RequireSession).Get("/me/export", d.export.ServeHTTP)
 		v1.Group(func(app chi.Router) {
 			app.Use(d.auth.RequireSession, auth.RequireActive)
 			d.plans.Routes(app)

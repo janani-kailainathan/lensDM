@@ -22,6 +22,7 @@ import (
 	"lensdm/internal/auth"
 	"lensdm/internal/chat"
 	"lensdm/internal/connections"
+	"lensdm/internal/export"
 	"lensdm/internal/httpx"
 	"lensdm/internal/live"
 	"lensdm/internal/matching"
@@ -74,7 +75,7 @@ func normalize(method, path string) string {
 }
 
 func TestOpenAPIDocumentsEveryRoute(t *testing.T) {
-	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}, plans: &plans.Service{}})
+	router := newRouter(routerDeps{logger: slog.New(slog.DiscardHandler), auth: &auth.Service{}, uploads: &storage.Uploads{}, profiles: &profile.Service{}, verify: &verification.Service{}, posts: &posts.Service{}, connections: &connections.Service{}, chat: &chat.Service{}, live: &live.Hub{}, push: &push.Service{}, plans: &plans.Service{}, export: &export.Service{}})
 
 	var code []string
 	err := chi.Walk(router.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {

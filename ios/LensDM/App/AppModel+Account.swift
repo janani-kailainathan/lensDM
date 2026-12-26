@@ -89,6 +89,7 @@ extension AppModel {
         verification = account.verification
         myPostCount = account.posts
         show(account.settings)
+        matchPreferences = account.preferences
     }
 
     private func blankHoroscope(name: String, dateOfBirth: Date) -> Horoscope {
@@ -151,6 +152,19 @@ extension AppModel {
         }
     }
 
+    /// Saves only who sees the charts, not birth details being typed.
+    func saveChartVisibility(_ v: Horoscope.Visibility) async {
+        guard isLive, let old = saved?.horoscope?.details, old.visibility != v else { return }
+        var details = old
+        details.visibility = v
+        do {
+            saved?.horoscope = try await services.account.save(details)
+        } catch {
+            horoscope.visibility = old.visibility
+            showError(error)
+        }
+    }
+
     // MARK: ID check
 
     func submit(_ id: IDSubmission) async throws {
@@ -209,9 +223,29 @@ extension AppModel {
         do {
             try await services.account.save(seeking: me.seeking)
             saved?.profile.seeking = me.seeking
+            await feed.refresh() // others fit now
         } catch {
             if let old = saved?.profile.seeking { me.seeking = old }
             showError(error)
+        }
+    }
+
+    /// Saves shortly after the last change, also when the page was left.
+    func matchPreferencesChanged() {
+        savingPreferences?.cancel()
+        savingPreferences = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, isLive, let old = saved?.preferences, matchPreferences != old else { return }
+            let chosen = matchPreferences
+            do {
+                try await services.account.save(chosen)
+                saved?.preferences = chosen
+                await feed.refresh() // others fit now
+            } catch is CancellationError { // a newer change is being saved
+            } catch {
+                matchPreferences = old
+                showError(error)
+            }
         }
     }
 
@@ -288,6 +322,7 @@ extension AppModel {
 
     private func leave(message: String?) {
         saved = nil
+        savingPreferences?.cancel()
         if isLive {
             feed.reset()
             inbox.reset()

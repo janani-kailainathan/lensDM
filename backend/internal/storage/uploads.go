@@ -80,6 +80,15 @@ func (u *Uploads) PrivateURL(ctx context.Context, b Bucket, key string) (string,
 	return u.r2.presignGet(ctx, b, key)
 }
 
+// LongestLink is how long a private link can work at most.
+const LongestLink = 7 * 24 * time.Hour
+
+// LongPrivateURL is PrivateURL for someone's own files in the copy of their
+// data, which they may open days later.
+func (u *Uploads) LongPrivateURL(ctx context.Context, b Bucket, key string) (string, error) {
+	return u.r2.presignGetFor(ctx, b, key, LongestLink)
+}
+
 // Upload tells an app how to send one file.
 type Upload struct {
 	ID        string            `json:"id"`

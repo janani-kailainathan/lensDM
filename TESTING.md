@@ -55,7 +55,14 @@ made-up people say hello; run it again and they answer.
 - [ ] Text, photos, hearts, read marks
 - [ ] Unmatch, report and block in the ⋯ menu
 
-## 4. On a real iPhone
+## 4. Settings (works in the automated tests; try it yourself)
+
+- [ ] Match preferences: "Fits your preferences" appears on the right posts
+- [ ] Download my data: save the file, open it, and read whether it is clear
+- [ ] Read Help and Safety tips. The texts are mine: change what you don't like
+- [ ] Nothing in the app says "not built yet"
+
+## 5. On a real iPhone
 
 The app must first be set up to reach the Mac over Wi-Fi.
 
@@ -64,7 +71,7 @@ The app must first be set up to reach the Mac over Wi-Fi.
 - [ ] Recording the ID video with the real camera
 - [ ] Scrolling a long feed for some minutes
 
-## 5. Needs the Apple Developer membership
+## 6. Needs the Apple Developer membership
 
 - [ ] Sign in with Apple
 - [ ] Buying with a sandbox Apple Account, and in TestFlight
@@ -75,7 +82,7 @@ The app must first be set up to reach the Mac over Wi-Fi.
 - [ ] The number on the app's icon goes up and down
 - [ ] Notifications in Sinhala and Tamil
 
-## 6. Needs the other accounts and the real server
+## 7. Needs the other accounts and the real server
 
 - [ ] Sign in with Google
 - [ ] Photos on Cloudflare R2, and the admin website behind Cloudflare Access
@@ -83,7 +90,7 @@ The app must first be set up to reach the Mac over Wi-Fi.
 - [ ] Live chat through Cloudflare
 - [ ] The first deployment
 
-## 7. Before launch
+## 8. Before launch
 
 - [ ] 10 to 20 people on TestFlight
 - [ ] Someone who speaks Tamil and Sinhala checks the texts and star names

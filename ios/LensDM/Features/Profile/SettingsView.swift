@@ -51,17 +51,20 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if !app.isLive { // nobody has a phone number or password at launch
+                if app.isLive {
+                    FormRow(icon: "person.badge.key.fill", tone: .brand, title: "You sign in with",
+                            value: app.saved?.logins.joined(separator: ", "))
+                } else { // nobody has a phone number or password at launch
                     soonRow("phone.fill", .verified, "Phone number", "+94 77 ••• 4521")
                     soonRow("key.fill", .neutral, "Password & security")
+                    soonRow("link", .brand, "Linked sign-ins", "Google")
                 }
-                soonRow("link", .brand, "Linked sign-ins", app.saved?.logins.joined(separator: ", ") ?? "Google")
                 FormLinkRow(icon: "translate", tone: .gold, title: "Language", value: app.language.native) {
                     ChoicePage(title: "Language", options: AppLanguage.allCases, label: \.native, selection: $app.language)
                 }
             }
 
-            GroupedSection(header: "Matching", footer: app.isLive ? "You see how well someone fits on the profiles of these people." : "Only people who fit these show match scores in your feed.",
+            GroupedSection(header: "Matching", footer: app.isLive ? "You see how well your horoscopes fit on the profiles of these people." : "Only people who fit these show match scores in your feed.",
                            separatorInset: 58) {
                 FormLinkRow(icon: "heart.fill", tone: .brand, title: "Looking for", value: app.me.seeking.rawValue) {
                     ChoicePage(title: "Looking for", options: PartnerRole.allCases, label: \.rawValue, selection: $app.me.seeking)
@@ -78,18 +81,22 @@ struct SettingsView: View {
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
-                soonRow("slider.horizontal.3", .neutral, "Match preferences", "24–32")
-                FormLinkRow(icon: "video.fill", tone: .brand, title: "Blind date",
-                            value: prefs.blindDateAvailable ? "\(prefs.blindDateMinutes) min calls" : "Off") {
-                    BlindDateSettings()
+                FormLinkRow(icon: "slider.horizontal.3", tone: .neutral, title: "Match preferences",
+                            value: app.matchPreferences.summary) { MatchPreferencesView() }
+                if !app.isLive {
+                    FormLinkRow(icon: "video.fill", tone: .brand, title: "Blind date",
+                                value: prefs.blindDateAvailable ? "\(prefs.blindDateMinutes) min calls" : "Off") {
+                        BlindDateSettings()
+                    }
                 }
             }
 
             GroupedSection(header: "Privacy",
                            footer: prefs.paused
-                               ? "Your profile is hidden from the feed, Discover and matches. Chats you already have stay open."
+                               ? "Your profile is hidden from the feed\(app.isLive ? "" : ", Discover and matches"). Chats you already have stay open."
                                : "Pause to hide your profile without deleting anything.",
                            separatorInset: 58) {
+                if !app.isLive {
                 FormLinkRow(icon: "checkmark.message.fill", tone: .verified, title: "Who can contact me",
                             value: prefs.contact.rawValue) {
                     ChoicePage(title: "Who can contact me", options: SettingsPrefs.Contact.allCases, label: \.rawValue,
@@ -100,10 +107,14 @@ struct SettingsView: View {
                     TogglePage(title: "Activity Status", label: "Show when I'm active", isOn: $app.prefs.showActivity,
                                footer: "People you've matched with can see when you were last active. Turn this off and you won't see theirs either.")
                 }
-                FormLinkRow(icon: "eye.fill", tone: .gold, title: "Who can see my chart",
-                            value: app.horoscope.visibility.rawValue) {
-                    ChoicePage(title: "Who can see my chart", options: Horoscope.Visibility.allCases, label: \.rawValue,
-                               selection: $app.horoscope.visibility)
+                }
+                if app.hasChart {
+                    FormLinkRow(icon: "eye.fill", tone: .gold, title: "Who can see my chart",
+                                value: app.horoscope.visibility.rawValue) {
+                        ChoicePage(title: "Who can see my chart", options: Horoscope.Visibility.allCases, label: \.rawValue,
+                                   selection: $app.horoscope.visibility)
+                            .onChange(of: app.horoscope.visibility) { _, v in Task { await app.saveChartVisibility(v) } }
+                    }
                 }
                 FormLinkRow(icon: "lock.fill", tone: .neutral, title: "Profile visibility",
                             value: prefs.visibility.rawValue) {
@@ -114,8 +125,8 @@ struct SettingsView: View {
                     FormLinkRow(icon: "nosign", tone: .danger, title: "Blocked accounts", value: nil) { BlockedPeopleView() }
                 } else {
                     soonRow("nosign", .danger, "Blocked accounts", "\(prefs.blocked.count)")
+                    soonRow("minus.circle.fill", .warning, "Hidden words", "\(prefs.hiddenWords.count)")
                 }
-                soonRow("minus.circle.fill", .warning, "Hidden words", "\(prefs.hiddenWords.count)")
                 FormToggleRow(icon: "pause.circle.fill", tone: .neutral, title: "Pause my profile", isOn: $app.prefs.paused)
                     .onChange(of: prefs.paused) { _, on in app.showToast(on ? "Profile paused" : "Your profile is visible again") }
             }
@@ -137,11 +148,13 @@ struct SettingsView: View {
                 }
                 FormToggleRow(icon: "heart.fill", tone: .brand, title: "Interests and matches", isOn: $app.prefs.notifyInterests)
                 FormToggleRow(icon: "message.fill", tone: .verified, title: "Messages", isOn: $app.prefs.notifyMessages)
-                FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)
-                FormToggleRow(icon: "moon.zzz.fill", tone: .neutral, title: "Quiet hours", isOn: $app.prefs.quietHours)
+                if !app.isLive {
+                    FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)
+                    FormToggleRow(icon: "moon.zzz.fill", tone: .neutral, title: "Quiet hours", isOn: $app.prefs.quietHours)
+                }
             }
 
-            GroupedSection(header: "Content", separatorInset: 58) {
+            if !app.isLive { GroupedSection(header: "Content", separatorInset: 58) {
                 FormLinkRow(icon: "cellularbars", tone: .neutral, title: "Video and data",
                             value: prefs.dataSaver ? "Data saver on" : nil) {
                     TogglePage(title: "Video and Data", label: "Data saver", isOn: $app.prefs.dataSaver,
@@ -149,7 +162,7 @@ struct SettingsView: View {
                 }
                 soonRow("square.and.pencil", .warning, "Drafts", "0")
                 soonRow("bookmark.fill", .brand, "Saved posts", "0")
-            }
+            } }
 
             GroupedSection(header: "Appearance", footer: "Automatic follows your phone's light or dark setting.",
                            separatorInset: 58) {
@@ -165,27 +178,19 @@ struct SettingsView: View {
             }
 
             GroupedSection(header: "Safety", separatorInset: 58) {
-                soonRow("cross.case.fill", .verified, "Safety tips")
-                soonRow("flag.fill", .warning, "Report history", "0")
+                FormLinkRow(icon: "cross.case.fill", tone: .verified, title: "Safety tips") { SafetyTipsView() }
+                if !app.isLive { soonRow("flag.fill", .warning, "Report history", "0") }
             }
 
             GroupedSection(header: "Support", separatorInset: 58) {
-                soonRow("questionmark.circle.fill", .neutral, "Help")
+                FormLinkRow(icon: "questionmark.circle.fill", tone: .neutral, title: "Help") { HelpView() }
                 webRow("doc.text.fill", "Terms of use", "terms")
                 webRow("hand.raised.fill", "Privacy policy", "privacy")
-                soonRow("info.circle.fill", .neutral, "About LensDM", "1.0")
+                FormRow(icon: "info.circle.fill", tone: .neutral, title: "Version", value: AppConfig.version)
             }
 
             GroupedSection(header: "Your data", separatorInset: 58) {
-                Button {
-                    guard !app.isLive else { return app.showToast("Download my data is not built yet") }
-                    app.prefs.dataRequested = true
-                    app.showToast("We'll email you a copy within 48 hours")
-                } label: {
-                    FormRow(icon: "arrow.down.to.line", tone: .brand, title: "Download my data",
-                            value: prefs.dataRequested ? "Requested" : nil)
-                }
-                .buttonStyle(.plain)
+                FormLinkRow(icon: "arrow.down.to.line", tone: .brand, title: "Download my data") { DownloadDataView() }
                 Button { confirmsDelete = true } label: {
                     FormRow(icon: "trash.fill", tone: .danger, title: "Delete account", titleColor: c.err,
                             accessory: .chevron)

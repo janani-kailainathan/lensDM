@@ -23,6 +23,12 @@ enum AppConfig {
         #endif
     }
 
+    /// Such as "1.0 (12)".
+    static var version: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+    }
+
     static var websiteURL: URL {
         #if DEBUG
         URL(string: "http://localhost:8082")!

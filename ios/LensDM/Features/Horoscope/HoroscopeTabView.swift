@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Horoscope tab: the daily reading and nakath, matches ranked by
-/// compatibility, and the user's own chart.
+/// compatibility, and the user's own chart. Real accounts have only the chart
+/// until there are real readings.
 struct HoroscopeTabView: View {
     enum Page: Hashable { case forecast, matches, chart }
 
@@ -16,8 +17,8 @@ struct HoroscopeTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    pagePicker
-                    switch page {
+                    if !app.isLive { pagePicker }
+                    switch app.isLive ? .chart : page {
                     case .forecast: ForecastPage()
                     case .matches: MatchesPage { matchFor = $0 }
                     case .chart:
@@ -48,9 +49,7 @@ struct HoroscopeTabView: View {
         let count = app.horoscopeMatches.count
         return Picker("Horoscope view", selection: $page) {
             Text("Forecast").tag(Page.forecast)
-            if !app.isLive { // real scores come with interests and matches
-                Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
-            }
+            Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
             Text("My chart").tag(Page.chart)
         }
         .pickerStyle(.segmented)

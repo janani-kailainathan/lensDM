@@ -17,6 +17,7 @@ struct AccountSnapshot {
     var verified: Bool
     var posts: Int
     var settings: AccountSettings
+    var preferences = MatchPreferences()
     /// Such as "Apple" and "Google".
     var logins: [String]
     /// Nil until birth details are saved.

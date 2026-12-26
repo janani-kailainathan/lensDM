@@ -19,5 +19,4 @@ struct SettingsPrefs: Hashable, Sendable {
     var dataSaver = false
     var blocked = ["spam.account"]
     var hiddenWords: [String] = []
-    var dataRequested = false
 }

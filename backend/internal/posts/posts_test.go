@@ -321,6 +321,44 @@ func TestWhoSeesPosts(t *testing.T) {
 	check("everyone again", true)
 }
 
+// The feed marks who fits, and hides nobody.
+func TestFitsPreferences(t *testing.T) {
+	e := newEnv(t)
+	her, me := e.person(t, "amaya"), e.person(t, "ruwan") // she is a woman born in 1996
+	e.post(t, her)
+	e.exec(t, `UPDATE profile_details SET community = 'Tamil Hindu' WHERE profile_id = $1`, her.id)
+	age := func(years int) { // on her birthday today
+		e.exec(t, `UPDATE profiles SET date_of_birth = (NOW() AT TIME ZONE 'Asia/Colombo')::date - make_interval(years => $2) WHERE id = $1`, her.id, years)
+	}
+	check := func(why string, p profile.Preferences, want bool) {
+		t.Helper()
+		e.ok(t, me, "PUT", "/me/partner-preferences", p, nil)
+		var list posts.List
+		var them profile.Public
+		e.ok(t, me, "GET", "/feed", nil, &list)
+		e.ok(t, me, "GET", "/profiles/"+her.id, nil, &them)
+		if len(list.Posts) != 1 || list.Posts[0].Author.Fits != want || them.Fits != want {
+			t.Errorf("%s: %+v, on the profile %v, want %v", why, list.Posts, them.Fits, want)
+		}
+	}
+	age(30)
+	check("a bride of any age", profile.Preferences{Seeking: "bride", MinAge: 18, MaxAge: 99}, true)
+	check("a groom", profile.Preferences{Seeking: "groom", MinAge: 18, MaxAge: 99}, false)
+	check("the oldest age", profile.Preferences{Seeking: "bride", MinAge: 25, MaxAge: 30}, true)
+	check("too old", profile.Preferences{Seeking: "bride", MinAge: 25, MaxAge: 29}, false)
+	check("too young", profile.Preferences{Seeking: "bride", MinAge: 31, MaxAge: 40}, false)
+	check("her community", profile.Preferences{Seeking: "bride", MinAge: 18, MaxAge: 99, Communities: []string{"Muslim", "tamil hindu"}}, true)
+	check("another community", profile.Preferences{Seeking: "bride", MinAge: 18, MaxAge: 99, Communities: []string{"Muslim"}}, false)
+	e.exec(t, `UPDATE profile_details SET community = '' WHERE profile_id = $1`, her.id)
+	check("no community filled in", profile.Preferences{Seeking: "bride", MinAge: 18, MaxAge: 99, Communities: []string{"Muslim"}}, false)
+
+	var own profile.Public
+	e.ok(t, her, "PUT", "/me/partner-preferences", profile.Preferences{Seeking: "bride", MinAge: 18, MaxAge: 99}, nil)
+	if e.ok(t, her, "GET", "/profiles/"+her.id, nil, &own); own.Fits {
+		t.Error("nobody fits their own preferences")
+	}
+}
+
 func TestHiddenPost(t *testing.T) {
 	e := newEnv(t)
 	a, b := e.person(t, "amaya"), e.person(t, "ruwan")
