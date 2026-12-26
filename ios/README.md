@@ -7,7 +7,7 @@ The account is on the backend (`../backend`): sign-in, profile, photos,
 settings, the birth chart and the ID check. So are posts and people: the feed
 (newest first, pull down for new ones), reactions, follows, profiles, photo
 posts, reporting and blocking; and interest requests, matches,
-compatibility and chat. Daily readings and LDM still show sample data.
+compatibility and chat; and the free month and the paid plan. Daily readings and LDM still show sample data.
 
 With a real account the app hides what the server doesn't have: video, sounds,
 comments, sharing links, Discover and Blind date. Compatibility is shown on a
@@ -18,6 +18,10 @@ of a real account is `RequestsView`: requests and chats.
 loads what it missed after every connect. A message has an ID from the start, so
 sending it again never makes a second one. Messages that were not sent yet are
 lost when the app is closed.
+
+`PlanModel` sells one monthly plan through the App Store. The server decides
+what is paid: the app only passes on what Apple signed, and finishes a payment
+after the server has it. When the plan has ended, `PlanView` is the only page.
 
 The server has no Sinhala porondam yet (planned for after launch), so a real
 account offers Vakya, Thirukanitham, Astrology and Numerology. Birth places are
@@ -30,6 +34,12 @@ searched with Apple Maps, which gives their position and time zone.
    type any name; the same name always opens the same account. Only debug builds
    have this button and only a `dev` server accepts it. Sign in with Apple and
    Google wait for their developer accounts.
+
+To see an ended free month: `make end-trial TO=<username>` in `backend/`, then
+leave the app and come back. Run from Xcode, the app buys from the test store in
+`LensDMTests/LensDM.storekit`; nothing is paid, and only a `dev` server accepts
+it. Apple's simulator for iOS 26.5 has a fault that makes every test store fail
+("The App Store can't be reached"). The `PurchaseTests` are skipped there.
 
 Launch arguments for debug builds:
 
@@ -170,7 +180,11 @@ feed.
 
 `LiveAccountTests` runs against a real server: sign-up, restart, photo, profile,
 settings and deletion, birth details, the ID check, the feed, posting,
-reporting, blocking, requests, matches, compatibility and chat. It is skipped unless `make run` is running in `backend/`.
+reporting, blocking, requests, matches, compatibility, chat and the plan. It is
+skipped unless `make run` is running in `backend/`.
+
+`LensDMTests` runs inside the app: buying, renewing and restoring in Xcode's test
+store, against the same server.
 
 ## Not built yet
 

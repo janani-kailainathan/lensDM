@@ -14,11 +14,19 @@
 			remoteGlobalIDString = A1D0000000000000000000A6;
 			remoteInfo = LensDM;
 		};
+		A1D0000000000000000000EA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1D0000000000000000000A9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A1D0000000000000000000A6;
+			remoteInfo = LensDM;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A1D0000000000000000000A1 /* LensDM.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LensDM.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1D0000000000000000000C1 /* LensDMUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LensDMUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1D0000000000000000000E1 /* LensDMTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LensDMTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -30,6 +38,11 @@
 		A1D0000000000000000000C2 /* LensDMUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = LensDMUITests;
+			sourceTree = "<group>";
+		};
+		A1D0000000000000000000E2 /* LensDMTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LensDMTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +62,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0000000000000000000E3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +77,7 @@
 			children = (
 				A1D0000000000000000000A2 /* LensDM */,
 				A1D0000000000000000000C2 /* LensDMUITests */,
+				A1D0000000000000000000E2 /* LensDMTests */,
 				A1D0000000000000000000A5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +87,7 @@
 			children = (
 				A1D0000000000000000000A1 /* LensDM.app */,
 				A1D0000000000000000000C1 /* LensDMUITests.xctest */,
+				A1D0000000000000000000E1 /* LensDMTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -118,6 +140,29 @@
 			productReference = A1D0000000000000000000C1 /* LensDMUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		A1D0000000000000000000E6 /* LensDMTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1D0000000000000000000F1 /* Build configuration list for PBXNativeTarget "LensDMTests" */;
+			buildPhases = (
+				A1D0000000000000000000E7 /* Sources */,
+				A1D0000000000000000000E3 /* Frameworks */,
+				A1D0000000000000000000E8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1D0000000000000000000E9 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1D0000000000000000000E2 /* LensDMTests */,
+			);
+			name = LensDMTests;
+			packageProductDependencies = (
+			);
+			productName = LensDMTests;
+			productReference = A1D0000000000000000000E1 /* LensDMTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -132,6 +177,10 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					A1D0000000000000000000C6 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = A1D0000000000000000000A6;
+					};
+					A1D0000000000000000000E6 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = A1D0000000000000000000A6;
 					};
@@ -155,6 +204,7 @@
 			targets = (
 				A1D0000000000000000000A6 /* LensDM */,
 				A1D0000000000000000000C6 /* LensDMUITests */,
+				A1D0000000000000000000E6 /* LensDMTests */,
 			);
 		};
 /* End PBXProject section */
@@ -168,6 +218,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1D0000000000000000000C8 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1D0000000000000000000E8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -191,6 +248,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1D0000000000000000000E7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -198,6 +262,11 @@
 			isa = PBXTargetDependency;
 			target = A1D0000000000000000000A6 /* LensDM */;
 			targetProxy = A1D0000000000000000000CA /* PBXContainerItemProxy */;
+		};
+		A1D0000000000000000000E9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A1D0000000000000000000A6 /* LensDM */;
+			targetProxy = A1D0000000000000000000EA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -345,6 +414,23 @@
 			};
 			name = Debug;
 		};
+		A1D0000000000000000000F2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lensdm.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LensDM.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LensDM";
+			};
+			name = Debug;
+		};
 		A1D0000000000000000000D3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -358,6 +444,23 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = LensDM;
+			};
+			name = Release;
+		};
+		A1D0000000000000000000F3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lensdm.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LensDM.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LensDM";
 			};
 			name = Release;
 		};
@@ -387,6 +490,15 @@
 			buildConfigurations = (
 				A1D0000000000000000000D2 /* Debug */,
 				A1D0000000000000000000D3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1D0000000000000000000F1 /* Build configuration list for PBXNativeTarget "LensDMTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1D0000000000000000000F2 /* Debug */,
+				A1D0000000000000000000F3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

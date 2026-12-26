@@ -43,6 +43,7 @@ enum AppConfig {
             services.account = LiveAccountService(api: api)
             services.social = LiveSocialService(api: api)
             services.chat = LiveChatService(api: api)
+            services.plan = LivePlanService(api: api)
         }
         return services
     }

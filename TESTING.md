@@ -1,0 +1,86 @@
+# Still to test
+
+What has not been tested yet, and how to test it. Tick a line when it works, and
+write what went wrong under it. Automated tests are described in `ios/README.md`
+and `backend/README.md`.
+
+Last updated: 26 December 2026.
+
+## 1. Buying a plan (before launch, not tested at all)
+
+The code is written, but no purchase has ever been made with it. Xcode's test
+store fails on the iOS 26.5 simulator, which is a fault on Apple's side.
+
+What is needed: another simulator version. One developer says iOS 26.2 seems to
+work. It is a download of several GB:
+
+    xcodebuild -downloadPlatform iOS -buildVersion 26.2
+
+Then make an iPhone with that version in Xcode (Window > Devices and Simulators),
+start the server with `make run` in `backend/`, and run `LensDMTests` on it.
+They must pass, not be skipped. They cover:
+
+- [ ] The price is shown
+- [ ] A payment that fails changes nothing
+- [ ] Buying starts the plan
+- [ ] A renewal reaches the server
+- [ ] Another LensDM account can't use the same purchase
+- [ ] A purchase that a parent must approve starts after the approval
+
+By hand, running the app from Xcode on that simulator:
+
+- [ ] Settings > Plan > Subscribe, with Apple's payment sheet
+- [ ] Cancel the payment sheet: nothing changes
+- [ ] Manage subscription opens Apple's page
+- [ ] Restore purchase, after deleting and installing the app again
+
+## 2. The plan pages (works in the automated test; look at it yourself)
+
+1. In `backend/`: `make run`, then sign in to the app.
+2. In a second terminal: `make end-trial TO=<your username>`.
+3. Leave the app and come back.
+
+- [ ] The page "Keep using LensDM" replaces the app
+- [ ] Sign out and Delete account work there
+- [ ] The texts are clear
+
+On the iOS 26.5 simulator this page says "The App Store can't be reached"
+instead of the price.
+
+## 3. Chat (works in the automated tests; try it yourself)
+
+You must be verified and matched. `make people TO=<your username>` makes the
+made-up people say hello; run it again and they answer.
+
+- [ ] Text, photos, hearts, read marks
+- [ ] Unmatch, report and block in the ⋯ menu
+
+## 4. On a real iPhone
+
+The app must first be set up to reach the Mac over Wi-Fi.
+
+- [ ] Everything above
+- [ ] Slow or lost mobile connection, while chatting and while posting
+- [ ] Recording the ID video with the real camera
+- [ ] Scrolling a long feed for some minutes
+
+## 5. Needs the Apple Developer membership
+
+- [ ] Sign in with Apple
+- [ ] Buying with a sandbox Apple Account, and in TestFlight
+- [ ] Apple telling our server about renewals, failed payments and refunds
+- [ ] Notifications
+
+## 6. Needs the other accounts and the real server
+
+- [ ] Sign in with Google
+- [ ] Photos on Cloudflare R2, and the admin website behind Cloudflare Access
+- [ ] The database on Neon
+- [ ] Live chat through Cloudflare
+- [ ] The first deployment
+
+## 7. Before launch
+
+- [ ] 10 to 20 people on TestFlight
+- [ ] Someone who speaks Tamil and Sinhala checks the texts and star names
+- [ ] 15 to 20 real charts to check Vakya

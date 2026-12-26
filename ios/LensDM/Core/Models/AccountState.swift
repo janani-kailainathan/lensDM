@@ -5,6 +5,8 @@ enum AccountState {
     case signedOut
     /// Signed in, but "About you" is not filled in yet.
     case needsProfile
+    /// Signed in, but the free month or plan has ended.
+    case needsPlan
     case ready(AccountSnapshot)
 }
 

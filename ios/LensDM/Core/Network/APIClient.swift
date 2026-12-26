@@ -29,7 +29,9 @@ enum APIError: LocalizedError, Equatable {
             case "verification_pending": return "We're still checking your last request."
             case "already_verified": return "You're already verified with this kind of ID."
             case "rate_limited", "too_many_uploads": return "Too many tries. Please wait a while."
-            case "plan_required": return "Your free month is over."
+            case "plan_required": return "Your free month or plan has ended."
+            case "purchase_in_use": return "This subscription belongs to another LensDM account."
+            case "invalid_purchase": return "This purchase can't be confirmed."
             case "daily_limit_reached": return "You've reached today's limit. Try again tomorrow."
             case "verification_required": return "Get verified first."
             case "already_matched": return "You're already matched."
@@ -50,6 +52,8 @@ enum APIError: LocalizedError, Equatable {
 final class APIClient {
     /// Called when the server no longer accepts the token.
     var onSignedOut: (() -> Void)?
+    /// Called when the free month or the plan has ended.
+    var onPlanRequired: (() -> Void)?
 
     private let baseURL: URL
     private let keychain: Keychain
@@ -127,6 +131,7 @@ final class APIClient {
             forgetToken()
             onSignedOut?()
         }
+        if code == "plan_required", used == token { onPlanRequired?() }
         throw APIError.server(status: status, code: code)
     }
 

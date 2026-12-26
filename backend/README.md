@@ -31,6 +31,7 @@ curl -s localhost:8080/healthz  # {"status":"ok"}
 | --- | --- |
 | `make up` / `make down` | Start / stop Postgres and MinIO (data is kept) |
 | `make people` | While `make run` is running: add 10 made-up people. `make people TO=<username>` also has two of them send you an interest, everyone you asked says yes, and your matches write or answer |
+| `make end-trial TO=<username>` | End the free month of a person on the dev database, to try paying |
 | `make run` | Run the API on `dev`, the admin website at http://localhost:8081 and the public website at http://localhost:8082 |
 | `make docs` | Same, with API docs at http://localhost:8080/docs |
 | `make test` | Every test, on the separate `lensdm_test` database |
@@ -195,8 +196,9 @@ The server checks Apple's signature against the root certificate in
 needed. News that is old or arrives twice changes nothing.
 
 Test purchases (TestFlight and Apple's reviewers) work on production too, because Apple
-reviews the app there. The admin website marks them. Purchases made with an Xcode
-StoreKit file are refused: use a sandbox Apple account.
+reviews the app there. The admin website marks them. Purchases from
+Xcode's test store cost nothing and anyone can make them, so only `dev` builds (`make run`)
+accept them. `make end-trial TO=<username>` ends a free month on `dev`.
 
 A login or ID document gets one free month. After an account is deleted, only a keyed
 hash of each stays for a year, to check this. The privacy policy must say so.

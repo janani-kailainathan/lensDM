@@ -153,8 +153,11 @@ func marked(c *x509.Certificate, id asn1.ObjectIdentifier) bool {
 
 // openTransaction also checks that the payment is for one of our plans.
 func (s *Service) openTransaction(token string) (t transaction, plan string, err error) {
-	if err := s.open(token, &t); err != nil {
-		return t, "", err
+	t, isTest := testPurchase(token)
+	if !isTest {
+		if err := s.open(token, &t); err != nil {
+			return t, "", err
+		}
 	}
 	if !slices.Contains(s.bundleIDs, t.BundleID) || (t.Environment != "Production" && t.Environment != "Sandbox") {
 		return t, "", errForged

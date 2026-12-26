@@ -406,6 +406,79 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertFalse(row("Bala").exists)
     }
 
+    /// The free month, its end and a paid plan. Buying itself is in
+    /// LensDMTests. The free month is ended by whoever runs the tests, when a
+    /// post says so.
+    @MainActor
+    func testPlan() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to end the free month")
+        let me = try await Other.signUp(api, "uitest\(Int(Date().timeIntervalSince1970))p", firstName: "Amaya", gender: "female")
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan'")).firstMatch
+        func settings() {
+            XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15), app.debugDescription)
+            app.tabBars.buttons["Me"].tap()
+            app.buttons["Settings"].tap()
+            XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        }
+        settings()
+        XCTAssertTrue(plan.label.contains("Free month"), plan.label)
+        plan.tap()
+        let buy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Subscribe for'")).firstMatch
+        // The price, or that there is none: the test store may not work here.
+        let noStore = app.staticTexts["The App Store can't be reached."]
+        XCTAssertTrue(noStore.waitForExistence(timeout: 15) || buy.exists, app.debugDescription)
+        snap(app, "trial")
+        app.buttons["Close"].firstMatch.tap()
+
+        // Reminded once, near the end
+        try await me.post("plan almost over", photos: 1)
+        try await Task.sleep(for: .seconds(3))
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-ldSignedOut" || $0 == "YES" }
+        app.launch()
+        XCTAssertTrue(app.alerts["Your free month is nearly over"].waitForExistence(timeout: 15), app.debugDescription)
+        snap(app, "reminder")
+        app.alerts.buttons["Later"].tap()
+
+        // It ends while the app is open.
+        try await me.post("end my plan", photos: 1)
+        try await Task.sleep(for: .seconds(3))
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.staticTexts["Keep using LensDM"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        snap(app, "ended")
+
+        // Paid on another phone: the app opens again by itself.
+        let account = try await me.call("GET", "me")["id"] as! String
+        try await me.call("POST", "me/plan/apple", ["signed_transaction": TestPayment.token(account: account, until: .now + 30 * 24 * 3600)])
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        settings()
+        XCTAssertTrue(plan.label.contains("Monthly"), plan.label)
+        let paid = try await me.call("GET", "me/plan")
+        XCTAssertEqual(paid["plan"] as? String, "basic")
+        XCTAssertEqual(paid["source"] as? String, "apple")
+        plan.tap()
+        XCTAssertTrue(app.buttons["Manage subscription"].waitForExistence(timeout: 5))
+        XCTAssertFalse(buy.exists)
+        snap(app, "paid")
+        app.buttons["Close"].firstMatch.tap()
+
+        // Someone else, who starts the app with an ended plan and signs out
+        app.terminate()
+        let other = try await Other.signUp(api, me.name + "2", firstName: "Bala")
+        try await other.post("end my plan", photos: 1)
+        try await Task.sleep(for: .seconds(3))
+        let second = launch(signedOut: true)
+        signIn(second, other.name)
+        XCTAssertTrue(second.staticTexts["Keep using LensDM"].waitForExistence(timeout: 15), second.debugDescription)
+        second.buttons["Sign out"].tap()
+        XCTAssertTrue(second.staticTexts["Keep using LensDM"].waitForNonExistence(timeout: 10))
+    }
+
     /// Two verified people who are matched, and their conversation.
     @MainActor
     private func matched(_ base: String) async throws -> (me: Other, man: Other, chat: String) {
@@ -606,6 +679,8 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.buttons["Photo 1"].exists)
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Discard"].tap()
+        XCTAssertTrue(app.buttons["Photo 1"].waitForNonExistence(timeout: 5))
+        sleep(1) // the page is still sliding away
         app.tabBars.buttons["Me"].tap()
         XCTAssertTrue(app.buttons["Post 3"].waitForExistence(timeout: 10))
         sleep(1)

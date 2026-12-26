@@ -32,6 +32,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A1D0000000000000000000E6"
+               BuildableName = "LensDMTests.xctest"
+               BlueprintName = "LensDMTests"
+               ReferencedContainer = "container:LensDM.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "A1D0000000000000000000C6"
                BuildableName = "LensDMUITests.xctest"
                BlueprintName = "LensDMUITests"
@@ -60,6 +70,9 @@
             ReferencedContainer = "container:LensDM.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../LensDMTests/LensDM.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

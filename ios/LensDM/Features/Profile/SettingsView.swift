@@ -44,6 +44,13 @@ struct SettingsView: View {
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
+                if let plan = app.plan {
+                    Button { app.showsPlan = true } label: {
+                        FormRow(icon: "creditcard.fill", tone: plan.info?.grace == true ? .warning : .brand, title: "Plan",
+                                value: plan.info?.short, accessory: .chevron)
+                    }
+                    .buttonStyle(.plain)
+                }
                 if !app.isLive { // nobody has a phone number or password at launch
                     soonRow("phone.fill", .verified, "Phone number", "+94 77 ••• 4521")
                     soonRow("key.fill", .neutral, "Password & security")

@@ -28,6 +28,8 @@ final class AppModel {
         /// That failed; the text says why.
         case problem(String)
         case onboarding, app
+        /// The free month or plan has ended.
+        case plan
     }
 
     let services: AppServices
@@ -35,6 +37,11 @@ final class AppModel {
     let inbox: InboxModel
     /// Nil with sample data.
     let chat: ChatModel?
+    /// Nil with sample data.
+    let plan: PlanModel?
+    var showsPlan = false
+    /// The free month is nearly over, or a payment failed.
+    var remindsOfPlan = false
     let assistant: AssistantModel
     let blindDate = BlindDateModel()
 
@@ -99,11 +106,13 @@ final class AppModel {
         feed = FeedModel(services: services)
         inbox = InboxModel(services: services)
         chat = services.chat.map(ChatModel.init)
+        plan = services.plan.map(PlanModel.init)
         assistant = AssistantModel(services: services)
         phase = startInApp ? .app : .onboarding
         if services.account.isLive {
             phase = .loading
             me = .blank
+            services.plan?.onPlanRequired { [weak self] in self?.planEnded() }
             chat?.onError = { [weak self] in self?.showError($0) }
             chat?.onRequestsChanged = { [weak self] in await self?.refreshRequests() }
             feed.onError = { [weak self] in self?.showError($0) }

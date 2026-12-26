@@ -25,6 +25,8 @@ final class LiveAccountService: AccountService {
             return .ready(try await load())
         } catch let error as APIError where error.code == "profile_required" {
             return .needsProfile
+        } catch let error as APIError where error.code == "plan_required" {
+            return .needsPlan
         } catch let error as APIError where error.code == "unauthenticated" {
             return .signedOut
         }

@@ -20,6 +20,10 @@ struct RootView: View {
                 OnboardingFlow()
                     .themed(themeStore.theme(.dark))
                     .transition(.opacity)
+            case .plan:
+                PlanView(required: true)
+                    .themed(themeStore.theme)
+                    .transition(.opacity)
             case .app:
                 MainView()
                     .themed(themeStore.theme)
@@ -43,6 +47,7 @@ struct RootView: View {
         .task { await app.start() }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await app.refreshVerification() } }
+            if phase == .active { Task { await app.checkPlan() } }
             if phase == .active { themeStore.systemScheme = ThemeStore.currentSystemScheme() }
         }
     }

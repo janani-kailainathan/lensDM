@@ -42,6 +42,15 @@ struct MainView: View {
         } message: {
             Text("Only people whose ID we've checked can send or accept interests.")
         }
+        .alert(app.plan?.info?.grace == true ? "Payment failed" : "Your free month is nearly over", isPresented: $app.remindsOfPlan) {
+            Button("Later", role: .cancel) {}
+            Button("See the plan") { app.showsPlan = true }
+        } message: {
+            Text(app.plan?.info?.detail ?? "")
+        }
+        .sheet(isPresented: $app.showsPlan) {
+            PlanView(required: false).sheetThemed(theme).toastHost()
+        }
         .fullScreenCover(item: $app.createRequest) { request in
             Group {
                 if app.isLive { NewPhotoPostView() } else { CreateView(request: request) }

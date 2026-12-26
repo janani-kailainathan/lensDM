@@ -21,7 +21,14 @@ extension AppModel {
 
     private func enter(_ signIn: () async throws -> AccountState) async {
         do {
-            switch try await signIn() {
+            var state = try await signIn()
+            if case .needsPlan = state { // unless this phone knows of a payment that the server doesn't
+                await plan?.refresh()
+                if plan?.info?.active == true { state = try await services.account.restore() }
+            }
+            switch state {
+            case .needsPlan:
+                withAnimation(.easeInOut(duration: 0.3)) { phase = .plan }
             case .signedOut:
                 phase = .onboarding
             case .needsProfile:
@@ -38,12 +45,33 @@ extension AppModel {
                     tab = .home
                     phase = .app
                 }
+                Task { await checkPlan() }
             }
         } catch {
             // Starting the app needs a page with "Try again"; on the sign-in
             // page the buttons are still there.
             if phase == .onboarding { showError(error) } else { phase = .problem(error.localizedDescription) }
         }
+    }
+
+    /// The server refused something because the plan has ended.
+    func planEnded() {
+        guard phase == .app else { return }
+        phase = .loading // the page is gone, so this happens once
+        (createRequest, showsPlan, remindsOfPlan) = (nil, false, false)
+        Task { await start() }
+    }
+
+    /// Asks for the plan, and reminds the person at most once a day.
+    func checkPlan() async {
+        guard let plan, phase == .app || phase == .plan else { return }
+        await plan.refresh() // PlanView opens the app if it was paid meanwhile
+        guard phase == .app, let info = plan.info else { return }
+        if !info.active { return planEnded() }
+        let key = "planReminder", today = CalendarDay.text(.now)
+        guard info.needsAttention, !showsPlan, UserDefaults.standard.string(forKey: key) != today else { return }
+        UserDefaults.standard.set(today, forKey: key)
+        remindsOfPlan = true
     }
 
     func showError(_ error: Error) {
@@ -262,6 +290,9 @@ extension AppModel {
             feed.reset()
             inbox.reset()
             chat?.reset()
+            plan?.reset()
+            (showsPlan, remindsOfPlan) = (false, false)
+            UserDefaults.standard.removeObject(forKey: "planReminder")
             pendingChat = nil
             follows = []
             me = .blank
