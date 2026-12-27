@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Horoscope tab: the daily reading and nakath, matches ranked by
-/// compatibility, and the user's own chart. Real accounts have only the chart
+/// compatibility, and the user's own chart. Real accounts have no Forecast
 /// until there are real readings.
 struct HoroscopeTabView: View {
     enum Page: Hashable { case forecast, matches, chart }
@@ -9,17 +9,28 @@ struct HoroscopeTabView: View {
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
     @Environment(\.theme) private var theme
-    @State private var page: Page = .forecast
+    /// Nil until the tab opens: then Matches, or My chart while it is empty.
+    @State private var chosenPage: Page?
     @State private var matchFor: Creator?
+    @State private var path: [Route] = []
+    @State private var fits = BestFitsModel()
+    @State private var fitFor: BestFit?
+
+    enum Route: Hashable { case profile(Creator), post(Post) }
+
+    private var page: Page { chosenPage ?? (!app.isLive ? .forecast : app.hasChart ? .matches : .chart) }
 
     var body: some View {
         let c = theme.colors
-        NavigationStack {
+        let top = path.last // read here, or the pages below would see an old path
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !app.isLive { pagePicker }
-                    switch app.isLive ? .chart : page {
+                    pagePicker
+                    switch page {
                     case .forecast: ForecastPage()
+                    case .matches where app.isLive:
+                        BestFitsPage(model: fits, open: { fitFor = $0 }, addBirthDetails: { chosenPage = .chart })
                     case .matches: MatchesPage { matchFor = $0 }
                     case .chart:
                         MyHoroscopeForm()
@@ -31,8 +42,26 @@ struct HoroscopeTabView: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
+            .refreshable(isEnabled: app.isLive) {
+                if page == .matches && app.hasChart { await fits.load(app.services.social, by: app.chosenSystems.first) }
+            }
             .tabTitle(tr("Horoscope"))
             .background(c.bg.ignoresSafeArea())
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case let .profile(creator):
+                    ProfileView(subject: .creator(creator), onPost: { path.append(.post($0)) },
+                                isTopmost: top == .profile(creator))
+                case let .post(post): PostPage(post: post).hidesTabBar()
+                }
+            }
+        }
+        .sheet(item: $fitFor) { fit in
+            CompatibilityView(compatibility: app.chosen(fit.compatibility), name: fit.person.firstName) {
+                fitFor = nil
+                path.append(.profile(fit.person))
+            }
+            .sheetThemed(themeStore.theme)
         }
         .sheet(item: $matchFor) { creator in
             MatchSheet(creator: creator).sheetThemed(themeStore.theme).toastHost()
@@ -40,15 +69,23 @@ struct HoroscopeTabView: View {
         .onAppear {
             if app.debugJump == .mehoroscope {
                 app.debugJump = nil
-                page = .chart
+                chosenPage = .chart
             }
+            // Stays when the chart appears or goes.
+            if chosenPage == nil { chosenPage = page }
+        }
+        .onChange(of: app.showsMyChart, initial: true) { _, shows in
+            guard shows else { return }
+            app.showsMyChart = false
+            chosenPage = .chart
+            path = []
         }
     }
 
     private var pagePicker: some View {
-        let count = app.horoscopeMatches.count
-        return Picker("Horoscope view", selection: $page) {
-            Text("Forecast").tag(Page.forecast)
+        let count = app.isLive ? 0 : app.horoscopeMatches.count
+        return Picker("Horoscope view", selection: Binding { page } set: { chosenPage = $0 }) {
+            if !app.isLive { Text("Forecast").tag(Page.forecast) }
             Text(count > 0 ? "Matches \(count)" : "Matches").tag(Page.matches)
             Text("My chart").tag(Page.chart)
         }
@@ -56,6 +93,14 @@ struct HoroscopeTabView: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 6)
+    }
+}
+
+private extension View {
+    /// Changing `isEnabled` would rebuild the view.
+    @ViewBuilder
+    func refreshable(isEnabled: Bool, _ action: @escaping @Sendable @MainActor () async -> Void) -> some View {
+        if isEnabled { refreshable { await action() } } else { self }
     }
 }
 

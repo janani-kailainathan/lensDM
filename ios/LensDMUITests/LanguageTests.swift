@@ -124,7 +124,9 @@ extension LiveAccountTests {
         XCTAssertTrue(app.tabBars.buttons["Horoscope"].waitForExistence(timeout: 15), app.debugDescription)
         app.tabBars.buttons["Horoscope"].tap()
         XCTAssertTrue(app.navigationBars["Horoscope"].waitForExistence(timeout: 5))
-        XCTAssertTrue(has("Birth details").exists)
+        assertNoLatinWords("matches")
+        app.buttons["My chart"].tap()
+        XCTAssertTrue(has("Birth details").waitForExistence(timeout: 5))
         for i in 0..<5 {
             assertNoLatinWords("horoscope\(i)")
             if i == 0 { XCTAssertTrue(has("திருக்கணிதம்").exists, app.debugDescription) }
@@ -208,6 +210,9 @@ extension LiveAccountTests {
         XCTAssertTrue(tab("Horoscope").waitForExistence(timeout: 15), app.debugDescription)
         tab("Horoscope").tap()
         settle()
+        assertNoEnglish(app, t, "matches")
+        app.buttons[t["My chart"]].tap()
+        settle()
         for i in 0..<5 {
             assertNoEnglish(app, t, "horoscope\(i)")
             app.swipeUp()
@@ -228,15 +233,22 @@ extension LiveAccountTests {
             app.swipeUp()
         }
         for title in ["Help", "Safety tips", "Download my data", "Blocked accounts", "Match preferences", "Plan"] {
-            for _ in 0..<8 where !row(title).isHittable {
+            for _ in 0..<12 where !row(title).isInClear {
                 if ["Blocked accounts", "Match preferences", "Plan"].contains(title) { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
             }
             row(title).tap()
             settle()
+            XCTAssertFalse(app.navigationBars[t["Settings"]].exists && title != "Plan", "\(title) did not open")
             assertNoEnglish(app, t, title.replacingOccurrences(of: " ", with: "-"))
             if title != "Plan" { back() }
         }
     }
+}
+
+extension XCUIElement {
+    /// Can be tapped, and is not half under the title or the tab bar.
+    @MainActor
+    var isInClear: Bool { exists && isHittable && frame.minY > 125 && frame.maxY < 780 }
 }
 
 private extension XCUIElement {

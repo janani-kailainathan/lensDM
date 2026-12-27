@@ -164,6 +164,8 @@ conversation are created together. Only verified people can ask or accept.
   Charts and details reveal the time of birth, so only matches see them, unless the
   owner allows all verified people.
 - `GET /v1/compatibility?ids=…` gives the scores of up to 50 people at once, for lists.
+- `GET /v1/best-fits?engine=…` ranks the people who fit my preferences by one system. It
+  compares the newest 500 on every request; revisit that with thousands of people.
 
 Reports appear on the admin website, with possible children first, then impersonation
 by people who are not verified.

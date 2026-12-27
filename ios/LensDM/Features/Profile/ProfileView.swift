@@ -404,7 +404,7 @@ struct ProfileView: View {
         } else {
             let names = app.chosenSystems.map(\.name)
             GroupedSection(separatorInset: 58) {
-                Button { app.tab = .horoscope } label: {
+                Button { app.openMyChart() } label: {
                     infoRow(symbol: "cloud.moon.fill", tone: .gold, label: tr("My horoscope"),
                             sub: names.joined(separator: " · "), value: app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
                 }
@@ -466,7 +466,7 @@ struct ProfileView: View {
         case .loading:
             infoRow(symbol: symbol, tone: .gold, label: label, value: "…")
         case .needsMine:
-            Button { app.tab = .horoscope } label: {
+            Button { app.openMyChart() } label: {
                 infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Needs your birth details"), value: tr("Add"), chevron: true)
             }
             .buttonStyle(.plain)

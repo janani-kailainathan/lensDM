@@ -289,6 +289,64 @@ final class LiveAccountTests: XCTestCase {
     /// who does so in the database for everyone posting "verify me"
     /// (TEST_RUNNER_LD_REVIEWER=1).
     @MainActor
+    func testBestFits() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        // Names no other test uses, because the list shows everyone who fits.
+        for name in ["Kumaran", "Lakshan", "Devan"] {
+            let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)
+            if name != "Devan" { try await man.addBirth() }
+        }
+        var app = newAccount(base + "m", bride: true)
+        var me = Other(api: api, name: base + "m")
+        me.token = try await me.call("POST", "auth/dev", ["name": me.name])["token"] as! String
+
+        // Nothing to compare yet: My chart is open, and Matches leads there.
+        app.tabBars.buttons["Horoscope"].tap()
+        XCTAssertTrue(app.buttons["My chart"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["My chart"].isSelected)
+        app.buttons["Matches"].tap()
+        XCTAssertTrue(app.staticTexts["Add your birth details to see match scores."].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "nochart")
+        app.buttons["Add birth details"].tap()
+        XCTAssertTrue(app.buttons["My chart"].isSelected)
+
+        try await me.addBirth()
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Horoscope"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Horoscope"].tap()
+        let row = { (name: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS '/10'", name)).firstMatch }
+        XCTAssertTrue(row("Kumaran").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(row("Lakshan").exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Devan'")).firstMatch.exists, "Devan gave no birth details")
+        let footer = { (system: String) in app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "The scores are from \(system).")).firstMatch }
+        XCTAssertTrue(footer("Vakya").exists, app.debugDescription)
+        snap(app, "bestfits")
+
+        // All systems, his profile, and gone from the list once blocked.
+        row("Kumaran").tap()
+        XCTAssertTrue(app.navigationBars["You & Kumaran"].waitForExistence(timeout: 5))
+        app.buttons["See profile"].tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "fromfits")
+        app.navigationBars.buttons["More options"].tap()
+        app.buttons["Block"].tap()
+        app.alerts.buttons["Block"].tap()
+        XCTAssertTrue(row("Lakshan").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(row("Kumaran").waitForNonExistence(timeout: 10), "a blocked person is still in the list")
+
+        // Another first system ranks the list.
+        app.buttons["My chart"].tap()
+        let vakya = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vakya'")).firstMatch
+        for _ in 0..<5 where !vakya.isHittable { app.swipeUp() }
+        snap(app, "systems")
+        vakya.tap()
+        for _ in 0..<5 where !app.buttons["Matches"].isHittable { app.swipeDown() }
+        app.buttons["Matches"].tap()
+        XCTAssertTrue(footer("Thirukanitham").waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    @MainActor
     func testRequestsAndMatches() async throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
         let base = "uitest\(Int(Date().timeIntervalSince1970))"
@@ -324,8 +382,9 @@ final class LiveAccountTests: XCTestCase {
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["Match"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         app.buttons["Match"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Add your birth details to see match scores."].waitForExistence(timeout: 3))
+        // Not the message about it, which can be gone before a slow test looks.
         XCTAssertTrue(app.navigationBars["Horoscope"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["My chart"].isSelected)
 
         try await me.addBirth()
         try await me.post("verify me", photos: 1)
@@ -849,6 +908,8 @@ final class LiveAccountTests: XCTestCase {
         // My chart
         app.tabBars.buttons["Horoscope"].tap()
         XCTAssertFalse(app.buttons["Forecast"].exists, "there are no real readings yet")
+        XCTAssertTrue(app.buttons["Matches"].isSelected)
+        app.buttons["My chart"].tap()
         XCTAssertTrue(app.staticTexts["Vakya · Tamil"].waitForExistence(timeout: 5))
         snap(app, "chart1")
         app.swipeUp()

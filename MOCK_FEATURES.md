@@ -16,7 +16,8 @@ Suggested first:
 
 - [x] **Match score on each post.** Mock: an "82%" button, tap for details. Now: the
       score of your first chosen system, such as "7/10"; tap for all systems
-- [ ] **Matches page in Horoscope.** Mock: people who fit you, best first. Now: hidden
+- [x] **Matches page in Horoscope.** Mock: people who fit you, best first. Now: the same,
+      ranked by your first chosen system
 - [ ] **Discover.** Mock: people with age, city and community filters, and tag search.
       Now: hidden
 
@@ -38,9 +39,9 @@ Then:
       hours, drafts, saved posts, report history. Now: hidden
 
 The mock showed one overall match score. The server gives one score per system (Vakya,
-Thirukanitham, Astrology, Numerology), because they can't be compared. Posts show the
-first one chosen under Horoscope › Preferred horoscope. To decide: the same for the
-Matches page and Discover?
+Thirukanitham, Astrology, Numerology), because they can't be compared. Posts and the
+Matches page show the first one chosen under Horoscope › Preferred horoscope. To
+decide: the same for Discover?
 
 ## 2. After launch (decided)
 

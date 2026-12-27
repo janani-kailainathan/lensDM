@@ -254,6 +254,14 @@ final class AppModel {
         self.tab = .me
     }
 
+    /// The Horoscope tab should show My chart next.
+    var showsMyChart = false
+
+    func openMyChart() {
+        showsMyChart = true
+        tab = .horoscope
+    }
+
     /// A chat to open when the Inbox tab next appears.
     var pendingChat: String?
     /// The Inbox should show its first page.

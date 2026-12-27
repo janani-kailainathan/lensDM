@@ -5,7 +5,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -418,6 +420,86 @@ func TestCompatibilityOfMany(t *testing.T) {
 
 	for _, bad := range []string{"", "x", strings.Repeat(b.id+",", 50) + b.id} {
 		e.wantErr(t, a, "GET", "/compatibility?ids="+bad, nil, 400, httpx.CodeInvalidRequest)
+	}
+}
+
+func TestBestFits(t *testing.T) {
+	e := newEnv(t)
+	a, matched := e.pair(t)
+	birth := func(p person, at string) {
+		t.Helper()
+		e.ok(t, p, "PUT", "/me/horoscope", profile.Birth{NameAtBirth: "Some One", BirthTime: at, Timezone: "Asia/Colombo", Latitude: 6.9, Longitude: 79.8, VisibleTo: "verified"}, nil)
+	}
+	const path = "/best-fits?engine="
+	e.wantErr(t, a, "GET", path+"VEDIC_VAKYA", nil, 409, profile.CodeBirthRequired)
+	birth(a, "08:30")
+	for _, bad := range []string{"", "TAROT"} {
+		e.wantErr(t, a, "GET", path+bad, nil, 400, httpx.CodeInvalidRequest)
+	}
+	list := func(engine matching.EngineID) []profile.Fit {
+		t.Helper()
+		var got profile.BestFits
+		e.ok(t, a, "GET", path+string(engine), nil, &got)
+		return got.People
+	}
+	if got := list("VEDIC_VAKYA"); got == nil || len(got) != 0 {
+		t.Fatalf("got %v, want an empty list", got)
+	}
+
+	e.person(t, "nobirth", "male", true)
+	woman, old := e.person(t, "woman", "female", true), e.person(t, "old", "male", true)
+	declined, blocked, asked := e.person(t, "declined", "male", true), e.person(t, "blocked", "male", true), e.person(t, "asked", "male", true)
+	want := map[string]bool{asked.id: true}
+	for _, p := range []person{matched, woman, old, declined, blocked, asked} {
+		birth(p, "08:30")
+	}
+	for i := range 8 { // births days apart, for different stars and scores
+		p := e.person(t, fmt.Sprintf("man%d", i), "male", i%2 == 0)
+		e.exec(t, `UPDATE profiles SET date_of_birth = date_of_birth + $2::int WHERE id = $1`, p.id, i*3)
+		birth(p, "17:30")
+		want[p.id] = true
+	}
+	e.exec(t, `UPDATE profiles SET date_of_birth = '1940-01-01' WHERE id = $1`, old.id)
+	e.exec(t, `UPDATE partner_preferences SET max_age = 60 WHERE profile_id = $1`, a.id)
+	e.exec(t, `INSERT INTO interests (from_profile_id, to_profile_id, status) VALUES ($1, $2, 'declined')`, declined.id, a.id)
+	e.exec(t, `INSERT INTO interests (from_profile_id, to_profile_id) VALUES ($1, $2)`, a.id, asked.id)
+	e.ok(t, blocked, "PUT", "/profiles/"+a.id+"/block", nil, nil)
+	e.exec(t, `WITH i AS (INSERT INTO interests (from_profile_id, to_profile_id, status) VALUES ($1, $2, 'accepted') RETURNING id)
+		INSERT INTO matches (profile_a_id, profile_b_id, interest_id) SELECT LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), id FROM i`, matched.id, a.id)
+
+	better := map[string]int{"RECOMMENDED": 3, "ACCEPTABLE": 2, "CONSULT_ASTROLOGER": 1, "NOT_RECOMMENDED": 0}
+	for _, engine := range []matching.EngineID{"VEDIC_VAKYA", "VEDIC_THIRUKANITHAM", "WESTERN_SYNASTRY", "NUMEROLOGY"} {
+		people := list(engine)
+		seen := map[string]bool{}
+		var last matching.EngineResult
+		different := false
+		for i, p := range people {
+			seen[p.Person.ID] = true
+			if p.Person.LastName != nil {
+				t.Errorf("%s: full name of %s before a match", engine, p.Person.Handle)
+			}
+			for _, r := range p.Compatibility.Results {
+				if len(r.Details) > 0 {
+					t.Errorf("%s reveals details", r.Engine)
+				}
+				if r.Engine != engine {
+					continue
+				}
+				if i > 0 {
+					if better[r.Verdict] > better[last.Verdict] || (r.Verdict == last.Verdict && r.Score > last.Score) {
+						t.Errorf("%s: %s %v comes after %s %v", engine, r.Verdict, r.Score, last.Verdict, last.Score)
+					}
+					different = different || r.Score != last.Score
+				}
+				last = r
+			}
+		}
+		if len(people) != len(want) || !maps.Equal(seen, want) {
+			t.Errorf("%s: got %d people, want %d", engine, len(people), len(want))
+		}
+		if !different {
+			t.Errorf("%s: all scores are equal, so this doesn't test the order", engine)
+		}
 	}
 }
 

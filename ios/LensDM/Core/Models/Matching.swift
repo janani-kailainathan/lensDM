@@ -9,6 +9,15 @@ struct MatchedPerson: Identifiable {
     let summary: String
 }
 
+/// A real person who fits the user's preferences.
+struct BestFit: Identifiable {
+    var id: String { person.id }
+    let person: Creator
+    /// Age, city and job.
+    let summary: String
+    let compatibility: Compatibility
+}
+
 /// How a real person fits, system by system. There is no overall score:
 /// the systems can't be compared with each other.
 struct Compatibility {

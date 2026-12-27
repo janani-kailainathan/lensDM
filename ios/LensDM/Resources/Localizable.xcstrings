@@ -641,6 +641,22 @@
         }
       }
     },
+    "Add birth details" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "උපන් විස්තර එක් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பிறப்பு விவரங்களைச் சேர்"
+          }
+        }
+      }
+    },
     "Add later" : {
       "localizations" : {
         "si" : {
@@ -2668,7 +2684,20 @@
       }
     },
     "Horoscope view" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කේන්දර පිටුව"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஜாதகப் பக்கம்"
+          }
+        }
+      }
     },
     "How do I hide my profile?" : {
       "localizations" : {
@@ -3443,7 +3472,20 @@
       }
     },
     "Matches" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ගැළපීම්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பொருத்தங்கள்"
+          }
+        }
+      }
     },
     "Matches %lld" : {
       "shouldTranslate" : false
@@ -3682,7 +3724,20 @@
       }
     },
     "My chart" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මගේ කේන්දරය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எனது ஜாதகம்"
+          }
+        }
+      }
     },
     "My horoscope" : {
       "localizations" : {
@@ -3985,6 +4040,22 @@
     },
     "No one fits these filters." : {
       "shouldTranslate" : false
+    },
+    "No one who fits your match preferences has added birth details yet. You can change your preferences in Settings." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ මනාපවලට ගැළපෙන කිසිවෙකු තවම උපන් විස්තර එක් කර නැත. සැකසීම් තුළ ඔබගේ මනාප වෙනස් කළ හැක."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் விருப்பங்களுக்குப் பொருந்தும் யாரும் இன்னும் பிறப்பு விவரங்களைச் சேர்க்கவில்லை. அமைப்புகளில் உங்கள் விருப்பங்களை மாற்றலாம்."
+          }
+        }
+      }
     },
     "No posts yet" : {
       "localizations" : {
@@ -4483,6 +4554,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "பொருந்துபவர்கள் பதிவுகளிலும் சுயவிவரத்திலும் குறிக்கப்படுவார்கள். நீங்கள் தொடர்ந்து அனைவரையும் பார்ப்பீர்கள்; யார் வேண்டுமானாலும் உங்களுக்கு விருப்பக் கோரிக்கை அனுப்பலாம்."
+          }
+        }
+      }
+    },
+    "People who fit your preferences, best match first. The scores are from %@." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ මනාපවලට ගැළපෙන අය, හොඳම ගැළපීම මුලින්. ලකුණු: %@."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் விருப்பங்களுக்குப் பொருந்துபவர்கள், சிறந்த பொருத்தம் முதலில். மதிப்பெண்கள்: %@."
           }
         }
       }

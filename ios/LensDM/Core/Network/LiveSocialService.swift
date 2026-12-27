@@ -147,6 +147,15 @@ final class LiveSocialService {
         return data.people.mapValues { $0.compatibility() }
     }
 
+    /// People who fit the preferences, best first as this system sees it.
+    func bestFits(by system: HoroscopeSystem) async throws -> [BestFit] {
+        struct Fit: Decodable { let person: CardData; let compatibility: ReportData }
+        struct People: Decodable { let people: [Fit] }
+        let engine = ReportData.systems.first { $0.value == system }?.key
+        let data: People = try await api.get("best-fits", query: [URLQueryItem(name: "engine", value: engine)])
+        return data.people.map { BestFit(person: $0.person.creator(), summary: $0.person.summary, compatibility: $0.compatibility.compatibility()) }
+    }
+
     // MARK: Answers
 
     nonisolated struct CardData: Decodable, Sendable {
@@ -254,7 +263,7 @@ private extension LiveSocialService.MatchData {
 }
 
 private extension LiveSocialService.ReportData {
-    static let systems: [String: HoroscopeSystem] = ["VEDIC_VAKYA": .vakya, "VEDIC_THIRUKANITHAM": .thirukanitham,
+    nonisolated static let systems: [String: HoroscopeSystem] = ["VEDIC_VAKYA": .vakya, "VEDIC_THIRUKANITHAM": .thirukanitham,
                                                     "WESTERN_SYNASTRY": .astrology, "NUMEROLOGY": .numerology]
 
     /// Skips systems this version of the app doesn't know, and failed ones.

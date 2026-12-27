@@ -10,6 +10,7 @@ import (
 
 	"lensdm/internal/auth"
 	"lensdm/internal/httpx"
+	"lensdm/internal/matching"
 	"lensdm/internal/storage"
 )
 
@@ -75,6 +76,9 @@ func (s *Service) Routes(r chi.Router) {
 				}
 			}
 			return s.CompatibilityWith(r.Context(), me, ids)
+		}))
+		g.Get("/best-fits", s.get(func(r *http.Request, me string) (any, error) {
+			return s.BestFits(r.Context(), me, matching.EngineID(r.URL.Query().Get("engine")))
 		}))
 
 		g.Get("/me/partner-preferences", s.get(func(r *http.Request, me string) (any, error) { return s.Preferences(r.Context(), me) }))

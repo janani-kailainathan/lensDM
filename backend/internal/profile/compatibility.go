@@ -1,8 +1,11 @@
 package profile
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -103,10 +106,81 @@ type Compatibilities struct {
 // a list. It leaves out everyone who has no birth details, is not the bride or
 // groom the viewer looks for, or whom the viewer may not see. Never with details.
 func (s *Service) CompatibilityWith(ctx context.Context, viewerID string, ids []string) (Compatibilities, error) {
-	out := Compatibilities{People: map[string]matching.MatchReport{}}
 	if len(ids) < 1 || len(ids) > maxCompared {
-		return out, invalid("ids must name 1 to %d people", maxCompared)
+		return Compatibilities{}, invalid("ids must name 1 to %d people", maxCompared)
 	}
+	people, err := s.compareMany(ctx, viewerID, `
+  AND c.profile_id = ANY ($2::uuid[]) AND c.profile_id <> $1
+  AND d.gender = (SELECT CASE seeking WHEN 'bride' THEN 'female' ELSE 'male' END FROM partner_preferences WHERE profile_id = $1)`, ids)
+	return Compatibilities{people}, err
+}
+
+// How many people BestFits compares, newest first, and how many it returns.
+const (
+	maxCandidates = 500
+	maxBestFits   = 50
+)
+
+// Fit is a person and how well they fit the viewer.
+type Fit struct {
+	Person        Card                 `json:"person"`
+	Compatibility matching.MatchReport `json:"compatibility"`
+}
+
+// BestFits is the answer of GET /v1/best-fits.
+type BestFits struct {
+	People []Fit `json:"people"`
+}
+
+// BestFits returns people who fit the viewer's preferences, best first as this
+// engine sees it: by verdict, then by score. It leaves out people without birth
+// details, those the viewer is matched with, and those they declined.
+func (s *Service) BestFits(ctx context.Context, viewerID string, engine matching.EngineID) (BestFits, error) {
+	if _, err := s.engines.Resolve([]matching.EngineID{engine}); err != nil {
+		return BestFits{}, invalid("%s", err)
+	}
+	reports, err := s.compareMany(ctx, viewerID, `
+  AND fits_preferences($1, c.profile_id)
+  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL
+      AND m.profile_a_id = LEAST(c.profile_id, $1) AND m.profile_b_id = GREATEST(c.profile_id, $1))
+  AND NOT EXISTS (SELECT 1 FROM interests i
+      WHERE i.from_profile_id = c.profile_id AND i.to_profile_id = $1 AND i.status = 'declined')
+ORDER BY p.created_at DESC, p.id LIMIT $2`, maxCandidates)
+	if err != nil {
+		return BestFits{}, err
+	}
+	rank := func(id string) (verdict int, score float64) {
+		for _, r := range reports[id].Results {
+			if r.Engine == engine && r.Status == matching.StatusOK && r.MaxScore > 0 {
+				return slices.Index(verdicts, r.Verdict), r.Score / r.MaxScore
+			}
+		}
+		return -1, 0
+	}
+	ids := slices.SortedFunc(maps.Keys(reports), func(a, b string) int {
+		va, sa := rank(a)
+		vb, sb := rank(b)
+		return cmp.Or(cmp.Compare(vb, va), cmp.Compare(sb, sa), cmp.Compare(a, b))
+	})
+	ids = ids[:min(len(ids), maxBestFits)]
+	cards, err := s.Cards(ctx, viewerID, ids)
+	out := BestFits{People: []Fit{}}
+	for _, id := range ids {
+		if card, ok := cards[id]; ok { // not deleted just now
+			out.People = append(out.People, Fit{card, reports[id]})
+		}
+	}
+	return out, err
+}
+
+// verdicts from worst to best.
+var verdicts = []string{matching.VerdictNotRecommended, matching.VerdictConsultAstrologer, matching.VerdictAcceptable, matching.VerdictRecommended}
+
+// compareMany compares the viewer $1 with everyone they may see for whom where
+// is true, without details. It is SQL about charts c, profile_details d and
+// profiles p, with arg as $2.
+func (s *Service) compareMany(ctx context.Context, viewerID, where string, arg any) (map[string]matching.MatchReport, error) {
+	out := map[string]matching.MatchReport{}
 	me, err := s.matchProfile(ctx, viewerID)
 	if errors.Is(err, errNotFound) {
 		err = errMyBirth
@@ -124,10 +198,8 @@ func (s *Service) CompatibilityWith(ctx context.Context, viewerID string, ids []
 	}
 	rows, err := s.pool.Query(ctx, `
 SELECT c.profile_id::text, d.gender, c.birth_resolved, c.vakya, c.thirukanitham, c.western, c.numerology, c.versions
-FROM charts c JOIN profile_details d ON d.profile_id = c.profile_id
-WHERE c.profile_id = ANY ($2::uuid[]) AND c.profile_id <> $1
-  AND d.gender = CASE $3 WHEN 'bride' THEN 'female' ELSE 'male' END
-  AND profile_visible($1, c.profile_id)`, viewerID, ids, prefs.Seeking)
+FROM charts c JOIN profile_details d ON d.profile_id = c.profile_id JOIN profiles p ON p.id = c.profile_id
+WHERE profile_visible($1, c.profile_id)`+where, viewerID, arg)
 	if err != nil {
 		return out, err
 	}
@@ -154,7 +226,7 @@ WHERE c.profile_id = ANY ($2::uuid[]) AND c.profile_id <> $1
 				return out, err
 			}
 		}
-		if out.People[p.UserID], err = s.compare(ctx, me, p.UserProfile, prefs, false); err != nil {
+		if out[p.UserID], err = s.compare(ctx, me, p.UserProfile, prefs, false); err != nil {
 			return out, err
 		}
 	}

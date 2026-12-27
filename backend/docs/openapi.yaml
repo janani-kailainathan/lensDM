@@ -1347,6 +1347,47 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/best-fits:
+    get:
+      tags: [Profile]
+      operationId: getBestFits
+      summary: People who fit me, best first
+      description: |
+        Up to 50 people who fit my partner preferences, ranked by one system: by its
+        verdict, then by its score. The newest 500 are compared. Leaves out people
+        without birth details, my matches, and people whose interest I declined.
+      parameters:
+        - name: engine
+          in: query
+          required: true
+          schema: { type: string, enum: [VEDIC_VAKYA, VEDIC_THIRUKANITHAM, WESTERN_SYNASTRY, NUMEROLOGY] }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BestFits" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required` or `birth_details_required` (mine)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/profiles/{id}/horoscope:
     parameters:
       - name: id
@@ -2797,6 +2838,16 @@ components:
           type: array
           description: "Every failed dealbreaker of mine, as `ENGINE: rule`"
           items: { type: string }
+    BestFits:
+      type: object
+      properties:
+        people:
+          type: array
+          items:
+            type: object
+            properties:
+              person: { $ref: "#/components/schemas/Card" }
+              compatibility: { $ref: "#/components/schemas/MatchReport" }
     Compatibilities:
       type: object
       properties:

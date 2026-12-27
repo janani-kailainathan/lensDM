@@ -300,7 +300,7 @@ struct FeedPostView: View {
                        label: tr("Match, \(main.system.name)")) { Haptics.tap(); onSheet(.fit(post.creator)) }
         } else if feed.needsBirthDetails, post.creator.fits {
             railButton(glyph: AnyView(VennGlyph(lineWidth: 2.4).frame(width: 34, height: 22)), text: tr("Match"), label: tr("Match")) {
-                app.tab = .horoscope
+                app.openMyChart()
                 app.showToast(tr("Add your birth details to see match scores."))
             }
         }

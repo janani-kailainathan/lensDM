@@ -75,7 +75,7 @@ struct SettingsView: View {
                             }
                         }
                 }
-                Button { app.tab = .horoscope } label: {
+                Button { app.openMyChart() } label: {
                     FormRow(icon: "cloud.moon.fill", tone: .gold, title: tr("Horoscope"),
                             value: app.chosenSystems.map(\.name).joined(separator: ", "),
                             accessory: .chevron)
