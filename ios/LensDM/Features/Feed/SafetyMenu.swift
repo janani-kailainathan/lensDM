@@ -43,9 +43,11 @@ struct SafetyActions: ViewModifier {
 /// The items of that menu.
 struct SafetyMenuItems: View {
     let isMine: Bool
+    var link: SharedLink?
     @Binding var action: SafetyActions.Action?
 
     var body: some View {
+        if let link { ShareLink(item: link.url) { Label("Share", systemImage: "square.and.arrow.up") } }
         if isMine {
             Button("Delete post", systemImage: "trash", role: .destructive) { action = .delete }
         } else {

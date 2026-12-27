@@ -319,6 +319,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Info-Release.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = LensDM;
 				INFOPLIST_KEY_NSCameraUsageDescription = "To take photos for your posts and your ID, and to record the video that proves it is you.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "To hear the code you say in your verification video, and to record sounds for your posts.";

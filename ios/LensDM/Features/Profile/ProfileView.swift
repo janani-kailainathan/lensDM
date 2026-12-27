@@ -170,7 +170,7 @@ struct ProfileView: View {
                 } else if isLive {
                     Menu("More options", systemImage: Icon.moreHoriz.rawValue) {
                         if isMatched { Button("Unmatch", systemImage: "heart.slash") { confirmsUnmatch = true } }
-                        SafetyMenuItems(isMine: false, action: $action)
+                        SafetyMenuItems(isMine: false, link: creator?.profileID.map { .profile($0) }, action: $action)
                     }
                 } else if let creator {
                     Button("More options", systemImage: Icon.moreHoriz.rawValue) {
@@ -208,6 +208,12 @@ struct ProfileView: View {
     }
 
     // MARK: Header
+
+    private var shareGlyph: some View {
+        Image(.iosShare).font(.system(size: 17, weight: .medium)).foregroundStyle(theme.colors.fg)
+            .frame(width: 40, height: 40)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.colors.fill))
+    }
 
     private var tint: PlaceholderTint { creator?.tint ?? app.me.tint }
 
@@ -283,15 +289,17 @@ struct ProfileView: View {
 
             HStack(spacing: 8) {
                 mainAction
-                // The website has no profile pages to link to yet.
+                if isLive, isMe, let id = app.me.id {
+                    ShareLink(item: SharedLink.profile(id).url) { shareGlyph }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Share profile")
+                }
                 if !isLive { Button {
                     let handle = creator?.handle ?? app.me.handle
                     UIPasteboard.general.string = "https://lensdm.com/@\(handle)"
                     app.showToast("Copied lensdm.com/@\(handle)")
                 } label: {
-                    Image(.iosShare).font(.system(size: 17, weight: .medium)).foregroundStyle(c.fg)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.fill))
+                    shareGlyph
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Share profile") }

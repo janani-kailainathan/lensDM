@@ -6167,8 +6167,37 @@
         }
       }
     },
+    "Share" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "බෙදා ගන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பகிர்"
+          }
+        }
+      }
+    },
     "Share profile" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පැතිකඩ බෙදා ගන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சுயவிவரத்தைப் பகிர்"
+          }
+        }
+      }
     },
     "Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you." : {
       "shouldTranslate" : false
@@ -7026,6 +7055,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "மற்றவர்கள் முதலில் பார்ப்பது இதைத்தான். எப்போது வேண்டுமானாலும் மாற்றலாம்."
+          }
+        }
+      }
+    },
+    "This link doesn't work any more, or you can't see what it shows." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මෙම සබැඳිය තවදුරටත් ක්‍රියා නොකරයි, නැතහොත් ඔබට එය බැලිය නොහැක."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த இணைப்பு இனி வேலை செய்யாது, அல்லது அதை நீங்கள் பார்க்க முடியாது."
           }
         }
       }

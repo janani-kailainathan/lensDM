@@ -150,6 +150,21 @@ func TestPages(t *testing.T) {
 	_ = body
 }
 
+func TestSharedLinks(t *testing.T) {
+	e := newEnv(t)
+	const id = "0b1a7c3e-1111-4222-8333-444455556666"
+	for kind, text := range map[string]string{"u": "shared a profile", "p": "shared a post"} {
+		resp, body := e.send(t, "GET", "/"+kind+"/"+id, nil, nil)
+		e.want(t, resp, body, 200, text)
+		e.want(t, resp, body, 200, `href="lensdm://`+kind+`/`+id+`"`)
+		if resp.Header.Get("X-Robots-Tag") != "noindex" {
+			t.Error("search engines may list shared links")
+		}
+		resp, body = e.send(t, "GET", "/"+kind+"/%22%3E%3Cscript%3E", nil, nil)
+		e.want(t, resp, body, 404, "Page not found")
+	}
+}
+
 func TestLegalPages(t *testing.T) {
 	e := newEnv(t)
 	for _, path := range []string{"/privacy", "/terms"} {

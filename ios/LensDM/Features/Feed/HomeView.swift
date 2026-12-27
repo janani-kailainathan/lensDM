@@ -110,6 +110,12 @@ struct HomeView: View {
             }
         }
         .onAppear(perform: handleDebugJump)
+        .onChange(of: app.linked, initial: true) { _, route in
+            guard let route else { return }
+            app.linked = nil
+            sheet = nil
+            if case let .profile(creator) = route { openProfile(creator) } else { path.append(route) }
+        }
     }
 
     // MARK: Playback

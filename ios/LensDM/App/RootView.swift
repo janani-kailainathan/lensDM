@@ -45,6 +45,7 @@ struct RootView: View {
         }
         .preferredColorScheme(statusBarScheme)
         .task { await app.start() }
+        .onOpenURL { if let link = SharedLink($0) { app.link = link } }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { Task { await app.refreshVerification() } }
             if phase == .active { Task { await app.checkPlan() } }

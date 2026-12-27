@@ -1,9 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Added to the generated Info.plist of debug builds only: a real iPhone reaches the
-     server on this Mac over Wi-Fi, without https. -->
+<!-- Added to the generated Info.plist of debug builds. The same as Info-Release.plist,
+     and a real iPhone reaches the server on this Mac over Wi-Fi, without https. -->
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.lensdm.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>lensdm</string>
+			</array>
+		</dict>
+	</array>
 	<key>LDMacHost</key>
 	<string>$(LENSDM_MAC_HOST)</string>
 	<key>NSAppTransportSecurity</key>

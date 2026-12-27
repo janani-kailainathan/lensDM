@@ -31,8 +31,8 @@ Then:
 
 - [x] **Activity in the Inbox.** Mock: new followers and likes, "Follow back". Now: the
       same, on a page of its own, without notifications
-- [ ] **Sharing.** Mock: share a post or a profile link. Now: hidden; the website has
-      no profile pages
+- [x] **Sharing.** Mock: share a post or a profile link. Now: the same. The link's page
+      on the website names nobody; it only opens the app
 - [ ] **Liked posts.** Mock: a tab on your profile. Now: only your own posts
 - [ ] **Post menu.** Mock: save, favourites, not interested. Now: only report, block
       and similar

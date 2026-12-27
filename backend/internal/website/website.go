@@ -1,5 +1,5 @@
 // Package website is the public website for people without the app: reporting a
-// fake profile and deleting an account. It works without JavaScript and runs on
+// fake profile, deleting an account, and links shared from the app. It works without JavaScript and runs on
 // its own port.
 package website
 
@@ -98,7 +98,7 @@ type page struct {
 // New returns the website.
 func New(d Deps, cfg Config) (http.Handler, error) {
 	s := &server{Deps: d, cfg: cfg, pages: map[string]*template.Template{}}
-	for _, name := range []string{"home", "report", "delete", "confirm", "message", "privacy", "terms"} {
+	for _, name := range []string{"home", "report", "delete", "confirm", "message", "privacy", "terms", "shared"} {
 		t, err := template.ParseFS(files, "pages/layout.html", "pages/"+name+".html")
 		if err != nil {
 			return nil, err
@@ -132,6 +132,19 @@ func New(d Deps, cfg Config) (http.Handler, error) {
 	for path, title := range map[string]string{"privacy": "Privacy policy", "terms": "Terms of use"} {
 		p := page{Title: title, Data: cfg.Legal.page()}
 		r.Get("/"+path, func(w http.ResponseWriter, _ *http.Request) { s.render(w, http.StatusOK, path, p) })
+	}
+	// Links that people share from the app. The page is the same whoever it is
+	// about, and whether or not they exist: nobody's profile is on the open web.
+	for kind, title := range map[string]string{"u": "Someone shared a profile with you", "p": "Someone shared a post with you"} {
+		r.Get("/"+kind+"/{id}", func(w http.ResponseWriter, r *http.Request) {
+			id, ok := httpx.ParseUUID(chi.URLParam(r, "id"))
+			if !ok {
+				s.message(w, http.StatusNotFound, "Page not found", "Check the address, or go back to the start page.")
+				return
+			}
+			w.Header().Set("X-Robots-Tag", "noindex")
+			s.render(w, http.StatusOK, "shared", page{Title: title, Data: map[string]string{"Kind": kind, "ID": id}})
+		})
 	}
 	r.Get("/report", func(w http.ResponseWriter, r *http.Request) {
 		s.reportForm(w, http.StatusOK, connections.PublicReport{Handle: r.URL.Query().Get("handle")}, "")

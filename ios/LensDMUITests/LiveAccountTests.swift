@@ -288,9 +288,42 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(handle(3).exists, "their posts are not back")
     }
 
-    /// Four men and the user, who starts unverified. Verifying needs someone
-    /// who does so in the database for everyone posting "verify me"
-    /// (TEST_RUNNER_LD_REVIEWER=1).
+    @MainActor
+    func testSharing() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))l", app = newAccount(name, bride: true)
+        let man = try await Other.signUp(api, name + "man", firstName: "Isuru")
+        try await man.post("Shared picture", photos: 1)
+        let id = try await man.id()
+        let post = (try await man.call("GET", "profiles/\(id)/posts")["posts"] as! [[String: Any]])[0]["id"] as! String
+
+        // Links open the app, also when it isn't running.
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api, "-ldKeepAPI", "YES"]
+        app.launch() // a link may start it without these
+        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        app.open(URL(string: "lensdm://p/\(post)")!)
+        XCTAssertTrue(app.staticTexts["Shared picture"].waitForExistence(timeout: 15), app.debugDescription)
+        app.navigationBars.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "sharemenu")
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15), app.debugDescription)
+        snap(app, "sharesheet")
+        app.terminate()
+        app.open(URL(string: "lensdm://u/\(id)")!)
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 20), app.debugDescription)
+        snap(app, "sharedprofile")
+
+        // Someone who can't be seen looks like a link that doesn't work.
+        let myID = try await Other(api: api, name: name, token: man.call("POST", "auth/dev", ["name": name])["token"] as! String).id()
+        try await man.call("PUT", "profiles/\(myID)/block")
+        app.open(URL(string: "lensdm://p/\(post)")!)
+        XCTAssertTrue(app.staticTexts["This link doesn't work any more, or you can't see what it shows."].waitForExistence(timeout: 10), app.debugDescription)
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Share profile"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "shareme")
+    }
+
     @MainActor
     func testActivity() async throws {
         let name = "uitest\(Int(Date().timeIntervalSince1970))a", app = newAccount(name)
@@ -512,6 +545,9 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(footer("Thirukanitham").waitForExistence(timeout: 10), app.debugDescription)
     }
 
+    /// Four men and the user, who starts unverified. Verifying needs someone
+    /// who does so in the database for everyone posting "verify me"
+    /// (TEST_RUNNER_LD_REVIEWER=1).
     @MainActor
     func testRequestsAndMatches() async throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")

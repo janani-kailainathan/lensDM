@@ -44,6 +44,8 @@ struct MainView: View {
         .task(id: scenePhase == .background) {
             if scenePhase != .background, let id = app.me.id { await app.chat?.run(myID: id) }
         }
+        // Also one that was opened before signing in.
+        .task(id: app.link) { await app.openLink() }
         .onChange(of: unread, initial: true) { _, count in
             // Not before everything is loaded, or the number would blink.
             if app.isLive, let count { app.notifier?.setBadge(count) }

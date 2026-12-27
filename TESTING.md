@@ -58,6 +58,7 @@ made-up people say hello; run it again and they answer.
 ## 4. Settings (works in the automated tests; try it yourself)
 
 - [ ] Match preferences: "Fits your preferences" appears on the right posts
+- [ ] Share a post and your profile to another phone, and open the links
 - [ ] Inbox › Activity: a new follower, a reaction, Follow back
 - [ ] Record a sound for a post, on a real phone: is it loud and clear? Does the silent
       switch mute posts? Does your own music keep playing while you scroll?

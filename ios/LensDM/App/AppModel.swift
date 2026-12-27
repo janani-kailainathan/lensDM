@@ -257,6 +257,10 @@ final class AppModel {
     /// The sound of the post on screen.
     let sound = SoundPlayer()
 
+    /// A shared link to open, and then what Home should show for it.
+    var link: SharedLink?
+    var linked: HomeRoute?
+
     /// How often someone was blocked, for lists that must load again.
     var blocks = 0
 

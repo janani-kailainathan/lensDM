@@ -143,6 +143,27 @@ extension AppModel {
         }
     }
 
+    /// Shows what a shared link is about, if this person may see it.
+    func openLink() async {
+        guard let link, let social = services.social else { return }
+        do {
+            switch link {
+            case let .profile(id): linked = .profile(try await social.person(id).creator)
+            case let .post(id):
+                let post = try await social.post(id)
+                feed.learn(.init(posts: [post], next: nil, followed: []))
+                linked = .post(post)
+            }
+            tab = .home
+        } catch is CancellationError { return // another link was opened
+        } catch let error as APIError where error.code == "not_found" {
+            showToast(tr("This link doesn't work any more, or you can't see what it shows."))
+        } catch {
+            showError(error)
+        }
+        self.link = nil
+    }
+
     func block(_ creator: Creator) async -> Bool {
         guard let social = services.social, let id = creator.profileID else { return false }
         do {

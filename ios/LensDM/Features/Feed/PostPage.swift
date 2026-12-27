@@ -55,7 +55,7 @@ struct PostPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu("More", systemImage: Icon.moreHoriz.rawValue) { SafetyMenuItems(isMine: app.isMe(post.creator), action: $action) }
+                Menu("More", systemImage: Icon.moreHoriz.rawValue) { SafetyMenuItems(isMine: app.isMe(post.creator), link: post.isHidden ? nil : .post(post.id), action: $action) }
             }
         }
         .modifier(SafetyActions(creator: post.creator, post: post, action: $action) { dismiss() })
