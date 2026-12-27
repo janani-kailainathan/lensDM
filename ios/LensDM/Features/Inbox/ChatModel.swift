@@ -22,7 +22,7 @@ final class ChatModel {
     @ObservationIgnored private var myID = ""
     /// The conversation on the screen.
     @ObservationIgnored private var openID: String?
-    @ObservationIgnored private var isActive = false
+    @ObservationIgnored private(set) var isActive = false
     @ObservationIgnored private var connection: LiveConnection?
     @ObservationIgnored private var typingTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var lastTyping = Date.distantPast
@@ -46,6 +46,7 @@ final class ChatModel {
     func reset() {
         session += 1
         connection?.close()
+        (connection, isActive) = (nil, false)
         (threads, entries, older, typing, problem, isLoading) = ([], [:], [:], [], nil, true)
         (myID, openID) = ("", nil)
         sendingIn = []
@@ -66,18 +67,22 @@ final class ChatModel {
 
     // MARK: Live
 
-    /// Stays connected until cancelled, which happens in the background.
+    /// Stays connected until cancelled, which happens in the background, or
+    /// until the user signs out.
     func run(myID: String) async {
+        let mine = session
         self.myID = myID
         isActive = true
         defer {
-            isActive = false
-            connection?.close()
-            connection = nil
+            if mine == session { // or it belongs to whoever signed in next
+                isActive = false
+                connection?.close()
+                connection = nil
+            }
         }
         if let openID { markRead(openID) }
         var failures = 0
-        while !Task.isCancelled {
+        while !Task.isCancelled, mine == session {
             let live = service.connect()
             connection = live
             let heartbeat = Task { // closes a dead connection, which ends the wait below
@@ -98,7 +103,7 @@ final class ChatModel {
                     Task { @MainActor in live.close() }
                 }
             } catch {
-                if failures == 0, !Task.isCancelled { // maybe only this connection is refused
+                if failures == 0, !Task.isCancelled, mine == session { // maybe only this connection is refused
                     let requests = Task { await onRequestsChanged() }
                     await loadThreads()
                     await requests.value

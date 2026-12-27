@@ -1573,6 +1573,22 @@
     "Checking porondam and preferences" : {
       "shouldTranslate" : false
     },
+    "Choose" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තෝරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "தேர்ந்தெடுங்கள்"
+          }
+        }
+      }
+    },
     "Choose a photo" : {
       "localizations" : {
         "si" : {
@@ -7469,22 +7485,6 @@
         }
       }
     },
-    "This can't change after your ID is checked." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබගේ හැඳුනුම්පත පරීක්ෂා කළ පසු මෙය වෙනස් කළ නොහැක."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "அடையாள ஆவணம் சரிபார்க்கப்பட்ட பின் இதை மாற்ற முடியாது."
-          }
-        }
-      }
-    },
     "This chat has ended" : {
       "localizations" : {
         "si" : {
@@ -9238,38 +9238,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "4 இலக்கக் குறியீடு ஒன்று தோன்றும். அதைச் சத்தமாகச் சொல்லி, பின் தலையை மெதுவாக இடமும் வலமும் திருப்புங்கள்.\n\nஉங்கள் அடையாள ஆவணத்தையும் வீடியோவையும் எங்கள் பரிசீலனையாளர்கள் மட்டுமே பார்ப்பார்கள். முடிவெடுத்து 30 நாட்களுக்குப் பின் அவற்றை நீக்குவோம்."
-          }
-        }
-      }
-    },
-    "You'll see how well brides fit." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "මනාලියන් කෙතරම් ගැළපේදැයි ඔබට පෙනෙනු ඇත."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "மணமகள்கள் எவ்வளவு பொருந்துகிறார்கள் என்பதைப் பார்ப்பீர்கள்."
-          }
-        }
-      }
-    },
-    "You'll see how well grooms fit." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "මනාලයන් කෙතරම් ගැළපේදැයි ඔබට පෙනෙනු ඇත."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "மணமகன்கள் எவ்வளவு பொருந்துகிறார்கள் என்பதைப் பார்ப்பீர்கள்."
           }
         }
       }

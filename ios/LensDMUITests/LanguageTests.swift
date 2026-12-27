@@ -60,9 +60,7 @@ extension LiveAccountTests {
         app.typeText("\n")
         app.typeText("Perera\n\n")
         replace(app.textFields[ta["Username"]], with: name + "\n")
-        let bride = app.buttons[ta["Bride"]]
-        for _ in 0..<3 where !bride.isHittable { app.swipeDown() }
-        bride.tap()
+        choose(ta["Bride"], for: ta["I am a"], in: app)
         assertNoEnglish(app, ta, "about")
         next.tap()
         XCTAssertTrue(app.staticTexts[ta["Add your photos"]].waitForExistence(timeout: 10), app.debugDescription)

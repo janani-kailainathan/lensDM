@@ -264,8 +264,8 @@ reporting, blocking, requests, matches, compatibility, chat, notifications, the 
 match preferences and the copy of one's data. It is
 skipped unless `make run` is running in `backend/`.
 
-`LensDMTests` runs inside the app: buying, renewing and restoring in Xcode's test
-store, against the same server.
+`LensDMTests` runs inside the app: that signing out ends the live connection, and
+buying, renewing and restoring in Xcode's test store, against the same server.
 
 ## Not built yet
 

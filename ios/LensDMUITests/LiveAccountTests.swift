@@ -45,6 +45,19 @@ final class LiveAccountTests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text)
     }
 
+    /// Opens a row's menu and picks from it.
+    @MainActor
+    func choose(_ option: String, for title: String, in app: XCUIApplication) {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        for _ in 0..<3 where !row.isHittable { app.swipeDown() }
+        XCTAssertTrue(row.exists, app.debugDescription)
+        row.tap()
+        XCTAssertTrue(app.buttons[option].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "choose")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == %@ AND selected == YES", option)).firstMatch.exists, "chosen already")
+        app.buttons[option].tap()
+    }
+
     @MainActor
     func setBirthYear(_ app: XCUIApplication, _ year: String) {
         app.datePickers.firstMatch.buttons.firstMatch.tap()
@@ -76,10 +89,7 @@ final class LiveAccountTests: XCTestCase {
         replace(app.textFields["Username"], with: username + "\n")
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(next.isEnabled, "went on without choosing bride or groom")
-        let choice = app.buttons[bride ? "Bride" : "Groom"]
-        for _ in 0..<3 where !choice.isHittable { app.swipeDown() }
-        XCTAssertFalse(choice.isSelected)
-        choice.tap()
+        choose(bride ? "Bride" : "Groom", for: "I am a", in: app)
         XCTAssertTrue(next.isEnabled)
         snap(app, "about-you")
         next.tap()

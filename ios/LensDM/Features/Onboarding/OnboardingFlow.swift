@@ -800,17 +800,10 @@ private struct AboutYouStep: View {
             && app.me.handleIsValid && CalendarDay.age(app.horoscope.dateOfBirth) >= 18
         FormPage {
             StepTitle(title: tr("About you"), subtitle: tr("This is what matches see first. You can edit it anytime."))
-            GroupedSection(header: tr("I am a"),
-                           footer: iAmA.wrappedValue.map { $0 == .male ? tr("You'll see how well brides fit.") : tr("You'll see how well grooms fit.") }
-                               ?? tr("This can't change after your ID is checked.")) {
-                Picker("I am a", selection: iAmA) {
-                    Text("Groom").tag(MyProfile.Gender?.some(.male))
-                    Text("Bride").tag(MyProfile.Gender?.some(.female))
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            }
-            GroupedSection(header: tr("Details"), footer: tr("You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.")) {
+            GroupedSection(header: tr("Details"),
+                           footer: tr("Your name, birthday and gender can't change once you're verified.") + " "
+                               + tr("You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.")) {
+                iAmARow
                 NameRows()
                 FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
                 TextRow(title: tr("City"), text: $app.me.city, prompt: tr("Where you live"), content: .addressCity)
@@ -828,6 +821,31 @@ private struct AboutYouStep: View {
             }
             .buttonStyle(.ld(.primary, size: .large, enabled: ready && !saving))
             .disabled(!ready || saving)
+        }
+    }
+
+    /// Looks like a menu picker, which would tick Groom before there is a choice.
+    private var iAmARow: some View {
+        let gender = iAmA.wrappedValue
+        return Menu {
+            Toggle("Groom", isOn: Binding { gender == .male } set: { _ in iAmA.wrappedValue = .male })
+            Toggle("Bride", isOn: Binding { gender == .female } set: { _ in iAmA.wrappedValue = .female })
+        } label: {
+            HStack(spacing: 4) {
+                Text("I am a").foregroundStyle(theme.colors.fg)
+                Spacer(minLength: 8)
+                Group {
+                    switch gender {
+                    case .male: Text("Groom")
+                    case .female: Text("Bride")
+                    case nil: Text("Choose")
+                    }
+                    Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+                }
+                .foregroundStyle(theme.colors.pri)
+            }
+            .textStyle(theme.type.body)
+            .contentShape(Rectangle())
         }
     }
 
