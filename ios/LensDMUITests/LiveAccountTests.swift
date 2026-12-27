@@ -15,7 +15,7 @@ final class LiveAccountTests: XCTestCase {
     @MainActor
     func launch(api: String? = nil, signedOut: Bool = false, library: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-ldAPI", api ?? self.api] + (signedOut ? ["-ldSignedOut", "YES", "-accountLanguage", "none"] : [])
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api ?? self.api] + (signedOut ? ["-ldSignedOut", "YES", "-accountLanguage", "none"] : [])
             + (library ? ["-ldLibrary", "YES"] : [])
         app.launch()
         return app
@@ -450,7 +450,7 @@ final class LiveAccountTests: XCTestCase {
 
         // The tap starts the app, without this test's launch arguments.
         app.terminate()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-ldAPI", api, "-ldKeepAPI", "YES"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api, "-ldKeepAPI", "YES"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
         app.terminate()

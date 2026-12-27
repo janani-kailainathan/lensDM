@@ -83,7 +83,7 @@ FROM partner_preferences WHERE profile_id = $1`, profileID).
 
 // Settings control the app and who sees the profile.
 type Settings struct {
-	Language        string `json:"language"`   // en, si or ta
+	Language        string `json:"language"`   // mul, en, si or ta; mul is English with some words in Tamil and Sinhala
 	VisibleTo       string `json:"visible_to"` // everyone, verified or matches
 	Paused          bool   `json:"paused"`     // hidden from everyone except matches
 	NotifyInterests bool   `json:"notify_interests"`
@@ -93,9 +93,9 @@ type Settings struct {
 // SaveSettings replaces someone's settings.
 func (s *Service) SaveSettings(ctx context.Context, profileID string, in Settings) (Settings, error) {
 	switch in.Language {
-	case "en", "si", "ta":
+	case "mul", "en", "si", "ta":
 	default:
-		return in, invalid("language must be en, si or ta")
+		return in, invalid("language must be mul, en, si or ta")
 	}
 	switch in.VisibleTo {
 	case "everyone", "verified", "matches":

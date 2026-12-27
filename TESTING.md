@@ -61,6 +61,8 @@ made-up people say hello; run it again and they answer.
 - [ ] Download my data: save the file, open it, and read whether it is clear
 - [ ] Read Help and Safety tips. The texts are mine: change what you don't like
 - [ ] Nothing in the app says "not built yet"
+- [ ] Multilingual (the default): are the right words in Tamil and Sinhala letters?
+      The list is `ios/LensDM/Resources/Multilingual.xcstrings`
 - [ ] Switch to Tamil and to Sinhala: read every page, and look for texts that are
       cut off, sound odd or are still in English. Try it with large text too
       (iPhone Settings › Accessibility › Display & Text Size)

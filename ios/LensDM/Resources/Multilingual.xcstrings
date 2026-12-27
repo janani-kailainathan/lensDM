@@ -1,0 +1,1007 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "All %lld poruthams": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All %lld பொருத்தங்கள்"
+          }
+        }
+      }
+    },
+    "Anusham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "அனுஷம்"
+          }
+        }
+      }
+    },
+    "Aswini": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "அசுவினி"
+          }
+        }
+      }
+    },
+    "Avittam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "அவிட்டம்"
+          }
+        }
+      }
+    },
+    "Ayilyam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ஆயில்யம்"
+          }
+        }
+      }
+    },
+    "Bharani": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பரணி"
+          }
+        }
+      }
+    },
+    "Bu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பு"
+          }
+        }
+      }
+    },
+    "Ch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சந்"
+          }
+        }
+      }
+    },
+    "Chithirai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சித்திரை"
+          }
+        }
+      }
+    },
+    "Dhan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "தனு"
+          }
+        }
+      }
+    },
+    "Dhanusu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "தனுசு"
+          }
+        }
+      }
+    },
+    "Dina": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "தினம்"
+          }
+        }
+      }
+    },
+    "Dosham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "தோஷம்"
+          }
+        }
+      }
+    },
+    "Fewer poruthams match than you asked for.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer பொருத்தங்கள் match than you asked for."
+          }
+        }
+      }
+    },
+    "Gana": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கணம்"
+          }
+        }
+      }
+    },
+    "Gu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கு"
+          }
+        }
+      }
+    },
+    "Hastham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "அஸ்தம்"
+          }
+        }
+      }
+    },
+    "Kanni": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கன்னி"
+          }
+        }
+      }
+    },
+    "Kany": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கன்"
+          }
+        }
+      }
+    },
+    "Kark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கட"
+          }
+        }
+      }
+    },
+    "Karthigai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கார்த்திகை"
+          }
+        }
+      }
+    },
+    "Katakam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கடகம்"
+          }
+        }
+      }
+    },
+    "Ke": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கே"
+          }
+        }
+      }
+    },
+    "Kettai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கேட்டை"
+          }
+        }
+      }
+    },
+    "Kumb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கும்"
+          }
+        }
+      }
+    },
+    "Kumbam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "கும்பம்"
+          }
+        }
+      }
+    },
+    "Lag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ல"
+          }
+        }
+      }
+    },
+    "Lagnam %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "லக்னம் %@"
+          }
+        }
+      }
+    },
+    "Look for the verified mark: we have checked their ID. Compare your horoscopes by Vakya, Thirukanitham, astrology and numerology.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look for the verified mark: we have checked their ID. Compare your horoscopes by வாக்கியம், திருக்கணிதம், astrology and numerology."
+          }
+        }
+      }
+    },
+    "Magam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மகம்"
+          }
+        }
+      }
+    },
+    "Magaram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மகரம்"
+          }
+        }
+      }
+    },
+    "Mahendra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மகேந்திரம்"
+          }
+        }
+      }
+    },
+    "Maka": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மக"
+          }
+        }
+      }
+    },
+    "Meen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மீன"
+          }
+        }
+      }
+    },
+    "Meenam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மீனம்"
+          }
+        }
+      }
+    },
+    "Mesh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மேஷ"
+          }
+        }
+      }
+    },
+    "Mesham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மேஷம்"
+          }
+        }
+      }
+    },
+    "Mirugasirisham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மிருகசீரிடம்"
+          }
+        }
+      }
+    },
+    "Mith": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மிது"
+          }
+        }
+      }
+    },
+    "Mithunam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மிதுனம்"
+          }
+        }
+      }
+    },
+    "Moolam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "மூலம்"
+          }
+        }
+      }
+    },
+    "Nakshatram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "நட்சத்திரம்"
+          }
+        }
+      }
+    },
+    "Navamsam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "நவாம்சம்"
+          }
+        }
+      }
+    },
+    "Navamsam chart (D9)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "நவாம்சம் chart (D9)"
+          }
+        }
+      }
+    },
+    "Only one of you has Sevvai dosham.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one of you has செவ்வாய் தோஷம்."
+          }
+        }
+      }
+    },
+    "Pooradam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பூராடம்"
+          }
+        }
+      }
+    },
+    "Pooram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பூரம்"
+          }
+        }
+      }
+    },
+    "Poorattathi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பூரட்டாதி"
+          }
+        }
+      }
+    },
+    "Poosam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "பூசம்"
+          }
+        }
+      }
+    },
+    "Porondam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "පොරොන්දම්"
+          }
+        }
+      }
+    },
+    "Punarpoosam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "புனர்பூசம்"
+          }
+        }
+      }
+    },
+    "Ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரா"
+          }
+        }
+      }
+    },
+    "Rahu-Ketu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ராகு-கேது"
+          }
+        }
+      }
+    },
+    "Rajju": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரஜ்ஜு"
+          }
+        }
+      }
+    },
+    "Rasi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ராசி"
+          }
+        }
+      }
+    },
+    "Rasi & navamsam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ராசி & நவாம்சம்"
+          }
+        }
+      }
+    },
+    "Rasi Athipathi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ராசி அதிபதி"
+          }
+        }
+      }
+    },
+    "Rasi chart (D1)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ராசி chart (D1)"
+          }
+        }
+      }
+    },
+    "Revathi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரேவதி"
+          }
+        }
+      }
+    },
+    "Rish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரிஷ"
+          }
+        }
+      }
+    },
+    "Rishabam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரிஷபம்"
+          }
+        }
+      }
+    },
+    "Rohini": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ரோகிணி"
+          }
+        }
+      }
+    },
+    "Sa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ச"
+          }
+        }
+      }
+    },
+    "Sathayam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சதயம்"
+          }
+        }
+      }
+    },
+    "Se": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "செ"
+          }
+        }
+      }
+    },
+    "Sevvai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "செவ்வாய்"
+          }
+        }
+      }
+    },
+    "Sevvai, Rahu-Ketu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "செவ்வாய், ராகு-கேது"
+          }
+        }
+      }
+    },
+    "Simh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சிம்"
+          }
+        }
+      }
+    },
+    "Simmam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சிம்மம்"
+          }
+        }
+      }
+    },
+    "Sk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சு"
+          }
+        }
+      }
+    },
+    "Stree Deergham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ஸ்திரீ தீர்க்கம்"
+          }
+        }
+      }
+    },
+    "Su": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சூ"
+          }
+        }
+      }
+    },
+    "Swathi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "சுவாதி"
+          }
+        }
+      }
+    },
+    "Thirukanitham": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "திருக்கணிதம்"
+          }
+        }
+      }
+    },
+    "Thirukanitham · Tamil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "திருக்கணிதம் · Tamil"
+          }
+        }
+      }
+    },
+    "Thiruvathirai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "திருவாதிரை"
+          }
+        }
+      }
+    },
+    "Thiruvonam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "திருவோணம்"
+          }
+        }
+      }
+    },
+    "Thul": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "துலா"
+          }
+        }
+      }
+    },
+    "Thulam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "துலாம்"
+          }
+        }
+      }
+    },
+    "Uthiradam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "உத்திராடம்"
+          }
+        }
+      }
+    },
+    "Uthiram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "உத்திரம்"
+          }
+        }
+      }
+    },
+    "Uthirattathi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "உத்திரட்டாதி"
+          }
+        }
+      }
+    },
+    "Vakya": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "வாக்கியம்"
+          }
+        }
+      }
+    },
+    "Vakya · Tamil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "வாக்கியம் · Tamil"
+          }
+        }
+      }
+    },
+    "Vasya": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "வசியம்"
+          }
+        }
+      }
+    },
+    "Vedhai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "வேதை"
+          }
+        }
+      }
+    },
+    "Viruchigam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "விருச்சிகம்"
+          }
+        }
+      }
+    },
+    "Visakam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "விசாகம்"
+          }
+        }
+      }
+    },
+    "Vris": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "விரு"
+          }
+        }
+      }
+    },
+    "We work out your star, rasi and life path from these.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We work out your நட்சத்திரம், ராசி and life path from these."
+          }
+        }
+      }
+    },
+    "Yoni": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "யோனி"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

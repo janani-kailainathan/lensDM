@@ -80,7 +80,7 @@ extension LiveAccountTests {
         app.terminate()
 
         // Started without asking for English, unlike the other tests.
-        app.launchArguments.removeAll { ["-ldSignedOut", "YES", "-accountLanguage", "none", "-AppleLanguages", "(en)"].contains($0) }
+        app.launchArguments.removeAll { ["-ldSignedOut", "YES", "-accountLanguage", "none", "-AppleLanguages", "(en)", "-chosenLanguage", "en"].contains($0) }
         app.launch()
         XCTAssertTrue(app.tabBars.buttons[ta["Me"]].waitForExistence(timeout: 15), app.debugDescription)
         app.tabBars.buttons[ta["Me"]].tap()
@@ -104,6 +104,63 @@ extension LiveAccountTests {
 
     @MainActor
     func testPagesInSinhala() async throws { try await walk("si") }
+
+    /// The language everyone starts with: English, but the horoscope words are
+    /// in Tamil. New profiles have it on the server without choosing.
+    @MainActor
+    func testMultilingual() async throws {
+        let (me, man, _) = try await matched("uitest\(Int(Date().timeIntervalSince1970))m")
+        for person in [me, man] { try await person.addBirth() }
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let has = { (text: String) in app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
+        func assertNoLatinWords(_ page: String) {
+            sleep(1)
+            snap(app, "mul-" + page)
+            let labels = app.debugDescription.matches(of: /label: '([^\n]*?)'(?:,|\n)/).map { String($0.1) }
+            let words = /(?i)\b(vakya|thirukanitham|poruthams?|nakshatram|navamsam|lagnam|dosham|sevvai|rasi|porondam)\b/
+            XCTAssertEqual(labels.filter { $0.contains(words) }, [], "in Latin letters on \(page)")
+        }
+        XCTAssertTrue(app.tabBars.buttons["Horoscope"].waitForExistence(timeout: 15), app.debugDescription)
+        app.tabBars.buttons["Horoscope"].tap()
+        XCTAssertTrue(app.navigationBars["Horoscope"].waitForExistence(timeout: 5))
+        XCTAssertTrue(has("Birth details").exists)
+        for i in 0..<5 {
+            assertNoLatinWords("horoscope\(i)")
+            if i == 0 { XCTAssertTrue(has("திருக்கணிதம்").exists, app.debugDescription) }
+            app.swipeUp()
+        }
+        app.tabBars.buttons["Inbox"].tap()
+        let row = { (title: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch }
+        XCTAssertTrue(row("Arun Secret").waitForExistence(timeout: 10))
+        row("Arun Secret").tap()
+        row("Arun Secret").tap()
+        XCTAssertTrue(row("Compatibility").waitForExistence(timeout: 10), app.debugDescription)
+        assertNoLatinWords("person")
+        row("Compatibility").tap()
+        XCTAssertTrue(has("பொருத்த").waitForExistence(timeout: 10), app.debugDescription)
+        assertNoLatinWords("fit")
+        app.swipeUp()
+        assertNoLatinWords("fit2")
+        app.terminate()
+
+        // After a restart it is still chosen, and English is only English.
+        app.launchArguments.removeAll { ["-ldSignedOut", "YES", "-accountLanguage", "none", "-AppleLanguages", "(en)", "-chosenLanguage", "en"].contains($0) }
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(has("திருக்கணிதம்").waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Settings"].tap()
+        for _ in 0..<4 where !row("Language").isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row("Language").label.contains("Multilingual"), row("Language").label)
+        row("Language").tap()
+        sleep(1)
+        snap(app, "mul-choices")
+        app.buttons["English"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(has("Thirukanitham").waitForExistence(timeout: 5), app.debugDescription)
+    }
 
     /// Every page of the app, for someone with a match and a chat.
     @MainActor

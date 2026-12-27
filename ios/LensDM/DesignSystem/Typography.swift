@@ -170,7 +170,7 @@ private struct TextStyleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let font = style.uiFont(dynamicType)
-        let multiple = style.isBodyText && script != .english ? max(style.lineHeight, 1.75) : style.lineHeight
+        let multiple = style.isBodyText && script.code != "en" ? max(style.lineHeight, 1.75) : style.lineHeight
         let extra = max(0, multiple * font.pointSize - font.lineHeight)
         content
             .font(Font(font))

@@ -36,6 +36,16 @@ def catalog(name):
 texts = catalog("Localizable.xcstrings")
 catalog("Words.xcstrings")
 catalog("InfoPlist.xcstrings")
+# English with the horoscope words in Tamil and Sinhala. A key that was changed
+# elsewhere would silently show plain English.
+multilingual = json.loads((resources / "Multilingual.xcstrings").read_text())["strings"]
+words = json.loads((resources / "Words.xcstrings").read_text())["strings"]
+for key, entry in multilingual.items():
+    text = entry["localizations"]["en"]["stringUnit"]["value"]
+    if key not in texts and key not in words:
+        problems.append(f"Multilingual.xcstrings: {key!r} is not a text of the app")
+    elif placeholders(text) != placeholders(key):
+        problems.append(f"Multilingual.xcstrings: other placeholders for {key!r}")
 
 found = {}
 if len(sys.argv) != 2:

@@ -2464,7 +2464,7 @@ components:
       type: object
       required: [language, visible_to]
       properties:
-        language: { type: string, enum: [en, si, ta] }
+        language: { type: string, enum: [mul, en, si, ta], description: "mul (the default) is English with the horoscope words in Tamil and Sinhala" }
         visible_to: { type: string, enum: [everyone, verified, matches] }
         paused: { type: boolean, description: Hidden from everyone except matches }
         notify_interests: { type: boolean }

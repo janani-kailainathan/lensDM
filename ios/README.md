@@ -203,8 +203,9 @@ Screens never use hex values or font names directly; they read
 
 ## Languages
 
-English, Tamil and Sinhala. The app starts in the phone's language; the choice
-in Settings › Language changes everything at once and is saved with the account.
+Multilingual, English, Tamil and Sinhala. Everyone starts with Multilingual, whatever
+the phone's language is. The choice at sign-up or in Settings › Language changes
+everything at once and is saved with the account.
 iOS's own pages (photo picker, permission questions) follow at the next start.
 
 - `Text("…")`, `Button("…")` and other SwiftUI texts translate by themselves.
@@ -213,6 +214,10 @@ iOS's own pages (photo picker, permission questions) follow at the next start.
 - Words that are saved or sent in English (community, bride or groom, star
   names) stay English in the data and are translated only when shown:
   `tr(word:)`.
+- Multilingual is English with the traditional horoscope words in their own script:
+  வாக்கியம், திருக்கணிதம், star names and so on in Tamil, පොරොන්දම් in Sinhala. They are in
+  `Multilingual.xcstrings`; what isn't there shows in English. iOS and the date
+  formats see it as English. A SwiftUI text with such a word needs `Text(tr("…"))`.
 - Whole sentences, never pieces put together: the word order differs.
 - The translations are in `LensDM/Resources`: `Localizable` (texts), `Words`
   (the fixed words) and `InfoPlist` (permission questions). Edit them in Xcode.

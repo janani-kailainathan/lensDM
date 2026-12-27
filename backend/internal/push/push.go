@@ -179,6 +179,9 @@ WHERE pm.profile_id = $1 AND d.platform = 'ios'`, me)
 	if err := s.pool.QueryRow(ctx, badgeSQL, me).Scan(&out.Aps.Badge); err != nil {
 		return err
 	}
+	if language == "mul" { // only its horoscope words are not English
+		language = "en"
+	}
 	out.Aps.Alert = map[string]string{"body": fmt.Sprintf(texts[p.Kind][language], name)}
 	out.Aps.Sound, out.Aps.ThreadID = "default", thread
 	body, err := json.Marshal(out)

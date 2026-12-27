@@ -27,7 +27,7 @@ struct CompatibilityView: View {
                                     .textStyle(theme.type.label).foregroundStyle(c.warn)
                             }
                             if !result.factors.isEmpty {
-                                DisclosureGroup("All \(result.factors.count) poruthams") {
+                                DisclosureGroup(tr("All \(result.factors.count) poruthams")) {
                                     ForEach(result.factors) { factor in row(factor) }
                                 }
                                 .textStyle(theme.type.body)

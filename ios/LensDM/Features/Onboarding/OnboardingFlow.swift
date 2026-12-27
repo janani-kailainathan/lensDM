@@ -234,7 +234,7 @@ private struct WelcomeStep: View {
                         Text("Meet your match,\nthen meet the family.")
                             .textStyle(theme.type.display)
                             .foregroundStyle(m.fg)
-                        Text(app.isLive ? "Look for the verified mark: we have checked their ID. Compare your horoscopes by Vakya, Thirukanitham, astrology and numerology."
+                        Text(app.isLive ? tr("Look for the verified mark: we have checked their ID. Compare your horoscopes by Vakya, Thirukanitham, astrology and numerology.")
                              : "Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you.")
                             .textStyle(theme.type.body)
                             .foregroundStyle(m.fgMuted)

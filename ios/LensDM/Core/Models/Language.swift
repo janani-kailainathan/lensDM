@@ -5,7 +5,8 @@ import Synchronization
 /// The language chosen in the app, which may differ from the phone's.
 ///
 /// `Text("…")` and other SwiftUI texts follow the `locale` in the environment by
-/// themselves. Everything that is a plain `String` goes through `tr`. Xcode
+/// themselves, except the horoscope words of Multilingual: those need `tr`.
+/// Everything that is a plain `String` goes through `tr`. Xcode
 /// collects both kinds in `Localizable.xcstrings`.
 nonisolated enum Language {
     /// Reading it in a view's body updates the view when the language changes.
@@ -23,7 +24,7 @@ nonisolated enum Language {
 
     private static func locale(of language: AppLanguage) -> Locale {
         var parts = Locale.Components(locale: .autoupdatingCurrent)
-        parts.languageComponents = .init(languageCode: .init(language.rawValue), region: parts.region)
+        parts.languageComponents = .init(languageCode: .init(language.code), region: parts.region)
         return Locale(components: parts)
     }
 
@@ -35,27 +36,37 @@ nonisolated enum Language {
     /// permission questions) from the next start of the app. This is the same
     /// setting as Settings › Apps › LensDM › Language.
     static func choose(_ language: AppLanguage) {
-        guard language != current else { return }
         current = language
-        UserDefaults.standard.set([language.rawValue], forKey: "AppleLanguages")
+        UserDefaults.standard.set([language.code], forKey: "AppleLanguages")
+        UserDefaults.standard.set(language.rawValue, forKey: chosenKey)
     }
 
-    /// The phone's own language, if the app has it.
-    static var ofPhone: AppLanguage {
-        Bundle.main.preferredLocalizations.first.flatMap { AppLanguage(rawValue: String($0.prefix(2))) } ?? .english
+    private static let chosenKey = "chosenLanguage"
+
+    /// The last choice, made in the app or in iOS Settings. Multilingual if
+    /// there was none, whatever the phone's own language is.
+    private static var atStart: AppLanguage {
+        let defaults = UserDefaults.standard
+        // Not `defaults.array`, which also finds the phone's languages.
+        let ours = defaults.volatileDomain(forName: UserDefaults.argumentDomain)["AppleLanguages"]
+            ?? defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"]
+        guard let code = (ours as? [String])?.first?.prefix(2) else { return .multilingual }
+        // iOS Settings doesn't know Multilingual and shows it as English.
+        if let chosen = defaults.string(forKey: chosenKey).flatMap(AppLanguage.init), chosen.code == code { return chosen }
+        return AppLanguage(rawValue: String(code)) ?? .multilingual
     }
 
     fileprivate static var bundle: Bundle { bundles[current] ?? .main }
 
     private static let bundles: [AppLanguage: Bundle] = AppLanguage.allCases.reduce(into: [:]) { all, language in
-        all[language] = Bundle.main.path(forResource: language.rawValue, ofType: "lproj").flatMap(Bundle.init(path:))
+        all[language] = Bundle.main.path(forResource: language.code, ofType: "lproj").flatMap(Bundle.init(path:))
     }
 
     private static let store = Store()
 
     private final class Store: Observable, Sendable {
         private let registrar = ObservationRegistrar()
-        private let language = Mutex(Language.ofPhone)
+        private let language = Mutex(Language.atStart)
 
         var value: AppLanguage {
             get {
@@ -72,13 +83,14 @@ nonisolated enum Language {
 
 /// A text in the app's language: `tr("Interest sent to \(name)")`.
 nonisolated func tr(_ text: String.LocalizationValue) -> String {
-    String(localized: text, bundle: Language.bundle, locale: Language.locale)
+    // What isn't in the Multilingual table comes back as it is: in English.
+    String(localized: text, table: Language.current == .multilingual ? "Multilingual" : nil, bundle: Language.bundle, locale: Language.locale)
 }
 
 /// The same for fixed words that are stored or sent in English, such as a
 /// community. Words that are not in the catalog stay as they are.
 nonisolated func tr(word: String) -> String {
-    Language.bundle.localizedString(forKey: word, value: word, table: "Words")
+    Language.bundle.localizedString(forKey: word, value: word, table: Language.current == .multilingual ? "Multilingual" : "Words")
 }
 
 nonisolated extension Date {

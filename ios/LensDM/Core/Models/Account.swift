@@ -140,10 +140,14 @@ struct IDSubmission {
 }
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
-    case english = "en", tamil = "ta", sinhala = "si"
+    /// English, with the traditional horoscope words in Tamil and Sinhala.
+    case multilingual = "mul", english = "en", tamil = "ta", sinhala = "si"
     var id: String { rawValue }
+    /// What iOS knows it as.
+    nonisolated var code: String { self == .multilingual ? "en" : rawValue }
     var native: String {
         switch self {
+        case .multilingual: "Multilingual"
         case .english: "English"
         case .tamil: "தமிழ்"
         case .sinhala: "සිංහල"
@@ -151,6 +155,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     }
     var english: String {
         switch self {
+        case .multilingual: "English, with horoscope words in தமிழ் and සිංහල"
         case .english: "English"
         case .tamil: "Tamil"
         case .sinhala: "Sinhala"

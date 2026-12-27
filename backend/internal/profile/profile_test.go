@@ -416,5 +416,16 @@ func TestPreferencesAndSettings(t *testing.T) {
 			t.Errorf("%s: %d, want 400", name, s)
 		}
 	}
+	var settings Settings
+	e.ok(t, p, "GET", "/me/settings", nil, &settings)
+	if settings.Language != "mul" {
+		t.Errorf("a new profile starts in %q", settings.Language)
+	}
+	for _, language := range []string{"en", "ta", "si", "mul"} {
+		e.ok(t, p, "PUT", "/me/settings", Settings{Language: language, VisibleTo: "everyone"}, &settings)
+		if settings.Language != language {
+			t.Errorf("saved %q, got %q", language, settings.Language)
+		}
+	}
 	e.wantErr(t, p, "PUT", "/me/settings", Settings{Language: "fr", VisibleTo: "everyone"}, 400, httpx.CodeInvalidRequest)
 }
