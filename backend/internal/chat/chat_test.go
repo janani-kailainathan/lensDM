@@ -47,6 +47,7 @@ var ctx = context.Background()
 const appID = "com.lensdm.app.test"
 
 type notification struct {
+	Sound, Level                 string
 	Token, Topic, Collapse, Body string
 	Badge                        int
 	Data                         map[string]any
@@ -82,13 +83,15 @@ func newFakeApple(t *testing.T) *fakeApple {
 			Aps struct {
 				Alert struct{ Body string }
 				Badge int
+				Sound string
+				Level string `json:"interruption-level"`
 			}
 		}
 		n := notification{Token: strings.TrimPrefix(r.URL.Path, "/3/device/"), Topic: r.Header.Get("apns-topic"), Collapse: r.Header.Get("apns-collapse-id")}
 		if json.Unmarshal(raw, &body) != nil || json.Unmarshal(raw, &n.Data) != nil || r.Header.Get("apns-push-type") != "alert" {
 			t.Errorf("bad notification %s", raw)
 		}
-		n.Body, n.Badge = body.Aps.Alert.Body, body.Aps.Badge
+		n.Body, n.Badge, n.Sound, n.Level = body.Aps.Alert.Body, body.Aps.Badge, body.Aps.Sound, body.Aps.Level
 		f.got = append(f.got, n)
 		w.WriteHeader(f.status)
 		if f.status != 200 {
@@ -352,6 +355,45 @@ func TestLiveChat(t *testing.T) {
 	closed(t, phoneA)
 }
 
+func TestLastActive(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.person(t, "amaya"), e.person(t, "ruwan")
+	m := e.match(t, a, b)
+	active := func() *time.Time {
+		t.Helper()
+		var c chat.Conversation
+		e.ok(t, a, "GET", "/conversations/"+m.ConversationID, nil, &c)
+		return c.ActiveAt
+	}
+	if active() != nil {
+		t.Error("active before opening the app")
+	}
+	conn := e.connect(t, b)
+	for i := 0; active() == nil && i < 100; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	e.exec(t, `UPDATE profiles SET last_active_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, b.id)
+	if at := active(); at == nil || time.Since(*at) > time.Minute {
+		t.Errorf("while the app is open: %v", at)
+	}
+	_ = conn.Close()
+	for i := 0; e.hub.Online(b.id) && i < 100; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond) // saves the time after leaving
+	e.exec(t, `UPDATE profiles SET last_active_at = NOW() - INTERVAL '1 hour' WHERE id = $1`, b.id)
+	if at := active(); at == nil || time.Since(*at) < 59*time.Minute {
+		t.Errorf("after leaving: %v", at)
+	}
+	// Whoever hides it doesn't see others' either.
+	for _, p := range []person{a, b} {
+		e.exec(t, `UPDATE settings SET show_activity = (profile_id <> $1)`, p.id)
+		if active() != nil {
+			t.Error("shown although one of them hides it")
+		}
+	}
+}
+
 func TestLiveNeedsSignIn(t *testing.T) {
 	e := newEnv(t)
 	a := e.person(t, "Amaya")
@@ -611,6 +653,24 @@ func TestNotifications(t *testing.T) {
 	if len(got) != 1 || got[0].Body != "Amaya இடமிருந்து புதிய செய்தி" || got[0].Collapse != m.ConversationID || got[0].Badge != 1 || strings.Contains(fmt.Sprint(got[0]), "secret") {
 		t.Fatalf("message: %+v", got)
 	}
+
+	// At night there is no sound: here it is 23 o'clock, or 12.
+	for hour, sound := range map[int]string{23: "", 12: "default"} {
+		offset := time.Now().UTC().Hour() - hour // Etc/GMT+3 is three hours behind
+		if offset > 12 {
+			offset -= 24
+		} else if offset < -12 {
+			offset += 24
+		}
+		settings.QuietHours, settings.TimeZone = true, fmt.Sprintf("Etc/GMT%+d", offset)
+		e.ok(t, b, "PUT", "/me/settings", settings, nil)
+		say()
+		if got = e.runJobs(t); len(got) != 1 || got[0].Sound != sound || (got[0].Level == "passive") != (sound == "") {
+			t.Errorf("at %d: %+v", hour, got)
+		}
+	}
+	settings.QuietHours, settings.TimeZone = false, ""
+	e.ok(t, b, "PUT", "/me/settings", settings, nil)
 
 	// No longer needed.
 	last := say()

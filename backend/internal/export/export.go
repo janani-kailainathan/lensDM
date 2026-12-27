@@ -88,7 +88,8 @@ SELECT pr.seeking AS "Looking for", pr.min_age AS "Youngest age", pr.max_age AS 
 FROM partner_preferences pr, me WHERE pr.profile_id = me.profile`},
 	{title: "Settings", sql: `
 SELECT s.language AS "Language", s.visible_to AS "Profile visible to", s.notify_interests AS "Notifications about interests",
-       s.notify_messages AS "Notifications about messages"
+       s.notify_messages AS "Notifications about messages", s.contact_from AS "Interest requests from", s.show_activity AS "Matches see when I was active",
+       s.hidden_words AS "Hidden words", s.quiet_hours AS "No sound at night", s.time_zone AS "Time zone"
 FROM settings s, me WHERE s.profile_id = me.profile`},
 	{title: "Birth details", sql: `
 SELECT b.name_at_birth AS "Name at birth", b.birth_time::text AS "Time of birth", b.birth_place AS "Place of birth",

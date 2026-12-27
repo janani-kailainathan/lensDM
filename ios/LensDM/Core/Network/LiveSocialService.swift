@@ -170,6 +170,17 @@ final class LiveSocialService {
         return list.blocked
     }
 
+    nonisolated struct MyReport: Decodable, Identifiable, Sendable {
+        let id, handle, firstName, reason, status, createdAt: String
+    }
+
+    /// What the user reported, newest first.
+    func reports() async throws -> [MyReport] {
+        struct List: Decodable { let reports: [MyReport] }
+        let list: List = try await api.get("me/reports")
+        return list.reports
+    }
+
     func report(_ profileID: String, post postID: String? = nil, message messageID: String? = nil, reason: ReportReason) async throws {
         var body = ["profile_id": profileID, "reason": reason.rawValue]
         body["post_id"] = postID

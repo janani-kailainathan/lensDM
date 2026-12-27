@@ -19,6 +19,7 @@ const (
 	CodeAlreadyMatched       httpx.Code = "already_matched"
 	CodeInterestPending      httpx.Code = "interest_pending"
 	CodeInterestReceived     httpx.Code = "interest_already_received"
+	CodeInterestOnlyFits     httpx.Code = "interest_only_fits"
 	CodeInterestTooSoon      httpx.Code = "interest_too_soon"
 	CodeInterestClosed       httpx.Code = "interest_closed"
 )
@@ -69,6 +70,10 @@ func (s *Service) Routes(r chi.Router) {
 	r.Put("/profiles/{id}/block", s.withID(func(ctx context.Context, me, id string) (any, error) { return nil, s.Block(ctx, me, id) }))
 	r.Delete("/profiles/{id}/block", s.withID(func(ctx context.Context, me, id string) (any, error) { return nil, s.Unblock(ctx, me, id) }))
 
+	r.Get("/me/reports", func(w http.ResponseWriter, r *http.Request) {
+		out, err := s.MyReports(r.Context(), auth.CurrentSession(r.Context()).AccountID)
+		s.answer(w, r, out, err)
+	})
 	r.Post("/reports", func(w http.ResponseWriter, r *http.Request) {
 		var in ReportInput
 		if err := httpx.DecodeJSON(w, r, &in); err != nil {
@@ -142,6 +147,8 @@ func (s *Service) fail(w http.ResponseWriter, r *http.Request, err error) {
 		httpx.Error(w, http.StatusConflict, CodeInterestPending, err.Error())
 	case errors.Is(err, errTheyAsked):
 		httpx.Error(w, http.StatusConflict, CodeInterestReceived, err.Error())
+	case errors.Is(err, errOnlyFits):
+		httpx.Error(w, http.StatusConflict, CodeInterestOnlyFits, err.Error())
 	case errors.Is(err, errTooSoon):
 		httpx.Error(w, http.StatusConflict, CodeInterestTooSoon, err.Error())
 	case errors.Is(err, errNotPending):

@@ -79,6 +79,13 @@ final class SoundRecorder: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDeleg
     /// The recording, ready to send.
     func data() -> Data? { state == .recorded ? try? Data(contentsOf: file) : nil }
 
+    /// Takes over the sound of a draft.
+    func load(_ data: Data) {
+        clear()
+        guard (try? data.write(to: file)) != nil, let length = (try? AVAudioPlayer(contentsOf: file))?.duration, length > 0 else { return }
+        (state, seconds) = (.recorded, length)
+    }
+
     func togglePlaying() {
         if isPlaying { return stopPlaying() }
         try? AVAudioSession.sharedInstance().setCategory(.playback)

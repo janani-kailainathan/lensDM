@@ -343,7 +343,8 @@ extension AppModel {
     /// The settings that the server keeps, as chosen on this phone.
     var accountSettings: AccountSettings {
         AccountSettings(language: language, visibility: prefs.visibility, paused: prefs.paused,
-                        notifyInterests: prefs.notifyInterests, notifyMessages: prefs.notifyMessages)
+                        notifyInterests: prefs.notifyInterests, notifyMessages: prefs.notifyMessages,
+                        contact: prefs.contact, showActivity: prefs.showActivity, hiddenWords: prefs.hiddenWords, quietHours: prefs.quietHours)
     }
 
     private func show(_ s: AccountSettings, language showsLanguage: Bool = true) {
@@ -359,6 +360,10 @@ extension AppModel {
         prefs.paused = s.paused
         prefs.notifyInterests = s.notifyInterests
         prefs.notifyMessages = s.notifyMessages
+        prefs.contact = s.contact
+        prefs.showActivity = s.showActivity
+        prefs.hiddenWords = s.hiddenWords
+        prefs.quietHours = s.quietHours
     }
 
     func saveSettings() async {
@@ -367,6 +372,11 @@ extension AppModel {
         do {
             try await services.account.save(chosen)
             saved?.settings = chosen
+            if chosen.hiddenWords != old.hiddenWords {
+                blocks += 1
+                await feed.refresh()
+            }
+            if chosen.showActivity != old.showActivity { await chat?.loadThreads() }
         } catch is CancellationError { // a newer change is being saved
         } catch {
             show(old, language: false)
@@ -387,6 +397,7 @@ extension AppModel {
     func deleteAccount() async {
         do {
             try await services.account.deleteAccount()
+            drafts.deleteAll()
             leave(message: tr("Your account is deleted."))
         } catch {
             showError(error)
@@ -401,6 +412,7 @@ extension AppModel {
             feed.reset()
             inbox.reset()
             chat?.reset()
+            drafts.close()
             plan?.reset()
             notifier?.signedOut()
             showsInboxTop = false

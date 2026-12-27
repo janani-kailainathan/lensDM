@@ -16,6 +16,7 @@ struct CreateRequest: Identifiable {
     let id = UUID()
     var mode: CreateMode
     var source: Post?
+    var draft: PostDraft?
 }
 
 /// App-wide state shared by every screen. Feature state that outlives a
@@ -262,6 +263,9 @@ final class AppModel {
     /// A shared link to open, and then what Home should show for it.
     var link: SharedLink?
     var linked: HomeRoute?
+
+    /// Posts kept on this phone for later.
+    let drafts = DraftStore()
 
     /// How often someone was blocked or muted, for lists that must load again.
     var blocks = 0

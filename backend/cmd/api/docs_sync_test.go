@@ -173,6 +173,8 @@ func TestSpecSchemasMatchGoStructs(t *testing.T) {
 		{"MatchList", connections.MatchList{}},
 		{"Blocked", connections.Blocked{}},
 		{"BlockList", connections.BlockList{}},
+		{"MyReport", connections.MyReport{}},
+		{"MyReportList", connections.MyReportList{}},
 		{"ReportInput", connections.ReportInput{}},
 		{"Message", chat.Message{}},
 		{"MessageList", chat.MessageList{}},

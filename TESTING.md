@@ -58,6 +58,8 @@ made-up people say hello; run it again and they answer.
 ## 4. Settings (works in the automated tests; try it yourself)
 
 - [ ] Match preferences: "Fits your preferences" appears on the right posts
+- [ ] Settings: who can send me interests, activity status (in a chat, both ways), hidden
+      words, quiet hours (needs real notifications), drafts, report history
 - [ ] A post's ⋯ menu: save it, find it on Me, Not interested, then undo that on the profile
 - [ ] Me › Likes: like a post, open it from there, take the like back
 - [ ] Share a post and your profile to another phone, and open the links

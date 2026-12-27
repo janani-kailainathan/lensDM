@@ -44,6 +44,7 @@ struct MainView: View {
         .task(id: scenePhase == .background) {
             if scenePhase != .background, let id = app.me.id { await app.chat?.run(myID: id) }
         }
+        .task(id: app.me.id) { if app.isLive, let id = app.me.id { app.drafts.open(id) } }
         // Also one that was opened before signing in.
         .task(id: app.link) { await app.openLink() }
         .onChange(of: unread, initial: true) { _, count in
@@ -67,7 +68,7 @@ struct MainView: View {
         }
         .fullScreenCover(item: $app.createRequest) { request in
             Group {
-                if app.isLive { NewPhotoPostView() } else { CreateView(request: request) }
+                if app.isLive { NewPhotoPostView(draft: request.draft) } else { CreateView(request: request) }
             }
                 .themed(themeStore.theme)
                 .toastHost()

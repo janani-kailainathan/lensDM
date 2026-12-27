@@ -603,6 +603,38 @@
         }
       }
     },
+    "Active %lld min ago" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මිනිත්තු %lldකට පෙර සක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld நிமிடங்களுக்கு முன் செயலில்"
+          }
+        }
+      }
+    },
+    "Active now" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "දැන් සක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இப்போது செயலில்"
+          }
+        }
+      }
+    },
     "Activity" : {
       "localizations" : {
         "si" : {
@@ -615,6 +647,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "செயல்பாடு"
+          }
+        }
+      }
+    },
+    "Activity status" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සක්‍රිය තත්ත්වය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "செயலில் உள்ள நிலை"
           }
         }
       }
@@ -1879,6 +1927,22 @@
         }
       }
     },
+    "Delete draft" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙටුම්පත මකන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வரைவை நீக்கு"
+          }
+        }
+      }
+    },
     "Delete photo" : {
       "localizations" : {
         "si" : {
@@ -2121,6 +2185,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "எனது தரவைப் பதிவிறக்கு"
+          }
+        }
+      }
+    },
+    "Draft saved" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙටුම්පත සුරැකිණි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வரைவு சேமிக்கப்பட்டது"
+          }
+        }
+      }
+    },
+    "Drafts" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙටුම්පත්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வரைவுகள்"
+          }
+        }
+      }
+    },
+    "Drafts are only on this phone." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙටුම්පත් ඇත්තේ මෙම දුරකථනයේ පමණි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வரைவுகள் இந்த தொலைபேசியில் மட்டுமே உள்ளன."
           }
         }
       }
@@ -2712,6 +2824,22 @@
         }
       }
     },
+    "Hidden words" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සැඟවූ වචන"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "மறைக்கப்பட்ட சொற்கள்"
+          }
+        }
+      }
+    },
     "Hides the caption" : {
       "localizations" : {
         "si" : {
@@ -2971,6 +3099,22 @@
         }
       }
     },
+    "In quiet hours, from 10 pm to 7 am, notifications make no sound." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නිහඬ වේලාවන්හි, රාත්‍රී 10 සිට උදෑසන 7 දක්වා, දැනුම්දීම් ශබ්ද නොකරයි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "அமைதி நேரத்தில், இரவு 10 முதல் காலை 7 வரை, அறிவிப்புகள் ஒலி எழுப்பாது."
+          }
+        }
+      }
+    },
     "In review" : {
       "localizations" : {
         "si" : {
@@ -3200,6 +3344,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "மொழி"
+          }
+        }
+      }
+    },
+    "Last active: %@" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අවසන් වරට සක්‍රිය: %@"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கடைசியாகச் செயலில்: %@"
           }
         }
       }
@@ -4470,6 +4630,22 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "முடக்கத்தில்"
+          }
+        }
+      }
+    },
     "Oldest" : {
       "localizations" : {
         "si" : {
@@ -4482,6 +4658,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "அதிகபட்சம்"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இயக்கத்தில்"
           }
         }
       }
@@ -4818,6 +5010,22 @@
         }
       }
     },
+    "People who fit my preferences" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මගේ මනාපයන්ට ගැළපෙන අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "என் விருப்பங்களுக்குப் பொருந்துபவர்கள்"
+          }
+        }
+      }
+    },
     "People who fit your preferences, best match first. The scores are from %@." : {
       "localizations" : {
         "si" : {
@@ -4830,6 +5038,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் விருப்பங்களுக்குப் பொருந்துபவர்கள், சிறந்த பொருத்தம் முதலில். மதிப்பெண்கள்: %@."
+          }
+        }
+      }
+    },
+    "People you've matched with can see when you were last active. Turn this off and you won't see theirs either." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ හා ගැළපුණු අයට ඔබ අවසන් වරට සක්‍රියව සිටියේ කවදාදැයි පෙනේ. මෙය අක්‍රිය කළහොත් ඔවුන්ගේ එය ඔබටද නොපෙනේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களுடன் பொருந்தியவர்கள் நீங்கள் கடைசியாக எப்போது செயலில் இருந்தீர்கள் என்பதைப் பார்க்கலாம். இதை முடக்கினால், அவர்களுடையதையும் நீங்கள் பார்க்க முடியாது."
           }
         }
       }
@@ -5220,6 +5444,22 @@
         }
       }
     },
+    "Posts with one of these words in the caption stay out of your feed. Nobody is told." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "විස්තරයේ මෙම වචනවලින් එකක් ඇති පළ කිරීම් ඔබගේ මුල් පිටුවේ නොපෙනේ. කිසිවෙකුට දන්වන්නේ නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "விளக்கத்தில் இந்தச் சொற்களில் ஒன்று உள்ள பதிவுகள் உங்கள் முகப்பில் தோன்றாது. யாருக்கும் தெரிவிக்கப்படாது."
+          }
+        }
+      }
+    },
     "Posts you like will appear here." : {
       "shouldTranslate" : false
     },
@@ -5411,6 +5651,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "பித்தகோரஸ் முறை"
+          }
+        }
+      }
+    },
+    "Quiet hours" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නිහඬ වේලාවන්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "அமைதி நேரம்"
           }
         }
       }
@@ -5660,6 +5916,22 @@
         }
       }
     },
+    "Remove %@" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ඉවත් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ஐ அகற்று"
+          }
+        }
+      }
+    },
     "Remove from saved" : {
       "localizations" : {
         "si" : {
@@ -5784,6 +6056,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "புகார் செய்யுங்கள், தடுங்கள்"
+          }
+        }
+      }
+    },
+    "Report history" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "වාර්තා කිරීම් ඉතිහාසය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "புகார் வரலாறு"
           }
         }
       }
@@ -5937,6 +6225,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "பாதுகாப்புக் குறிப்புகள்"
+          }
+        }
+      }
+    },
+    "Save draft" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙටුම්පත සුරකින්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வரைவாகச் சேமி"
           }
         }
       }
@@ -6368,6 +6672,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "இவரது பதிவுகளை மீண்டும் காட்டு"
+          }
+        }
+      }
+    },
+    "Show when I'm active" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මා සක්‍රිය විට පෙන්වන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நான் செயலில் இருப்பதைக் காட்டு"
           }
         }
       }
@@ -6999,6 +7319,22 @@
         }
       }
     },
+    "The people you report are not told who did it." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ වාර්තා කරන අයට එය කළේ කවුදැයි දන්වන්නේ නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் புகாரளிப்பவர்களுக்கு, யார் புகாரளித்தார் என்பது தெரிவிக்கப்படாது."
+          }
+        }
+      }
+    },
     "The person in the video did not look like the person on the ID." : {
       "localizations" : {
         "si" : {
@@ -7273,6 +7609,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "இவர் மீண்டும் சரிபார்க்கப்படும் வரை உரையாட முடியாது."
+          }
+        }
+      }
+    },
+    "This person only accepts interests from people who fit their preferences." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මෙම පුද්ගලයා තම මනාපයන්ට ගැළපෙන අයගේ කැමැත්ත පමණක් පිළිගනී."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவர் தம் விருப்பங்களுக்குப் பொருந்துபவர்களின் விருப்பங்களை மட்டுமே ஏற்கிறார்."
           }
         }
       }
@@ -8097,6 +8449,38 @@
         }
       }
     },
+    "We looked at it and took no action." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අපි එය බැලුවෙමු; පියවරක් ගත්තේ නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நாங்கள் பார்த்தோம்; நடவடிக்கை எடுக்கவில்லை."
+          }
+        }
+      }
+    },
+    "We took action. Thank you." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අපි පියවර ගත්තෙමු. ස්තූතියි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நாங்கள் நடவடிக்கை எடுத்தோம். நன்றி."
+          }
+        }
+      }
+    },
     "We work out your star, rasi and life path from these." : {
       "localizations" : {
         "si" : {
@@ -8141,6 +8525,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் அடையாள ஆவணத்தைச் சரிபார்க்கிறோம்"
+          }
+        }
+      }
+    },
+    "We're looking at it." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අපි එය බලමින් සිටිමු."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நாங்கள் பார்த்து வருகிறோம்."
           }
         }
       }
@@ -8311,9 +8711,6 @@
         }
       }
     },
-    "Who can contact me" : {
-      "shouldTranslate" : false
-    },
     "Who can see my chart" : {
       "localizations" : {
         "si" : {
@@ -8326,6 +8723,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ஜாதகத்தை யார் பார்க்கலாம்"
+          }
+        }
+      }
+    },
+    "Who can send me interests" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මට කැමැත්ත එවිය හැක්කේ කාටද"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எனக்கு விருப்பம் அனுப்பக்கூடியவர்கள்"
           }
         }
       }
@@ -8390,6 +8803,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "பெண்கள் உதவி எண்"
+          }
+        }
+      }
+    },
+    "Word or phrase" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "වචනයක් හෝ වාක්‍ය ඛණ්ඩයක්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சொல் அல்லது சொற்றொடர்"
           }
         }
       }
@@ -8653,6 +9082,22 @@
         }
       }
     },
+    "You have no drafts." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබට කෙටුම්පත් නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களிடம் வரைவுகள் இல்லை."
+          }
+        }
+      }
+    },
     "You haven't blocked anyone." : {
       "localizations" : {
         "si" : {
@@ -8665,6 +9110,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "நீங்கள் யாரையும் தடுக்கவில்லை."
+          }
+        }
+      }
+    },
+    "You haven't reported anyone." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ කිසිවෙකු වාර්තා කර නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் யாரையும் புகாரளிக்கவில்லை."
           }
         }
       }

@@ -85,3 +85,32 @@ func TestSaveAndMute(t *testing.T) {
 	e.wantErr(t, me, "PUT", "/profiles/"+a.id+"/mute", nil, 404, httpx.CodeNotFound)
 	same("/saved")
 }
+
+func TestHiddenWords(t *testing.T) {
+	e := newEnv(t)
+	me, a := e.person(t, "viewer"), e.person(t, "asha")
+	plain := e.write(t, a, "a day at the lake", "4 hours")
+	e.write(t, a, "Win MONEY fast", "3 hours")
+	e.write(t, a, "இலவச பரிசு", "2 hours")
+	mine := e.write(t, me, "my money", "1 hour")
+	e.ok(t, me, "PUT", "/me/settings", profile.Settings{Language: "en", VisibleTo: "everyone", HiddenWords: []string{" Money ", "பரிசு", "money", ""}}, nil)
+	var s profile.Settings
+	e.ok(t, me, "GET", "/me/settings", nil, &s)
+	if !slices.Equal(s.HiddenWords, []string{"money", "பரிசு"}) {
+		t.Errorf("words = %q", s.HiddenWords)
+	}
+	var l posts.List
+	e.ok(t, me, "GET", "/feed", nil, &l)
+	if len(l.Posts) != 2 || l.Posts[0].ID != mine || l.Posts[1].ID != plain {
+		t.Errorf("feed = %+v", l.Posts)
+	}
+	var d posts.Discover
+	e.ok(t, me, "GET", "/discover", nil, &d)
+	if len(d.Popular) != 1 || d.Popular[0].ID != plain {
+		t.Errorf("popular = %+v", d.Popular)
+	}
+	e.ok(t, a, "GET", "/feed", nil, &l)
+	if len(l.Posts) != 4 {
+		t.Errorf("someone else sees %d posts", len(l.Posts))
+	}
+}

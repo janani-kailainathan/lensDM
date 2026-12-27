@@ -132,6 +132,22 @@ func (h *Hub) remove(c *client) {
 	}
 }
 
+// Online says whether this person has the app open.
+func (h *Hub) Online(profileID string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return len(h.clients[profileID]) > 0
+}
+
+// active remembers when someone last had the app open.
+func (h *Hub) active(profileID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := h.pool.Exec(ctx, `UPDATE profiles SET last_active_at = NOW() WHERE id = $1`, profileID); err != nil {
+		h.logger.Error("save last activity", "error", err)
+	}
+}
+
 // Send passes an event to every open app of these people. It never waits: an
 // app that cannot keep up is disconnected, and catches up when it reconnects.
 func (h *Hub) Send(kind string, data any, profileIDs ...string) {
@@ -155,7 +171,9 @@ func (h *Hub) Send(kind string, data any, profileIDs ...string) {
 
 // read is the only reader of the connection.
 func (h *Hub) read(c *client) {
+	defer h.active(c.profileID)
 	defer h.remove(c)
+	h.active(c.profileID)
 	c.conn.SetReadLimit(maxFrameBytes)
 	alive := func(string) error { return c.conn.SetReadDeadline(time.Now().Add(pongWait)) }
 	_ = alive("")

@@ -96,17 +96,15 @@ struct SettingsView: View {
                                ? tr("Your profile is hidden from the feed. Chats you already have stay open.")
                                : tr("Pause to hide your profile without deleting anything."),
                            separatorInset: 58) {
-                if !app.isLive {
-                FormLinkRow(icon: "checkmark.message.fill", tone: .verified, title: tr("Who can contact me"),
-                            value: tr(word: prefs.contact.rawValue)) {
-                    ChoicePage(title: tr("Who can contact me"), options: SettingsPrefs.Contact.allCases, label: { tr(word: $0.rawValue) },
-                               selection: $app.prefs.contact)
+                FormLinkRow(icon: "checkmark.message.fill", tone: .verified, title: tr("Who can send me interests"),
+                            value: contactLabel(prefs.contact)) {
+                    ChoicePage(title: tr("Who can send me interests"), options: app.isLive ? [.verified, .fits] : SettingsPrefs.Contact.allCases,
+                               label: contactLabel, selection: $app.prefs.contact)
                 }
-                FormLinkRow(icon: "circle.inset.filled", tone: .verified, title: "Activity status",
-                            value: prefs.showActivity ? "On" : "Off") {
-                    TogglePage(title: "Activity Status", label: "Show when I'm active", isOn: $app.prefs.showActivity,
-                               footer: "People you've matched with can see when you were last active. Turn this off and you won't see theirs either.")
-                }
+                FormLinkRow(icon: "circle.inset.filled", tone: .verified, title: tr("Activity status"),
+                            value: prefs.showActivity ? tr("On") : tr("Off")) {
+                    TogglePage(title: tr("Activity status"), label: tr("Show when I'm active"), isOn: $app.prefs.showActivity,
+                               footer: tr("People you've matched with can see when you were last active. Turn this off and you won't see theirs either."))
                 }
                 if app.hasChart {
                     FormLinkRow(icon: "eye.fill", tone: .gold, title: tr("Who can see my chart"),
@@ -125,14 +123,16 @@ struct SettingsView: View {
                     FormLinkRow(icon: "nosign", tone: .danger, title: tr("Blocked accounts"), value: nil) { BlockedPeopleView() }
                 } else {
                     soonRow("nosign", .danger, "Blocked accounts", "\(prefs.blocked.count)")
-                    soonRow("minus.circle.fill", .warning, "Hidden words", "\(prefs.hiddenWords.count)")
                 }
+                FormLinkRow(icon: "minus.circle.fill", tone: .warning, title: tr("Hidden words"),
+                            value: "\(prefs.hiddenWords.count)") { HiddenWordsView() }
                 FormToggleRow(icon: "pause.circle.fill", tone: .neutral, title: tr("Pause my profile"), isOn: $app.prefs.paused)
                     .onChange(of: prefs.paused) { _, on in app.showToast(on ? tr("Profile paused") : tr("Your profile is visible again")) }
             }
 
             GroupedSection(header: tr("Notifications"),
-                           footer: app.notifier?.permission == .denied ? tr("Notifications are off for LensDM in your iPhone's Settings.") : nil,
+                           footer: app.notifier?.permission == .denied ? tr("Notifications are off for LensDM in your iPhone's Settings.")
+                               : tr("In quiet hours, from 10 pm to 7 am, notifications make no sound."),
                            separatorInset: 58) {
                 if let notifier = app.notifier, notifier.permission == .notDetermined || notifier.permission == .denied {
                     Button {
@@ -150,11 +150,15 @@ struct SettingsView: View {
                 FormToggleRow(icon: "message.fill", tone: .verified, title: tr("Messages"), isOn: $app.prefs.notifyMessages)
                 if !app.isLive {
                     FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)
-                    FormToggleRow(icon: "moon.zzz.fill", tone: .neutral, title: "Quiet hours", isOn: $app.prefs.quietHours)
                 }
+                FormToggleRow(icon: "moon.zzz.fill", tone: .neutral, title: tr("Quiet hours"), isOn: $app.prefs.quietHours)
             }
 
-            if !app.isLive { GroupedSection(header: "Content", separatorInset: 58) {
+            if app.isLive { GroupedSection(header: tr("Posts"), separatorInset: 58) {
+                FormLinkRow(icon: "square.and.pencil", tone: .warning, title: tr("Drafts"), value: "\(app.drafts.drafts.count)") {
+                    DraftsView { app.createRequest = CreateRequest(mode: .normal, draft: $0) }
+                }
+            } } else { GroupedSection(header: "Content", separatorInset: 58) {
                 FormLinkRow(icon: "cellularbars", tone: .neutral, title: "Video and data",
                             value: prefs.dataSaver ? "Data saver on" : nil) {
                     TogglePage(title: "Video and Data", label: "Data saver", isOn: $app.prefs.dataSaver,
@@ -179,7 +183,9 @@ struct SettingsView: View {
 
             GroupedSection(header: tr("Safety"), separatorInset: 58) {
                 FormLinkRow(icon: "cross.case.fill", tone: .verified, title: tr("Safety tips")) { SafetyTipsView() }
-                if !app.isLive { soonRow("flag.fill", .warning, "Report history", "0") }
+                if app.isLive {
+                    FormLinkRow(icon: "flag.fill", tone: .warning, title: tr("Report history")) { ReportHistoryView() }
+                } else { soonRow("flag.fill", .warning, "Report history", "0") }
             }
 
             GroupedSection(header: tr("Support"), separatorInset: 58) {
@@ -217,7 +223,14 @@ struct SettingsView: View {
             try? await Task.sleep(for: .milliseconds(500))
             if !Task.isCancelled { await app.saveSettings() }
         }
+        // Leaving the page at once doesn't lose the last change.
+        .onDisappear { Task { await app.saveSettings() } }
         .tint(c.pri)
+    }
+
+    private func contactLabel(_ contact: SettingsPrefs.Contact) -> String {
+        guard app.isLive else { return tr(word: contact.rawValue) }
+        return contact == .fits ? tr("People who fit my preferences") : tr(word: "All verified") // others can't send any
     }
 
     /// A row that opens a page of the website.

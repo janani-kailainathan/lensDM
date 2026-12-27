@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -101,7 +102,7 @@ func (s *Service) Wake() { s.wake() }
 // needed: read, answered, ended, hidden or switched off.
 var lookups = map[Kind]string{
 	Message: `
-SELECT me.id::text, o.first_name, st.language, c.id::text, c.id::text
+SELECT me.id::text, o.first_name, st.language, st.quiet_hours, st.time_zone, c.id::text, c.id::text
 FROM messages g JOIN conversations c ON c.id = g.conversation_id JOIN matches m ON m.id = c.match_id AND m.ended_at IS NULL
 JOIN profiles o ON o.id = g.sender_profile_id
 JOIN profiles me ON me.id = CASE WHEN m.profile_a_id = o.id THEN m.profile_b_id ELSE m.profile_a_id END
@@ -109,12 +110,12 @@ JOIN settings st ON st.profile_id = me.id AND st.notify_messages
 WHERE g.id = $1 AND profile_visible(me.id, o.id)
   AND NOT EXISTS (SELECT 1 FROM read_markers r WHERE r.conversation_id = c.id AND r.profile_id = me.id AND r.read_at >= g.created_at)`,
 	Interest: `
-SELECT me.id::text, o.first_name, st.language, i.id::text, ''
+SELECT me.id::text, o.first_name, st.language, st.quiet_hours, st.time_zone, i.id::text, ''
 FROM interests i JOIN profiles o ON o.id = i.from_profile_id JOIN profiles me ON me.id = i.to_profile_id
 JOIN settings st ON st.profile_id = me.id AND st.notify_interests
 WHERE i.id = $1 AND i.status = 'pending' AND profile_visible(me.id, o.id)`,
 	Match: `
-SELECT me.id::text, o.first_name, st.language, m.id::text, c.id::text
+SELECT me.id::text, o.first_name, st.language, st.quiet_hours, st.time_zone, m.id::text, c.id::text
 FROM matches m JOIN conversations c ON c.match_id = m.id JOIN interests i ON i.id = m.interest_id
 JOIN profiles me ON me.id = i.from_profile_id JOIN profiles o ON o.id = i.to_profile_id
 JOIN settings st ON st.profile_id = me.id AND st.notify_interests
@@ -132,11 +133,22 @@ type alert struct {
 	Aps struct {
 		Alert    map[string]string `json:"alert"`
 		Badge    int               `json:"badge"`
-		Sound    string            `json:"sound"`
+		Sound    string            `json:"sound,omitempty"`
+		Level    string            `json:"interruption-level,omitempty"`
 		ThreadID string            `json:"thread-id"`
 	} `json:"aps"`
 	Type           Kind   `json:"type"`
 	ConversationID string `json:"conversation_id,omitempty"`
+}
+
+// isNight says whether it is between 22:00 and 7:00 in this time zone.
+func isNight(now time.Time, zone string) bool {
+	l, err := time.LoadLocation(zone)
+	if err != nil {
+		return false
+	}
+	hour := now.In(l).Hour()
+	return hour >= 22 || hour < 7
 }
 
 // Run sends one planned notification. It is a jobs.Handler. After a failure it
@@ -154,8 +166,9 @@ func (s *Service) Run(ctx context.Context, raw json.RawMessage) error {
 	if !ok {
 		return fmt.Errorf("unknown push kind %q", p.Kind)
 	}
-	var me, name, language, thread, conversation string
-	err := s.pool.QueryRow(ctx, sql, p.ID).Scan(&me, &name, &language, &thread, &conversation)
+	var me, name, language, zone, thread, conversation string
+	var quiet bool
+	err := s.pool.QueryRow(ctx, sql, p.ID).Scan(&me, &name, &language, &quiet, &zone, &thread, &conversation)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -184,6 +197,9 @@ WHERE pm.profile_id = $1 AND d.platform = 'ios'`, me)
 	}
 	out.Aps.Alert = map[string]string{"body": fmt.Sprintf(texts[p.Kind][language], name)}
 	out.Aps.Sound, out.Aps.ThreadID = "default", thread
+	if quiet && isNight(time.Now(), zone) { // on the lock screen, without sound or light
+		out.Aps.Sound, out.Aps.Level = "", "passive"
+	}
 	body, err := json.Marshal(out)
 	if err != nil {
 		return err

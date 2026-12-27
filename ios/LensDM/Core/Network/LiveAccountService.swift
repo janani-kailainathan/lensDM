@@ -74,6 +74,14 @@ final class LiveAccountService: AccountService {
     private nonisolated struct SettingsData: Codable, Sendable {
         let language, visibleTo: String
         let paused, notifyInterests, notifyMessages: Bool
+        let contactFrom: String
+        let showActivity: Bool
+        let hiddenWords: [String]
+        let quietHours: Bool
+        let timeZone: String
+
+        /// For the quiet hours.
+        static var phoneZone: String { TimeZone.current.identifier.contains("/") ? TimeZone.current.identifier : "Asia/Colombo" }
     }
 
     private nonisolated struct PreferencesData: Decodable, Sendable {
@@ -142,11 +150,16 @@ final class LiveAccountService: AccountService {
             education: p.education, job: p.job, city: p.city, bio: p.bio, seeking: preferences.seeking == "bride" ? .bride : .groom,
             followers: p.stats.followers, following: p.stats.following, totalLikes: p.stats.reactions,
             tint: MyProfile.blank.tint, photos: p.photos)
+        let settings = AccountSettings(
+            language: AppLanguage(rawValue: s.language) ?? .english,
+            visibility: s.visibleTo == "verified" ? .verified : s.visibleTo == "matches" ? .matches : .everyone,
+            paused: s.paused, notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages,
+            contact: s.contactFrom == "fits" ? .fits : .verified, showActivity: s.showActivity, hiddenWords: s.hiddenWords, quietHours: s.quietHours)
+        if s.quietHours, s.timeZone != SettingsData.phoneZone { // on a journey
+            Task { try? await save(settings) }
+        }
         return AccountSnapshot(profile: me, dateOfBirth: born, verified: p.verified, posts: p.stats.posts,
-                               settings: AccountSettings(
-                                   language: AppLanguage(rawValue: s.language) ?? .english,
-                                   visibility: s.visibleTo == "verified" ? .verified : s.visibleTo == "matches" ? .matches : .everyone,
-                                   paused: s.paused, notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages),
+                               settings: settings,
                                preferences: MatchPreferences(minAge: preferences.minAge, maxAge: min(preferences.maxAge, MatchPreferences.ages.upperBound),
                                                              communities: preferences.communities),
                                logins: logins)
@@ -194,7 +207,9 @@ final class LiveAccountService: AccountService {
         }
         let _: SettingsData = try await change("me/settings", json: APIClient.encoded(SettingsData(
             language: s.language.rawValue, visibleTo: visibleTo, paused: s.paused,
-            notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages)))
+            notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages,
+            contactFrom: s.contact == .fits ? "fits" : "everyone", showActivity: s.showActivity, hiddenWords: s.hiddenWords,
+            quietHours: s.quietHours, timeZone: SettingsData.phoneZone)))
     }
 
     func exportData() async throws -> Data { try await api.send("GET", "me/export") }

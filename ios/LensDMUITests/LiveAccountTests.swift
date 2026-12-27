@@ -289,6 +289,117 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
+    func testMoreSettings() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let (me, man, chat) = try await matched(base)
+        try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Hello"])
+        let other = try await Other.signUp(api, base + "z", firstName: "Lahiru")
+        try await other.post("Easy money today", photos: 1)
+        try await me.call("POST", "reports", ["profile_id": other.id(), "reason": "scam"])
+
+        let app = launch(signedOut: true)
+        signIn(app, me.name)
+        let post = app.buttons["@\(other.name)"].firstMatch
+        XCTAssertTrue(post.waitForExistence(timeout: 15), app.debugDescription)
+
+        // Who was active, in a chat
+        var request = URLRequest(url: URL(string: api.replacingOccurrences(of: "http", with: "ws") + "/v1/live")!)
+        request.setValue("Bearer " + man.token, forHTTPHeaderField: "Authorization")
+        let socket = URLSession.shared.webSocketTask(with: request)
+        socket.resume()
+        try await socket.send(.string("{}"))
+        app.tabBars.buttons["Inbox"].tap()
+        let thread = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret'")).firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 10), app.debugDescription)
+        thread.tap()
+        let title = app.buttons["Arun Secret, profile"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), app.debugDescription)
+        let active = expectation(for: NSPredicate(format: "value == 'Active now'"), evaluatedWith: title)
+        await fulfillment(of: [active], timeout: 10)
+        snap(app, "active")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        func row(_ start: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+        }
+        func open(_ title: String) {
+            for _ in 0..<12 where !row(title).isInClear { app.swipeUp(velocity: .slow) }
+            row(title).tap()
+        }
+        let back = { app.navigationBars.buttons.firstMatch.tap() }
+        app.tabBars.buttons["Me"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(row("Match preferences").waitForExistence(timeout: 5))
+        open("Who can send me interests")
+        app.buttons["People who fit my preferences"].tap()
+        snap(app, "contact")
+        back()
+        open("Activity status")
+        app.switches["Show when I'm active"].switches.firstMatch.tap()
+        snap(app, "activitystatus")
+        back()
+        open("Hidden words")
+        let field = app.textFields["Word or phrase"]
+        field.tap()
+        field.typeText("Money")
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.buttons["Remove money"].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "hiddenwords")
+        back()
+        for _ in 0..<12 where !app.switches["Quiet hours"].isInClear { app.swipeUp(velocity: .slow) }
+        app.switches["Quiet hours"].switches.firstMatch.tap()
+        snap(app, "settings2")
+        try await Task.sleep(for: .seconds(3))
+        let saved = try await me.call("GET", "me/settings")
+        XCTAssertEqual(saved["contact_from"] as? String, "fits")
+        XCTAssertEqual(saved["show_activity"] as? Bool, false)
+        XCTAssertEqual(saved["hidden_words"] as? [String], ["money"])
+        XCTAssertEqual(saved["quiet_hours"] as? Bool, true)
+        open("Report history")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'looking at it' AND label CONTAINS %@", other.name)).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "reports")
+        back()
+
+        // The post is gone from the feed.
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(post.waitForNonExistence(timeout: 10), app.debugDescription)
+
+        // A draft survives a restart, and is gone once posted.
+        app.buttons["Create a post"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add photos"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Drafts"].exists)
+        app.buttons["Add photos"].tap()
+        pickPhoto(app)
+        XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 15), app.debugDescription)
+        let caption = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Write something'")).firstMatch
+        caption.tap()
+        caption.typeText("For later")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Save draft"].tap()
+        XCTAssertTrue(app.buttons["Photo 1"].waitForNonExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api]
+        app.launch()
+        XCTAssertTrue(app.buttons["Create a post"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["Create a post"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Drafts"].tap()
+        XCTAssertTrue(row("For later").waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "drafts")
+        row("For later").tap()
+        XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "draftopen")
+        app.buttons["Post"].tap()
+        XCTAssertTrue(app.buttons["@" + me.name].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        app.tabBars.buttons["Me"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(row("Match preferences").waitForExistence(timeout: 5))
+        open("Drafts")
+        XCTAssertTrue(app.staticTexts["You have no drafts."].waitForExistence(timeout: 5), app.debugDescription)
+        socket.cancel()
+    }
+
+    @MainActor
     func testPostMenu() async throws {
         let name = "uitest\(Int(Date().timeIntervalSince1970))v"
         let man = try await Other.signUp(api, name + "man", firstName: "Kasun")
@@ -1340,8 +1451,10 @@ final class LiveAccountTests: XCTestCase {
         }
         XCTAssertTrue(seen.contains("label: 'Sign out"), "did not reach the end")
         XCTAssertTrue(seen.contains("label: 'Pause my profile"), "a page was skipped")
-        for gone in ["Blind date", "Who can contact", "Activity status", "Hidden words", "Daily horoscope", "Quiet hours", "Video and data",
-                     "Drafts", "Saved posts", "Report history", "Linked sign-ins"] {
+        for real in ["Who can send me interests", "Activity status", "Hidden words", "Quiet hours", "Drafts", "Report history"] {
+            XCTAssertTrue(seen.contains("label: '\(real)"), "\(real) is missing")
+        }
+        for gone in ["Blind date", "Who can contact", "Daily horoscope", "Video and data", "Saved posts", "Linked sign-ins"] {
             XCTAssertFalse(seen.contains("label: '\(gone)"), "\(gone) is not real yet")
         }
     }

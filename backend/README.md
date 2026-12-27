@@ -192,6 +192,11 @@ Messages are sent with `POST /v1/conversations/{id}/messages`. The app chooses a
 `client_id` for each one, so sending it again after a lost connection never makes a
 second message. Both people must be matched and verified.
 
+Settings also decide who may send me an interest request (`contact_from`), whether
+matches see when I was active (`show_activity`, which works both ways), which posts stay
+out of my feed (`hidden_words`), and whether notifications are silent from 22:00 to 7:00
+(`quiet_hours`, in `time_zone`).
+
 `GET /v1/live` is a WebSocket for open apps: new messages, hearts, read marks, typing,
 requests and matches. It keeps nothing. After every connect, the app loads its
 conversations again to get what it missed. Signing out or a suspension closes the

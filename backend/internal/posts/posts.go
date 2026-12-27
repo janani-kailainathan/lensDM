@@ -236,12 +236,13 @@ func (s *Service) Get(ctx context.Context, viewerID, id string) (Post, error) {
 	return list[0], nil
 }
 
-// notMuted leaves out the people whose posts the viewer $1 doesn't want.
-const notMuted = ` AND NOT EXISTS (SELECT 1 FROM muted_profiles WHERE profile_id = $1 AND muted_profile_id = po.profile_id)`
+// wanted leaves out the people and words the viewer $1 doesn't want to see.
+const wanted = ` AND NOT EXISTS (SELECT 1 FROM muted_profiles WHERE profile_id = $1 AND muted_profile_id = po.profile_id)
+AND (po.profile_id = $1 OR NOT EXISTS (SELECT 1 FROM settings st, unnest(st.hidden_words) w WHERE st.profile_id = $1 AND strpos(lower(po.caption), w) > 0))`
 
 // Feed returns everyone's posts, newest first.
 func (s *Service) Feed(ctx context.Context, viewerID string, after httpx.Cursor, limit int) (List, error) {
-	list, err := s.query(ctx, notMuted+` AND po.hidden_at IS NULL AND (po.created_at, po.id) < ($2, $3) ORDER BY po.created_at DESC, po.id DESC LIMIT $4`,
+	list, err := s.query(ctx, wanted+` AND po.hidden_at IS NULL AND (po.created_at, po.id) < ($2, $3) ORDER BY po.created_at DESC, po.id DESC LIMIT $4`,
 		viewerID, after.Time, after.ID, limit+1)
 	return page(list, limit), err
 }

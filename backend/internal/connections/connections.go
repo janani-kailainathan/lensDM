@@ -36,6 +36,7 @@ var (
 	errMatched     = errors.New("you are already matched")
 	errPending     = errors.New("your request is still waiting for an answer")
 	errTheyAsked   = errors.New("this person already sent you a request; accept it instead")
+	errOnlyFits    = errors.New("this person only accepts requests from people who fit their preferences")
 	errTooSoon     = errors.New("you cannot ask this person again yet")
 	errDailyLimit  = errors.New("daily limit reached; try again tomorrow")
 	errNotPending  = errors.New("this request was already answered or withdrawn")
@@ -133,10 +134,11 @@ func (s *Service) Send(ctx context.Context, me, to string) (Interest, error) {
 		} else if !ok {
 			return errUnverified
 		}
-		var visible, matched, mine, theirs, tooSoon bool
+		var visible, accepts, matched, mine, theirs, tooSoon bool
 		var today int
 		if err := tx.QueryRow(ctx, `
 SELECT profile_visible($1, $2),
+       (SELECT contact_from = 'everyone' FROM settings WHERE profile_id = $2) OR fits_preferences($2, $1),
        EXISTS (SELECT 1 FROM matches WHERE `+activeMatchSQL+`),
        EXISTS (SELECT 1 FROM interests WHERE status = 'pending' AND from_profile_id = $1 AND to_profile_id = $2),
        EXISTS (SELECT 1 FROM interests WHERE status = 'pending' AND from_profile_id = $2 AND to_profile_id = $1),
@@ -145,7 +147,7 @@ SELECT profile_visible($1, $2),
        OR EXISTS (SELECT 1 FROM matches WHERE ended_by_profile_id = $2 AND ended_at > NOW() - $3::interval
                AND profile_a_id = LEAST($1::uuid, $2::uuid) AND profile_b_id = GREATEST($1::uuid, $2::uuid)),
        (SELECT count(*) FROM interests WHERE from_profile_id = $1 AND created_at > NOW() - INTERVAL '1 day')`,
-			me, to, coolDown, resendAfter).Scan(&visible, &matched, &mine, &theirs, &tooSoon, &today); err != nil {
+			me, to, coolDown, resendAfter).Scan(&visible, &accepts, &matched, &mine, &theirs, &tooSoon, &today); err != nil {
 			return err
 		}
 		switch {
@@ -157,6 +159,8 @@ SELECT profile_visible($1, $2),
 			return errPending
 		case theirs:
 			return errTheyAsked
+		case !accepts: // after the ones above: whoever asked me may be answered
+			return errOnlyFits
 		case tooSoon:
 			return errTooSoon
 		case today >= interestsPerDay:

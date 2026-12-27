@@ -94,11 +94,18 @@ struct LiveChatView: View {
                     Button { openProfile(person) } label: {
                         HStack(spacing: 8) {
                             Avatar(initial: person.initial, tint: Color(hex: person.tint.a), size: 32, photo: person.photo)
-                            Text(person.name).font(.headline).foregroundStyle(c.fg).lineLimit(1)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(person.name).font(.headline).foregroundStyle(c.fg)
+                                if let at = thread?.activeAt {
+                                    Text(ChatTime.active(at)).font(.caption).foregroundStyle(c.mut)
+                                }
+                            }
+                            .lineLimit(1)
                         }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(person.name), profile")
+                    .accessibilityValue(thread?.activeAt.map(ChatTime.active) ?? "")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -115,6 +122,10 @@ struct LiveChatView: View {
             app.notifier?.remove { $0.conversationID == id }
             await chat.open(threadID)
             loaded = true
+            while !Task.isCancelled { // when the other person was active
+                await chat.loadThreads()
+                try? await Task.sleep(for: .seconds(60))
+            }
         }
         .onAppear { visible = true }
         .onDisappear {
@@ -254,6 +265,12 @@ enum ChatTime {
         if Calendar.current.isDateInToday(date) { return tr("Today") }
         if Calendar.current.isDateInYesterday(date) { return tr("Yesterday") }
         return date.text(.dateTime.weekday(.wide).day().month(.wide))
+    }
+
+    static func active(_ date: Date) -> String {
+        let minutes = Int(Date.now.timeIntervalSince(date) / 60)
+        if minutes < 2 { return tr("Active now") }
+        return minutes < 60 ? tr("Active \(minutes) min ago") : tr("Last active: \(short(date))")
     }
 
     /// For the list: the time today, otherwise the day.

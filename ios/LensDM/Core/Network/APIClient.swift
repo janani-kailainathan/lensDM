@@ -39,6 +39,7 @@ enum APIError: LocalizedError, Equatable {
             case "interest_pending": return tr("They haven't answered your last request yet.")
             case "interest_already_received": return tr("This person already sent you an interest.")
             case "interest_too_soon": return tr("You can't ask this person again yet.")
+            case "interest_only_fits": return tr("This person only accepts interests from people who fit their preferences.")
             case "interest_closed": return tr("This request was already answered or taken back.")
             case "not_found": return tr("This is no longer available.")
             case "invalid_request": return tr("Please check what you entered.")

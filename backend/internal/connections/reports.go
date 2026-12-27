@@ -69,6 +69,39 @@ VALUES ($1, $2, NULLIF($3, '')::uuid, NULLIF($4, '')::uuid, $5, $6) ON CONFLICT 
 	})
 }
 
+// MyReport is a report as the person who made it sees it.
+type MyReport struct {
+	ID        string    `json:"id"`
+	Handle    string    `json:"handle"`
+	FirstName string    `json:"first_name"`
+	About     string    `json:"about"` // profile, post or message
+	Reason    string    `json:"reason"`
+	Status    string    `json:"status"` // open, actioned or dismissed
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// MyReportList is everything one person reported, newest first.
+type MyReportList struct {
+	Reports []MyReport `json:"reports"`
+}
+
+// MyReports lists the newest reports of an account.
+func (s *Service) MyReports(ctx context.Context, accountID string) (MyReportList, error) {
+	rows, err := s.pool.Query(ctx, `
+SELECT r.id::text, p.handle, p.first_name,
+       CASE WHEN r.post_id IS NOT NULL THEN 'post' WHEN r.message_id IS NOT NULL THEN 'message' ELSE 'profile' END,
+       r.reason, r.status, r.created_at
+FROM reports r JOIN profiles p ON p.id = r.profile_id WHERE r.reporter_account_id = $1 ORDER BY r.created_at DESC, r.id LIMIT 200`, accountID)
+	if err != nil {
+		return MyReportList{}, err
+	}
+	list, err := pgx.AppendRows([]MyReport{}, rows, pgx.RowToStructByPos[MyReport])
+	for i := range list {
+		list[i].CreatedAt = list[i].CreatedAt.UTC()
+	}
+	return MyReportList{list}, err
+}
+
 // PublicReport comes from the website, from someone who may have no account.
 type PublicReport struct{ Handle, Reason, Details, Email string }
 

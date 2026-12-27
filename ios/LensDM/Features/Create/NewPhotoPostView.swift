@@ -6,6 +6,9 @@ struct NewPhotoPostView: View {
     static let limit = 10
     static let captionLimit = 500
 
+    /// What to go on with.
+    var draft: PostDraft?
+
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -27,6 +30,18 @@ struct NewPhotoPostView: View {
     @State private var confirmsClose = false
     @State private var recorder = SoundRecorder()
     @State private var recording = false
+    /// The draft this came from.
+    @State private var current: PostDraft?
+    @State private var pickedDraft: PostDraft?
+    /// The content when it was last saved or opened.
+    @State private var savedContent = Content()
+
+    private struct Content: Equatable {
+        var caption = "", photos: [UUID] = [], sound: TimeInterval = 0
+    }
+    private var content: Content {
+        Content(caption: caption, photos: photos.map(\.id), sound: recorder.state == .empty ? 0 : max(recorder.seconds, 0.1))
+    }
 
     var body: some View {
         let c = theme.colors
@@ -62,7 +77,8 @@ struct NewPhotoPostView: View {
                     posting = true
                     recorder.stopPlaying()
                     Task {
-                        _ = await app.publish(caption: caption, photos: photos.map(\.jpeg), sound: recorder.data())
+                        let done = await app.publish(caption: caption, photos: photos.map(\.jpeg), sound: recorder.data())
+                        if done, let current { app.drafts.delete(current) }
                         posting = false
                     }
                 }
@@ -71,20 +87,29 @@ struct NewPhotoPostView: View {
                 .padding(.horizontal, 16).padding(.bottom, 8)
             }
             .navigationTitle("New post")
+            .onChange(of: pickedDraft) { _, new in if let new { open(new) } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(role: .close) {
-                        if photos.isEmpty && caption.isEmpty && recorder.state == .empty { dismiss() } else { confirmsClose = true }
+                        if content == savedContent { dismiss() } else { confirmsClose = true }
                     }
                     .disabled(posting)
                     .confirmationDialog("Discard this post?", isPresented: $confirmsClose, titleVisibility: .visible) {
+                        Button("Save draft", action: saveDraft)
                         Button("Discard", role: .destructive) { dismiss() }
+                    }
+                }
+                if !app.drafts.drafts.isEmpty, current == nil, content == Content() {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink("Drafts") { DraftsView { pickedDraft = $0 } }
                     }
                 }
             }
         }
+        .id(current?.id) // closes the list of drafts
         .tint(c.pri)
+        .onAppear { if let draft, current == nil { open(draft) } }
         .sheet(isPresented: $recording) { SoundRecorderSheet(recorder: recorder).sheetThemed(theme).toastHost() }
         .onDisappear { recorder.clear() }
         .fullScreenCover(item: $camera) { capture in
@@ -96,6 +121,30 @@ struct NewPhotoPostView: View {
                 }
             }
             .ignoresSafeArea()
+        }
+    }
+
+    private func open(_ draft: PostDraft) {
+        photos = (0..<draft.photoCount).compactMap { i in
+            guard let jpeg = app.drafts.photo(i, of: draft), let image = UIImage(data: jpeg) else { return nil }
+            return Photo(jpeg: jpeg, image: image)
+        }
+        caption = draft.caption
+        if let sound = app.drafts.sound(of: draft) { recorder.load(sound) }
+        current = draft
+        savedContent = content
+    }
+
+    private func saveDraft() {
+        let sound = recorder.data()
+        var new = PostDraft(caption: caption, photoCount: photos.count, hasSound: sound != nil)
+        if let current { new.id = current.id }
+        do {
+            try app.drafts.save(new, photos: photos.map(\.jpeg), sound: sound)
+            dismiss()
+            app.showToast(tr("Draft saved"))
+        } catch {
+            app.showError(error)
         }
     }
 

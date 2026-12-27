@@ -89,12 +89,12 @@ final class LiveChatService {
         let person: LiveSocialService.CardData
         let lastMessage: MessageData?
         let unreadCount: Int
-        let theirReadAt: String?
+        let theirReadAt, activeAt: String?
         let updatedAt: String
 
         @MainActor func thread(_ myID: String) -> ChatThread {
             ChatThread(id: id, person: person.creator(), last: lastMessage?.entry(myID), unread: unreadCount,
-                       theirReadAt: theirReadAt.flatMap(ServerTime.date), updatedAt: ServerTime.date(updatedAt) ?? .now)
+                       theirReadAt: theirReadAt.flatMap(ServerTime.date), activeAt: activeAt.flatMap(ServerTime.date), updatedAt: ServerTime.date(updatedAt) ?? .now)
         }
     }
 

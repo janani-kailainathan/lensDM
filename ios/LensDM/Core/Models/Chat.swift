@@ -8,6 +8,8 @@ struct ChatThread: Identifiable {
     var unread: Int
     /// They have read everything up to here.
     var theirReadAt: Date?
+    /// When they last had the app open. Nil if one of the two hides it.
+    var activeAt: Date?
     var updatedAt: Date
 }
 

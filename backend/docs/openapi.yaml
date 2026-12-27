@@ -1919,7 +1919,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: "`profile_required`, `already_matched`, `interest_pending`, `interest_already_received` (accept it instead) or `interest_too_soon` (30 days after a no, 1 day after withdrawing)"
+          description: "`profile_required`, `already_matched`, `interest_pending`, `interest_already_received` (accept it instead), `interest_only_fits` (they only accept people who fit their preferences) or `interest_too_soon` (30 days after a no, 1 day after withdrawing)"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -2125,6 +2125,33 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BlockList" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/me/reports:
+    get:
+      tags: [Safety]
+      operationId: listMyReports
+      summary: What I reported, newest first
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyReportList" }
         "401":
           description: "`unauthenticated`"
           content:
@@ -2967,6 +2994,15 @@ components:
         paused: { type: boolean, description: Hidden from everyone except matches }
         notify_interests: { type: boolean }
         notify_messages: { type: boolean }
+        contact_from: { type: string, enum: [everyone, fits], default: everyone, description: "Who may send me an interest request: every verified person, or only those who fit my preferences" }
+        show_activity: { type: boolean, description: "My matches see when I was active, and I see when they were" }
+        hidden_words:
+          type: array
+          maxItems: 50
+          description: Posts with one of these in the caption stay out of my feed and popular posts
+          items: { type: string, maxLength: 40 }
+        quiet_hours: { type: boolean, description: Notifications make no sound from 22:00 to 7:00 }
+        time_zone: { type: string, default: Asia/Colombo, description: For the quiet hours }
     BirthInput:
       type: object
       required: [name_at_birth, birth_time, timezone, latitude, longitude]
@@ -3387,6 +3423,22 @@ components:
         blocked:
           type: array
           items: { $ref: "#/components/schemas/Blocked" }
+    MyReport:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        handle: { type: string }
+        first_name: { type: string }
+        about: { type: string, enum: [profile, post, message] }
+        reason: { type: string, enum: [impersonation, inappropriate, harassment, scam, underage, other] }
+        status: { type: string, enum: [open, actioned, dismissed] }
+        created_at: { type: string, format: date-time }
+    MyReportList:
+      type: object
+      properties:
+        reports:
+          type: array
+          items: { $ref: "#/components/schemas/MyReport" }
     ReportInput:
       type: object
       required: [profile_id, reason]
@@ -3574,6 +3626,7 @@ components:
             - $ref: "#/components/schemas/Message"
             - type: "null"
         unread_count: { type: integer, maximum: 100, description: 100 means 100 or more }
+        active_at: { type: [string, "null"], format: date-time, description: "When they last had the app open: now if it is open. Null if one of us hides it" }
         their_read_at: { type: [string, "null"], format: date-time, description: They read my messages up to this time }
         updated_at: { type: string, format: date-time }
     ConversationList:

@@ -32,6 +32,10 @@ struct AccountSettings: Hashable, Sendable {
     var paused: Bool
     var notifyInterests: Bool
     var notifyMessages: Bool
+    var contact = SettingsPrefs.Contact.verified
+    var showActivity = true
+    var hiddenWords: [String] = []
+    var quietHours = false
 }
 
 /// One of the person's own photos. The first is the main one.

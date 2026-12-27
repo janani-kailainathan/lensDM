@@ -247,9 +247,9 @@ extension LiveAccountTests {
             assertNoEnglish(app, t, "settings\(i)")
             app.swipeUp()
         }
-        for title in ["Help", "Safety tips", "Download my data", "Blocked accounts", "Match preferences", "Plan"] {
+        for title in ["Help", "Safety tips", "Download my data", "Report history", "Drafts", "Hidden words", "Blocked accounts", "Activity status", "Who can send me interests", "Match preferences", "Plan"] {
             for _ in 0..<12 where !row(title).isInClear {
-                if ["Blocked accounts", "Match preferences", "Plan"].contains(title) { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                if ["Drafts", "Hidden words", "Blocked accounts", "Activity status", "Who can send me interests", "Match preferences", "Plan"].contains(title) { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
             }
             row(title).tap()
             settle()

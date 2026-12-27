@@ -83,6 +83,7 @@ type Conversation struct {
 	LastMessage *Message     `json:"last_message"`
 	Unread      int          `json:"unread_count"` // at most 100
 	TheirReadAt *time.Time   `json:"their_read_at"`
+	ActiveAt    *time.Time   `json:"active_at"` // when they last had the app open; now if it is; null if either of us hides it
 	UpdatedAt   time.Time    `json:"updated_at"`
 }
 
@@ -345,6 +346,8 @@ func (s *Service) conversations(ctx context.Context, me, where string, args ...a
 SELECT * FROM (
     SELECT c.id::text AS id, m.id::text AS match_id, `+otherSQL+`::text AS person, l.id::text AS last, unread_messages(c.id, $1) AS unread,
            (SELECT r.read_at FROM read_markers r WHERE r.conversation_id = c.id AND r.profile_id = `+otherSQL+`) AS their_read_at,
+           (SELECT p.last_active_at FROM profiles p JOIN settings t ON t.profile_id = p.id AND t.show_activity
+            JOIN settings i ON i.profile_id = $1 AND i.show_activity WHERE p.id = `+otherSQL+`) AS active_at,
            COALESCE(l.created_at, m.created_at) AS at
     FROM matches m JOIN conversations c ON c.match_id = m.id
     LEFT JOIN LATERAL (SELECT g.id, g.created_at FROM messages g WHERE g.conversation_id = c.id
@@ -358,10 +361,16 @@ SELECT * FROM (
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Conversation, error) {
 		var c Conversation
 		var lastID *string
-		err := row.Scan(&c.ID, &c.MatchID, &c.Person.ID, &lastID, &c.Unread, &c.TheirReadAt, &c.UpdatedAt)
+		err := row.Scan(&c.ID, &c.MatchID, &c.Person.ID, &lastID, &c.Unread, &c.TheirReadAt, &c.ActiveAt, &c.UpdatedAt)
 		c.UpdatedAt = c.UpdatedAt.UTC()
 		if c.TheirReadAt != nil {
 			*c.TheirReadAt = c.TheirReadAt.UTC()
+		}
+		if c.ActiveAt != nil {
+			if s.hub.Online(c.Person.ID) {
+				*c.ActiveAt = time.Now()
+			}
+			*c.ActiveAt = c.ActiveAt.UTC()
 		}
 		people = append(people, c.Person.ID)
 		if lastID != nil {
