@@ -13,16 +13,16 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(api: String? = nil, signedOut: Bool = false, library: Bool = false) -> XCUIApplication {
+    func launch(api: String? = nil, signedOut: Bool = false, library: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ldAPI", api ?? self.api] + (signedOut ? ["-ldSignedOut", "YES"] : [])
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ldAPI", api ?? self.api] + (signedOut ? ["-ldSignedOut", "YES", "-accountLanguage", "none"] : [])
             + (library ? ["-ldLibrary", "YES"] : [])
         app.launch()
         return app
     }
 
     @MainActor
-    private func signIn(_ app: XCUIApplication, _ name: String) {
+    func signIn(_ app: XCUIApplication, _ name: String) {
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
         app.buttons["Test sign-in"].tap()
         let field = app.alerts.textFields.firstMatch
@@ -32,7 +32,7 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
-    private func replace(_ field: XCUIElement, with text: String) {
+    func replace(_ field: XCUIElement, with text: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         let focused = NSPredicate(format: "hasKeyboardFocus == true")
         for _ in 0..<4 { // the page may still be moving for the keyboard
@@ -46,7 +46,7 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
-    private func setBirthYear(_ app: XCUIApplication, _ year: String) {
+    func setBirthYear(_ app: XCUIApplication, _ year: String) {
         app.datePickers.firstMatch.buttons.firstMatch.tap()
         let month = app.buttons["Show year picker"].firstMatch
         XCTAssertTrue(month.waitForExistence(timeout: 5), app.debugDescription)
@@ -118,7 +118,7 @@ final class LiveAccountTests: XCTestCase {
     // MARK: Feed
 
     /// Talks to the server as someone else.
-    private struct Other {
+    struct Other {
         let api: String
         let name: String
         var token = ""
@@ -450,7 +450,7 @@ final class LiveAccountTests: XCTestCase {
 
         // The tap starts the app, without this test's launch arguments.
         app.terminate()
-        app.launchArguments = ["-ldAPI", api, "-ldKeepAPI", "YES"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ldAPI", api, "-ldKeepAPI", "YES"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 15))
         app.terminate()
@@ -539,7 +539,7 @@ final class LiveAccountTests: XCTestCase {
 
     /// Two verified people who are matched, and their conversation.
     @MainActor
-    private func matched(_ base: String) async throws -> (me: Other, man: Other, chat: String) {
+    func matched(_ base: String) async throws -> (me: Other, man: Other, chat: String) {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
         let me = try await Other.signUp(api, base + "w", firstName: "Amaya", gender: "female")
         let man = try await Other.signUp(api, base + "a", firstName: "Arun")

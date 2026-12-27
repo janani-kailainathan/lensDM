@@ -10,10 +10,10 @@ struct RequestButton: View {
 
     var body: some View {
         let (label, icon, prominent): (String, Icon, Bool) = switch app.interestState(with: creator) {
-        case .none: ("Send interest", .favorite, true)
-        case .sent: ("Interest sent", .check, false)
-        case .received: ("Accept interest", .favorite, true)
-        case .accepted: ("Message", .chatBubble, true)
+        case .none: (tr("Send interest"), .favorite, true)
+        case .sent: (tr("Interest sent"), .check, false)
+        case .received: (tr("Accept interest"), .favorite, true)
+        case .accepted: (tr("Message"), .chatBubble, true)
         }
         Button { act() } label: { Label(label, systemImage: icon.rawValue) }
             .buttonStyle(.ld(prominent ? .primary : .tonal, size: .compact))

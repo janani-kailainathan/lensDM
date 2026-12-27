@@ -124,7 +124,7 @@ final class LiveAccountService: AccountService {
         if let savedHeight, text == Height.text(savedHeight) {
             height = savedHeight
         } else if !text.isEmpty {
-            guard let cm = Height.centimetres(text) else { throw InputProblem("Write your height like 5' 6\" or 168 cm.") }
+            guard let cm = Height.centimetres(text) else { throw InputProblem(tr("Write your height like 5' 6\" or 168 cm.")) }
             height = cm
         }
         let _: ProfileData = try await api.send("PUT", "me/profile", ProfileInput(
@@ -226,15 +226,15 @@ final class LiveAccountService: AccountService {
 
         private static func explain(_ reason: String?) -> String {
             switch reason {
-            case "document_unclear": "The photo of your ID was unclear or cut off."
-            case "document_mismatch": "Your ID did not match the number you typed or the name on your profile."
-            case "date_of_birth_mismatch": "The birthday on your ID is not the one on your profile."
-            case "selfie_unclear": "The video was unclear, or you did not turn your head."
-            case "wrong_code": "The code in the video was not the right one."
-            case "selfie_mismatch": "The person in the video did not look like the person on the ID."
-            case "photos_mismatch": "Your profile photos seem to show someone else."
-            case "document_in_use": "You are already verified on another account."
-            default: "We could not accept this request."
+            case "document_unclear": tr("The photo of your ID was unclear or cut off.")
+            case "document_mismatch": tr("Your ID did not match the number you typed or the name on your profile.")
+            case "date_of_birth_mismatch": tr("The birthday on your ID is not the one on your profile.")
+            case "selfie_unclear": tr("The video was unclear, or you did not turn your head.")
+            case "wrong_code": tr("The code in the video was not the right one.")
+            case "selfie_mismatch": tr("The person in the video did not look like the person on the ID.")
+            case "photos_mismatch": tr("Your profile photos seem to show someone else.")
+            case "document_in_use": tr("You are already verified on another account.")
+            default: tr("We could not accept this request.")
             }
         }
     }

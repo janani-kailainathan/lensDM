@@ -11,8 +11,8 @@ struct HoroscopeSection: View {
         VStack(alignment: .leading, spacing: 12) {
             switch system {
             case .porondam: if let p = chart.porondam { porondam(p) }
-            case .vakya: if let v = chart.vakya { tamil(v, "Vakya · Tamil") }
-            case .thirukanitham: tamil(chart.tamil, "Thirukanitham · Tamil")
+            case .vakya: if let v = chart.vakya { tamil(v, tr("Vakya · Tamil")) }
+            case .thirukanitham: tamil(chart.tamil, tr("Thirukanitham · Tamil"))
             case .astrology: astrology
             case .numerology: numerology
             }
@@ -36,17 +36,17 @@ struct HoroscopeSection: View {
 
     @ViewBuilder
     private func tamil(_ t: TamilChart, _ title: String) -> some View {
-        SectionHeading(title: title, trailing: "Rasi & navamsam")
-        FactTiles(facts: [("Nakshatram", "\(t.nakshatram) · \(t.padam)"), ("Rasi", t.rasi.tamil), ("Dosham", t.dosham)])
-        ChartCard(title: "Rasi & navamsam", meta: t.dasa ?? "Lagnam \(t.rasiChart.ascendant.tamil)", metaMono: false) {
-            labelled("Rasi chart (D1)") {
-                SquareChart(chart: t.rasiChart, centre: .init(title: "Rasi", detail: t.rasi.tamil)) { sign in
-                    sign == t.rasiChart.ascendant ? "Lag" : sign.tamilShort
+        SectionHeading(title: title, trailing: tr("Rasi & navamsam"))
+        FactTiles(facts: [(tr("Nakshatram"), "\(tr(word: t.nakshatram)) · \(t.padam)"), (tr("Rasi"), t.rasi.tamil), (tr("Dosham"), t.dosham)])
+        ChartCard(title: tr("Rasi & navamsam"), meta: t.dasa ?? tr("Lagnam \(tr(word: t.rasiChart.ascendant.tamil))"), metaMono: false) {
+            labelled(tr("Rasi chart (D1)")) {
+                SquareChart(chart: t.rasiChart, centre: .init(title: tr("Rasi"), detail: t.rasi.tamil)) { sign in
+                    sign == t.rasiChart.ascendant ? tr("Lag") : tr(word: sign.tamilShort)
                 }
             }
-            labelled("Navamsam chart (D9)") {
-                SquareChart(chart: t.navamsam, centre: .init(title: "Navamsam", detail: t.navamsam.ascendant.tamil)) { sign in
-                    sign == t.navamsam.ascendant ? "Lag" : sign.tamilShort
+            labelled(tr("Navamsam chart (D9)")) {
+                SquareChart(chart: t.navamsam, centre: .init(title: tr("Navamsam"), detail: t.navamsam.ascendant.tamil)) { sign in
+                    sign == t.navamsam.ascendant ? tr("Lag") : tr(word: sign.tamilShort)
                 }
             }
         }
@@ -55,12 +55,12 @@ struct HoroscopeSection: View {
     @ViewBuilder
     private var astrology: some View {
         let w = chart.western
-        SectionHeading(title: "Astrology · English", trailing: "Western natal")
-        FactTiles(facts: [("Sun", w.sun.english), ("Moon", w.moon.english), ("Rising", w.rising.english)])
-        ChartCard(title: "Natal houses", meta: "Whole sign · \(element(w.sun))") {
-            SquareChart(chart: w.chart, centre: .init(icon: .sparkles, title: "Natal wheel", detail: "\(w.rising.english) rising")) { sign in
+        SectionHeading(title: tr("Astrology · English"), trailing: tr("Western natal"))
+        FactTiles(facts: [(tr("Sun"), w.sun.english), (tr("Moon"), w.moon.english), (tr("Rising"), w.rising.english)])
+        ChartCard(title: tr("Natal houses"), meta: tr("Whole sign · \(element(w.sun))")) {
+            SquareChart(chart: w.chart, centre: .init(icon: .sparkles, title: tr("Natal wheel"), detail: tr("\(tr(word: w.rising.english)) rising"))) { sign in
                 let house = w.chart.ascendant.house(of: sign)
-                return house == 1 ? "1 · Asc" : "\(house) · \(sign.englishShort)"
+                return house == 1 ? tr("1 · Asc") : "\(house) · \(tr(word: sign.englishShort))"
             }
             AttributePairs(pairs: w.attributes)
         }
@@ -70,8 +70,8 @@ struct HoroscopeSection: View {
     private var numerology: some View {
         let n = chart.numerology
         let c = theme.colors
-        SectionHeading(title: "Numerology", trailing: "Pythagorean")
-        FactTiles(facts: [("Life path", "\(n.lifePath)"), ("Destiny", "\(n.destiny)"), ("Soul urge", "\(n.soulUrge)")])
+        SectionHeading(title: tr("Numerology"), trailing: tr("Pythagorean"))
+        FactTiles(facts: [(tr("Life path"), "\(n.lifePath)"), (tr("Destiny"), "\(n.destiny)"), (tr("Soul urge"), "\(n.soulUrge)")])
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(n.title).textStyle(theme.type.labelStrong).foregroundStyle(c.fg)
@@ -89,17 +89,17 @@ struct HoroscopeSection: View {
     // MARK: Helpers
 
     private var birthDate: String {
-        horoscope.dateOfBirth.formatted(.dateTime.day().month(.abbreviated).year())
+        horoscope.dateOfBirth.text(.dateTime.day().month(.abbreviated).year())
     }
 
     private var birthMeta: String {
         let place = horoscope.placeOfBirth.trimmingCharacters(in: .whitespaces)
-        let time = horoscope.timeOfBirth.formatted(date: .omitted, time: .shortened)
+        let time = horoscope.timeOfBirth.text(time: .shortened)
         return place.isEmpty ? time : "\(place) · \(time)"
     }
 
     private func element(_ sign: ZodiacSign) -> String {
-        ["Fire", "Earth", "Air", "Water"][sign.rawValue % 4]
+        tr(word: ["Fire", "Earth", "Air", "Water"][sign.rawValue % 4])
     }
 
     private func labelled(_ title: String, @ViewBuilder content: () -> some View) -> some View {
@@ -146,7 +146,7 @@ private struct FactTiles: View {
             ForEach(facts, id: \.0) { key, value in
                 VStack(spacing: 4) {
                     Text(key).textStyle(theme.type.badge).foregroundStyle(c.mut)
-                    Text(value).textStyle(theme.type.fact)
+                    Text(tr(word: value)).textStyle(theme.type.fact)
                         .foregroundStyle(value == "None" ? c.fg : c.goldForText)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -202,9 +202,9 @@ private struct AttributePairs: View {
         LazyVGrid(columns: columns, spacing: 8) {
             ForEach(pairs, id: \.name) { pair in
                 HStack(spacing: 6) {
-                    Text(pair.name).textStyle(theme.type.label).foregroundStyle(c.mut)
+                    Text(tr(word: pair.name)).textStyle(theme.type.label).foregroundStyle(c.mut)
                     Spacer(minLength: 4)
-                    Text(pair.value).textStyle(theme.type.labelStrong).foregroundStyle(c.fg)
+                    Text(tr(word: pair.value)).textStyle(theme.type.labelStrong).foregroundStyle(c.fg)
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .padding(.horizontal, 12).padding(.vertical, 8)
@@ -245,7 +245,7 @@ struct SquareChart: View {
                     Image(icon).font(.system(size: 18)).foregroundStyle(c.gold)
                 }
                 Text(centre.title).textStyle(theme.type.badge).foregroundStyle(c.mut)
-                Text(centre.detail).textStyle(theme.type.mono).foregroundStyle(c.fg)
+                Text(tr(word: centre.detail)).textStyle(theme.type.mono).foregroundStyle(c.fg)
             }
             .multilineTextAlignment(.center)
             .padding(8)
@@ -264,7 +264,7 @@ struct SquareChart: View {
     private func cell(_ sign: ZodiacSign) -> some View {
         let c = theme.colors
         let isAscendant = sign == chart.ascendant
-        let planets = chart.planets(in: sign)
+        let planets = chart.planets(in: sign).map { tr(word: $0) }
         return VStack(alignment: .leading, spacing: 4) {
             Text(label(sign)).textStyle(theme.type.caption)
                 .foregroundStyle(isAscendant ? c.onGoldContainer : c.mut)
@@ -280,8 +280,8 @@ struct SquareChart: View {
         .background(isAscendant ? c.goldContainer : .clear)
         .overlay(Rectangle().strokeBorder(c.bd, lineWidth: 0.5))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(sign.english)\(isAscendant ? ", ascendant" : "")")
-        .accessibilityValue(planets.isEmpty ? "Empty" : planets.joined(separator: ", "))
+        .accessibilityLabel(tr(word: sign.english) + (isAscendant ? tr(", ascendant") : ""))
+        .accessibilityValue(planets.isEmpty ? tr("Empty") : planets.joined(separator: ", "))
     }
 }
 

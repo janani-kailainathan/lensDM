@@ -9,7 +9,7 @@ enum VideoPreparer {
         let out = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString + ".mp4")
         defer { try? FileManager.default.removeItem(at: out) }
         guard let export = AVAssetExportSession(asset: AVURLAsset(url: url), presetName: AVAssetExportPreset960x540)
-        else { throw InputProblem("This video can't be opened. Please record it again.") }
+        else { throw InputProblem(tr("This video can't be opened. Please record it again.")) }
         export.metadataItemFilter = .forSharing()
         export.shouldOptimizeForNetworkUse = true
         do {
@@ -17,10 +17,10 @@ enum VideoPreparer {
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            throw InputProblem("This video can't be opened. Please record it again.")
+            throw InputProblem(tr("This video can't be opened. Please record it again."))
         }
         let data = try Data(contentsOf: out)
-        guard data.count <= maxBytes else { throw InputProblem("This video is too long. Please record a shorter one.") }
+        guard data.count <= maxBytes else { throw InputProblem(tr("This video is too long. Please record a shorter one.")) }
         return data
     }
 }

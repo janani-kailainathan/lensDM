@@ -109,11 +109,11 @@ enum Reaction: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .love: "Love"
-        case .haha: "Haha"
-        case .wow: "Wow"
-        case .clap: "Bravo"
-        case .aww: "Aww"
+        case .love: tr("Love")
+        case .haha: tr("Haha")
+        case .wow: tr("Wow")
+        case .clap: tr("Bravo")
+        case .aww: tr("Aww")
         }
     }
 

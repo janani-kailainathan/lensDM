@@ -25,13 +25,13 @@ enum PhotoPreparer {
         ]
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        else { throw InputProblem("This photo can't be opened. Try another one.") }
+        else { throw InputProblem(tr("This photo can't be opened. Try another one.")) }
         for quality in [0.85, 0.7, 0.5, 0.3] {
             let out = NSMutableData()
             guard let destination = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { break }
             CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
             if CGImageDestinationFinalize(destination), out.length <= maxBytes { return out as Data }
         }
-        throw InputProblem("This photo is too large. Try another one.")
+        throw InputProblem(tr("This photo is too large. Try another one."))
     }
 }

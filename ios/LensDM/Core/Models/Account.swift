@@ -97,10 +97,10 @@ struct Verification: Hashable, Sendable {
         case none, pending, verified, rejected
         var label: String {
             switch self {
-            case .none: "Not verified"
-            case .pending: "In review"
-            case .verified: "Verified"
-            case .rejected: "Try again"
+            case .none: tr("Not verified")
+            case .pending: tr("In review")
+            case .verified: tr("Verified")
+            case .rejected: tr("Try again")
             }
         }
     }
@@ -130,10 +130,10 @@ struct IDSubmission {
     func check() throws {
         let n = number.uppercased().filter { !$0.isWhitespace && $0 != "-" }
         if isPassport {
-            guard n.wholeMatch(of: /[A-Z0-9]{5,20}/) != nil else { throw InputProblem("Check your passport number.") }
+            guard n.wholeMatch(of: /[A-Z0-9]{5,20}/) != nil else { throw InputProblem(tr("Check your passport number.")) }
         } else {
             guard n.wholeMatch(of: /[0-9]{9}[VX]|[0-9]{12}/) != nil else {
-                throw InputProblem("An NIC number has 12 digits, or 9 digits and V or X.")
+                throw InputProblem(tr("An NIC number has 12 digits, or 9 digits and V or X."))
             }
         }
     }

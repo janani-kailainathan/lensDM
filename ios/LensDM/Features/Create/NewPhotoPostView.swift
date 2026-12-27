@@ -32,7 +32,7 @@ struct NewPhotoPostView: View {
         let ready = !photos.isEmpty && left >= 0 && !busy && !posting
         NavigationStack {
             FormPage {
-                GroupedSection(header: "Photos", footer: "Up to 10. Everyone on LensDM can see your posts. The place where a photo was taken is removed.",
+                GroupedSection(header: tr("Photos"), footer: tr("Up to 10. Everyone on LensDM can see your posts. The place where a photo was taken is removed."),
                                uppercaseHeader: false) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                         ForEach(Array(photos.enumerated()), id: \.element.id) { i, photo in tile(photo, number: i + 1) }
@@ -47,7 +47,7 @@ struct NewPhotoPostView: View {
                         add(items)
                     }
                 }
-                GroupedSection(header: "Caption", footer: left < 100 ? "\(left) characters left" : nil, uppercaseHeader: false) {
+                GroupedSection(header: tr("Caption"), footer: left < 100 ? tr("\(left) characters left") : nil, uppercaseHeader: false) {
                     TextField("Write something (optional)", text: $caption, axis: .vertical)
                         .textStyle(theme.type.body).foregroundStyle(c.fg)
                         .lineLimit(3...8)
@@ -148,7 +148,7 @@ struct NewPhotoPostView: View {
             if await Capture.allowed(video: false) {
                 camera = .photo
             } else {
-                app.showToast("Allow the camera in Settings › Apps › LensDM.")
+                app.showToast(tr("Allow the camera in Settings › Apps › LensDM."))
             }
         }
     }
@@ -160,7 +160,7 @@ struct NewPhotoPostView: View {
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     await add(data)
                 } else {
-                    app.showToast("One photo can't be opened.")
+                    app.showToast(tr("One photo can't be opened."))
                 }
             }
             busy = false

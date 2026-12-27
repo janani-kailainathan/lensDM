@@ -454,13 +454,12 @@ private struct OtherSignInOptions: View {
 private extension WelcomeStep {
     /// Terms and Privacy Policy, underlined links.
     var termsText: AttributedString {
-        var terms = AttributedString("Terms")
-        terms.link = AppConfig.websiteURL.appending(path: "terms")
-        terms.underlineStyle = .single
-        var privacy = AttributedString("Privacy Policy")
-        privacy.link = AppConfig.websiteURL.appending(path: "privacy")
-        privacy.underlineStyle = .single
-        return AttributedString("By continuing you agree to the ") + terms + AttributedString(" and ") + privacy + AttributedString(".")
+        let terms = AppConfig.websiteURL.appending(path: "terms").absoluteString
+        let privacy = AppConfig.websiteURL.appending(path: "privacy").absoluteString
+        let markdown = tr("By continuing you agree to the [Terms](\(terms)) and [Privacy Policy](\(privacy)).")
+        var text = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
+        for run in text.runs where run.link != nil { text[run.range].underlineStyle = .single }
+        return text
     }
 }
 
@@ -773,7 +772,7 @@ private struct LanguageStep: View {
 
     var body: some View {
         FormPage {
-            StepTitle(title: "Choose your language", subtitle: "Menus, captions and suggestions will use this.")
+            StepTitle(title: tr("Choose your language"), subtitle: tr("Menus, captions and suggestions will use this."))
             GroupedSection {
                 ForEach(AppLanguage.allCases) { lang in
                     CheckRow(title: lang.native, subtitle: lang.english, language: lang, isOn: app.language == lang) {
@@ -800,10 +799,10 @@ private struct AboutYouStep: View {
         let ready = iAmA.wrappedValue != nil && !app.me.firstName.trimmingCharacters(in: .whitespaces).isEmpty
             && app.me.handleIsValid && CalendarDay.age(app.horoscope.dateOfBirth) >= 18
         FormPage {
-            StepTitle(title: "About you", subtitle: "This is what matches see first. You can edit it anytime.")
-            GroupedSection(header: "I am a",
-                           footer: iAmA.wrappedValue.map { "You'll see how well \($0 == .male ? "brides" : "grooms") fit." }
-                               ?? "This can't change after your ID is checked.") {
+            StepTitle(title: tr("About you"), subtitle: tr("This is what matches see first. You can edit it anytime."))
+            GroupedSection(header: tr("I am a"),
+                           footer: iAmA.wrappedValue.map { $0 == .male ? tr("You'll see how well brides fit.") : tr("You'll see how well grooms fit.") }
+                               ?? tr("This can't change after your ID is checked.")) {
                 Picker("I am a", selection: iAmA) {
                     Text("Groom").tag(MyProfile.Gender?.some(.male))
                     Text("Bride").tag(MyProfile.Gender?.some(.female))
@@ -811,11 +810,11 @@ private struct AboutYouStep: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
             }
-            GroupedSection(header: "Details", footer: "You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.") {
+            GroupedSection(header: tr("Details"), footer: tr("You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.")) {
                 NameRows()
-                FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
-                TextRow(title: "City", text: $app.me.city, prompt: "Where you live", content: .addressCity)
-                TextRow(title: "Community", text: $app.me.community, prompt: "e.g. Sinhala Buddhist")
+                FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
+                TextRow(title: tr("City"), text: $app.me.city, prompt: tr("Where you live"), content: .addressCity)
+                TextRow(title: tr("Community"), text: $app.me.community, prompt: tr("e.g. Sinhala Buddhist"))
             }
         }
         .stepButtons {
@@ -855,17 +854,17 @@ struct NameRows: View {
 
     var body: some View {
         @Bindable var app = app
-        TextRow(title: "First name", text: $app.me.firstName, prompt: "Required", content: .givenName)
+        TextRow(title: tr("First name"), text: $app.me.firstName, prompt: tr("Required"), content: .givenName)
             .disabled(app.isLocked)
             .focused($focus, equals: .first)
             .submitLabel(.next)
             .onSubmit { focus = .last }
-        TextRow(title: "Last name", text: $app.me.lastName, prompt: "As on your ID", content: .familyName)
+        TextRow(title: tr("Last name"), text: $app.me.lastName, prompt: tr("As on your ID"), content: .familyName)
             .disabled(app.isLocked)
             .focused($focus, equals: .last)
             .submitLabel(.next)
             .onSubmit { focus = .handle }
-        TextRow(title: "Username", text: $app.me.handle, prompt: "e.g. amaya.p", content: .username)
+        TextRow(title: tr("Username"), text: $app.me.handle, prompt: "e.g. amaya.p", content: .username)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($focus, equals: .handle)
@@ -906,7 +905,7 @@ private struct PhotosStep: View {
     var body: some View {
         let ready = !app.me.photos.isEmpty
         FormPage {
-            StepTitle(title: "Add your photos", subtitle: "Start with a clear photo of your face. You need one to get verified and match.")
+            StepTitle(title: tr("Add your photos"), subtitle: tr("Start with a clear photo of your face. You need one to get verified and match."))
             PhotosSection()
         }
         .stepButtons {
@@ -932,20 +931,20 @@ private struct HoroscopeStep: View {
         @Bindable var app = app
         let ready = !app.isLive || app.horoscope.isComplete
         FormPage {
-            StepTitle(title: "Your horoscope", subtitle: "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart.")
-            GroupedSection(header: "Match using") {
+            StepTitle(title: tr("Your horoscope"), subtitle: tr("Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart."))
+            GroupedSection(header: tr("Match using")) {
                 ForEach(app.offeredSystems) { system in
                     CheckRow(title: system.name, subtitle: system.detail, isOn: app.horoscope.systems.contains(system)) {
                         app.toggle(system)
                     }
                 }
             }
-            GroupedSection(header: "Birth details", footer: "We work out your star, rasi and life path from these.") {
+            GroupedSection(header: tr("Birth details"), footer: tr("We work out your star, rasi and life path from these.")) {
                 if app.isLive {
                     BirthRows()
                 } else {
-                    FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
-                    TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
+                    FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
+                    TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
                 }
             }
             if !app.isLive { // the server has no place for written charts

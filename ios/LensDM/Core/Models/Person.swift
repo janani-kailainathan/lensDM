@@ -19,12 +19,12 @@ enum ReportReason: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .impersonation: "Fake profile, or someone else's photos"
-        case .inappropriate: "Nudity or offensive content"
-        case .harassment: "Harassment or threats"
-        case .scam: "Scam or asking for money"
-        case .underage: "Under 18"
-        case .other: "Something else"
+        case .impersonation: tr("Fake profile, or someone else's photos")
+        case .inappropriate: tr("Nudity or offensive content")
+        case .harassment: tr("Harassment or threats")
+        case .scam: tr("Scam or asking for money")
+        case .underage: tr("Under 18")
+        case .other: tr("Something else")
         }
     }
 }

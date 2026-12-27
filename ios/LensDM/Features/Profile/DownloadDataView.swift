@@ -10,14 +10,14 @@ struct DownloadDataView: View {
 
     var body: some View {
         FormPage {
-            GroupedSection(footer: "The file opens in any web browser. It has your profile, birth details, posts, matches and the messages you sent in it, so keep it private.") {
+            GroupedSection(footer: tr("The file opens in any web browser. It has your profile, birth details, posts, matches and the messages you sent in it, so keep it private.")) {
                 if let file {
                     ShareLink(item: file) {
-                        FormRow(icon: "square.and.arrow.up", tone: .brand, title: "Save or send the file")
+                        FormRow(icon: "square.and.arrow.up", tone: .brand, title: tr("Save or send the file"))
                     }
                 } else {
                     Button { Task { await prepare() } } label: {
-                        FormRow(icon: "arrow.down.to.line", tone: .brand, title: working ? "Preparing…" : "Prepare my data")
+                        FormRow(icon: "arrow.down.to.line", tone: .brand, title: working ? tr("Preparing…") : tr("Prepare my data"))
                     }
                     .buttonStyle(.plain)
                     .disabled(working)
@@ -27,7 +27,7 @@ struct DownloadDataView: View {
                 Text(problem).textStyle(theme.type.label).foregroundStyle(theme.colors.err).listRowBackground(Color.clear)
             }
         }
-        .pageHeader("Download my data")
+        .pageHeader(tr("Download my data"))
         .onDisappear { // the copy stays only where the person saved it
             if let file { try? FileManager.default.removeItem(at: file) }
             file = nil

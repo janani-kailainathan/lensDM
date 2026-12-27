@@ -39,9 +39,9 @@ struct PlanView: View {
 
                     if info?.isPaid != true {
                         VStack(alignment: .leading, spacing: 14) {
-                            point("photo.on.rectangle", "Browse profiles and share your photos")
-                            point("cloud.moon.fill", "See how well your horoscopes fit")
-                            point("heart.fill", "Send interests and chat with your matches, once your ID is checked")
+                            point("photo.on.rectangle", tr("Browse profiles and share your photos"))
+                            point("cloud.moon.fill", tr("See how well your horoscopes fit"))
+                            point("heart.fill", tr("Send interests and chat with your matches, once your ID is checked"))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(18)
@@ -77,9 +77,9 @@ struct PlanView: View {
     }
 
     private func title(_ info: PlanInfo?) -> String {
-        if required { return "Keep using LensDM" }
-        if info?.grace == true { return "Payment failed" }
-        return info?.isPaid == true ? "Your plan" : "Your free month"
+        if required { return tr("Keep using LensDM") }
+        if info?.grace == true { return tr("Payment failed") }
+        return info?.isPaid == true ? tr("Your plan") : tr("Your free month")
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {
@@ -111,8 +111,8 @@ struct PlanView: View {
                 } else {
                     ProgressView().frame(height: 50)
                 }
-                Text((plan.info?.kind == .trial ? "If you subscribe now, your paid month starts today. " : "")
-                    + "Your Apple Account is charged every month until you cancel. Cancel in your iPhone's Settings at least 24 hours before the month ends.")
+                Text((plan.info?.kind == .trial ? tr("If you subscribe now, your paid month starts today. ") : "")
+                    + tr("Your Apple Account is charged every month until you cancel. Cancel in your iPhone's Settings at least 24 hours before the month ends."))
                     .textStyle(theme.type.footnote).foregroundStyle(c.mut).multilineTextAlignment(.center)
                 Button("Restore purchase") { Task { await restore(plan) } }
                     .buttonStyle(.ld(.link, size: .compact)).disabled(plan.isBusy)
@@ -139,8 +139,8 @@ struct PlanView: View {
             switch try await plan.buy(with: { try await purchase($0, options: $1) }) {
             case .paid:
                 Haptics.success()
-                app.showToast("Thank you. Your plan has started.")
-            case .waiting: app.showToast("Waiting for approval. Your plan starts as soon as it's approved.")
+                app.showToast(tr("Thank you. Your plan has started."))
+            case .waiting: app.showToast(tr("Waiting for approval. Your plan starts as soon as it's approved."))
             case .cancelled: break
             }
         } catch {
@@ -150,7 +150,7 @@ struct PlanView: View {
 
     private func restore(_ plan: PlanModel) async {
         do {
-            app.showToast(try await plan.restore() ? "Your plan is restored" : "No active purchase was found for this Apple Account.")
+            app.showToast(try await plan.restore() ? tr("Your plan is restored") : tr("No active purchase was found for this Apple Account."))
         } catch StoreKitError.userCancelled {
         } catch {
             app.showError(error)

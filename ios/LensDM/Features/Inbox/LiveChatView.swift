@@ -136,7 +136,7 @@ struct LiveChatView: View {
         // Unmatched or blocked, by either of the two.
         .onChange(of: visible && loaded && !chat.isLoading && chat.problem == nil && thread == nil) { _, gone in
             if gone {
-                if !chat.endedByMe.contains(threadID) { app.showToast("This chat has ended") }
+                if !chat.endedByMe.contains(threadID) { app.showToast(tr("This chat has ended")) }
                 dismiss()
             }
         }
@@ -148,7 +148,7 @@ struct LiveChatView: View {
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     await sendPhoto(data)
                 } else {
-                    app.showToast("This photo can't be opened.")
+                    app.showToast(tr("This photo can't be opened."))
                 }
             }
         }
@@ -236,7 +236,7 @@ struct LiveChatView: View {
 
     private func openCamera() {
         Task {
-            if await Capture.allowed(video: false) { camera = .photo } else { app.showToast("Allow the camera in Settings › Apps › LensDM.") }
+            if await Capture.allowed(video: false) { camera = .photo } else { app.showToast(tr("Allow the camera in Settings › Apps › LensDM.")) }
         }
     }
 
@@ -251,16 +251,16 @@ struct LiveChatView: View {
 
 enum ChatTime {
     static func day(_ date: Date) -> String {
-        if Calendar.current.isDateInToday(date) { return "Today" }
-        if Calendar.current.isDateInYesterday(date) { return "Yesterday" }
-        return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        if Calendar.current.isDateInToday(date) { return tr("Today") }
+        if Calendar.current.isDateInYesterday(date) { return tr("Yesterday") }
+        return date.text(.dateTime.weekday(.wide).day().month(.wide))
     }
 
     /// For the list: the time today, otherwise the day.
     static func short(_ date: Date) -> String {
-        if Calendar.current.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
-        if Calendar.current.isDateInYesterday(date) { return "Yesterday" }
-        return date.formatted(.dateTime.day().month())
+        if Calendar.current.isDateInToday(date) { return date.text(time: .shortened) }
+        if Calendar.current.isDateInYesterday(date) { return tr("Yesterday") }
+        return date.text(.dateTime.day().month())
     }
 }
 
@@ -289,7 +289,7 @@ private struct ChatBubble: View {
                     Text(entry.text).textStyle(theme.type.body).foregroundStyle(mine ? c.pfg : c.fg)
                 }
                 HStack(spacing: 4) {
-                    Text(entry.sentAt.formatted(date: .omitted, time: .shortened)).monospacedDigit()
+                    Text(entry.sentAt.text(time: .shortened)).monospacedDigit()
                     if mine { status }
                 }
                 .font(.system(size: 11)).foregroundStyle(mine ? c.pfg.opacity(0.8) : c.mut)
@@ -382,12 +382,12 @@ private struct ChatBubble: View {
     private var spoken: String {
         let state: String = switch entry.state {
         case _ where !entry.fromMe: ""
-        case .sending: ", sending"
-        case .failed: ", not sent"
-        case .sent: isRead ? ", read" : ", sent"
+        case .sending: tr(", sending")
+        case .failed: tr(", not sent")
+        case .sent: isRead ? tr(", read") : tr(", sent")
         }
-        let what = [entry.isPhoto ? "Photo" : "", entry.text].filter { !$0.isEmpty }.joined(separator: ", ")
-        return "\(entry.fromMe ? "You: " : "")\(what)\(state)\(entry.liked ? ", with a heart" : "")"
+        let what = [entry.isPhoto ? tr("Photo") : "", entry.text].filter { !$0.isEmpty }.joined(separator: ", ")
+        return "\(entry.fromMe ? tr("You: ") : "")\(what)\(state)\(entry.liked ? tr(", with a heart") : "")"
     }
 }
 

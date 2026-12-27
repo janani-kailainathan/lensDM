@@ -14,11 +14,11 @@ struct MatchPreferences: Hashable, Sendable {
     var summary: String {
         let age = switch (minAge > Self.ages.lowerBound, maxAge < Self.ages.upperBound) {
         case (true, true): minAge == maxAge ? "\(minAge)" : "\(minAge)–\(maxAge)"
-        case (true, false): "\(minAge) or older"
-        case (false, true): "Up to \(maxAge)"
-        case (false, false): "Any age"
+        case (true, false): tr("\(minAge) or older")
+        case (false, true): tr("Up to \(maxAge)")
+        case (false, false): tr("Any age")
         }
-        return communities.isEmpty ? age : age + ", " + (communities.count == 1 ? communities[0] : "\(communities.count) communities")
+        return communities.isEmpty ? age : age + ", " + (communities.count == 1 ? tr(word: communities[0]) : tr("\(communities.count) communities"))
     }
 
     mutating func toggle(_ community: String) {

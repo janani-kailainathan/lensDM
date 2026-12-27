@@ -9,7 +9,7 @@ extension AppModel {
     func start() async {
         guard isLive else { return await load() }
         services.account.onSignedOut { [weak self] in
-            self?.leave(message: "Please sign in again.")
+            self?.leave(message: tr("Please sign in again."))
         }
         phase = .loading
         await enter { try await self.services.account.restore() }
@@ -171,7 +171,7 @@ extension AppModel {
         verification = try await services.account.submit(id)
         saved?.verification = verification
         Haptics.success()
-        showToast("Sent. We'll check it within 24 hours.")
+        showToast(tr("Sent. We'll check it within 24 hours."))
     }
 
     /// The decision may have come while the app was away.
@@ -181,7 +181,7 @@ extension AppModel {
         verification = new
         saved?.verification = new
         saved?.verified = new.status == .verified
-        if new.status == .verified { showToast("You're verified") }
+        if new.status == .verified { showToast(tr("You're verified")) }
     }
 
     /// Verified people can't change what was on their ID.
@@ -283,7 +283,12 @@ extension AppModel {
     }
 
     private func show(_ s: AccountSettings) {
-        language = s.language
+        if language != s.language, UserDefaults.standard.string(forKey: Self.languageKey) == s.language.rawValue {
+            // Changed in iOS Settings since the last time, so the account follows.
+            Task { await saveSettings() }
+        } else {
+            language = s.language
+        }
         prefs.visibility = s.visibility
         prefs.paused = s.paused
         prefs.notifyInterests = s.notifyInterests
@@ -314,7 +319,7 @@ extension AppModel {
     func deleteAccount() async {
         do {
             try await services.account.deleteAccount()
-            leave(message: "Your account is deleted.")
+            leave(message: tr("Your account is deleted."))
         } catch {
             showError(error)
         }
@@ -340,7 +345,7 @@ extension AppModel {
             myChart = MockData.myChart // for the sample people's scores
             UserDefaults.standard.removeObject(forKey: Self.systemsKey)
             prefs = SettingsPrefs()
-            language = .english
+            UserDefaults.standard.removeObject(forKey: Self.languageKey)
         }
         onboardingStep = 0
         tab = .home

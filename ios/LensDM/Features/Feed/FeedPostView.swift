@@ -171,7 +171,7 @@ struct FeedPostView: View {
             if captionOpen {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(post.caption.isEmpty ? "No caption" : post.caption)
+                        Text(post.caption.isEmpty ? tr("No caption") : post.caption)
                             .textStyle(theme.type.label)
                             .foregroundStyle(m.fg)
                             .shadow(color: .black.opacity(0.4), radius: 2, y: 1)

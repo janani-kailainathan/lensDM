@@ -11,7 +11,7 @@ struct BlockedPeopleView: View {
         let c = theme.colors
         FormPage {
             if let people, !people.isEmpty {
-                GroupedSection(footer: "After unblocking, you can see each other again. They are not told.") {
+                GroupedSection(footer: tr("After unblocking, you can see each other again. They are not told.")) {
                     ForEach(people) { person in
                         HStack {
                             VStack(alignment: .leading, spacing: 1) {
@@ -26,7 +26,7 @@ struct BlockedPeopleView: View {
                     }
                 }
             } else if people != nil {
-                note("You haven't blocked anyone.")
+                note(tr("You haven't blocked anyone."))
             } else if let problem {
                 note(problem)
                 GroupedSection { Button("Try again") { Task { await load() } } }
@@ -34,7 +34,7 @@ struct BlockedPeopleView: View {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
         }
-        .pageHeader("Blocked accounts")
+        .pageHeader(tr("Blocked accounts"))
         .task { await load() }
     }
 

@@ -31,7 +31,7 @@ struct HoroscopeTabView: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .tabTitle("Horoscope")
+            .tabTitle(tr("Horoscope"))
             .background(c.bg.ignoresSafeArea())
         }
         .sheet(item: $matchFor) { creator in

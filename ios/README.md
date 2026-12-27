@@ -189,6 +189,28 @@ Screens never use hex values or font names directly; they read
   Tamil.
 - **Icons:** change the SF Symbol name in `Icons.swift`.
 
+## Languages
+
+English, Tamil and Sinhala. The app starts in the phone's language; the choice
+in Settings › Language changes everything at once and is saved with the account.
+iOS's own pages (photo picker, permission questions) follow at the next start.
+
+- `Text("…")`, `Button("…")` and other SwiftUI texts translate by themselves.
+  A plain `String` (a title passed to our own rows, a toast, an error) needs
+  `tr("…")`. Dates: `date.text(…)`, not `date.formatted(…)`.
+- Words that are saved or sent in English (community, bride or groom, star
+  names) stay English in the data and are translated only when shown:
+  `tr(word:)`.
+- Whole sentences, never pieces put together: the word order differs.
+- The translations are in `LensDM/Resources`: `Localizable` (texts), `Words`
+  (the fixed words) and `InfoPlist` (permission questions). Edit them in Xcode.
+  Texts that only the sample data shows are marked as not to translate.
+- After adding a text, build and run `scripts/check-languages.py <derived data>`:
+  it lists every text without Tamil or Sinhala. `LanguageTests` also walks
+  through all pages and fails on an English one.
+- iOS names the months after the lunar months in Sinhala (දුරුතු for January).
+  `date.text` writes ජනවාරි instead, and date pickers show English months.
+
 ## Opening a screen directly
 
 Debug builds accept `-ldScreen <name>` (Xcode: Product › Scheme › Edit Scheme ›
@@ -241,4 +263,4 @@ Only sample data shows these. Placeholders show a toast saying so.
 - Real sign-in (Apple, Google), uploading a written horoscope
 - Astrologer chat, new chat, attachments, voice, sound search/trim, effects,
   gallery upload
-- Localisation into Tamil and Sinhala (the language choice is stored only)
+- The sample-only screens above in Tamil and Sinhala

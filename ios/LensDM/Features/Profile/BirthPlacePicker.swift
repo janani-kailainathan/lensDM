@@ -39,7 +39,7 @@ final class PlaceSearch: NSObject, MKLocalSearchCompleterDelegate {
 
     func place(for result: MKLocalSearchCompletion) async throws -> BirthPlace {
         guard let item = try? await MKLocalSearch(request: .init(completion: result)).start().mapItems.first,
-              let zone = item.timeZone else { throw InputProblem("Can't find this place. Try a larger town nearby.") }
+              let zone = item.timeZone else { throw InputProblem(tr("Can't find this place. Try a larger town nearby.")) }
         let at = item.location.coordinate
         let name = [result.title, result.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
         return BirthPlace(name: String(name.prefix(100)), timezone: zone.identifier, latitude: at.latitude, longitude: at.longitude)
@@ -115,18 +115,18 @@ struct BirthRows: View {
     var body: some View {
         @Bindable var app = app
         if app.horoscope.timeIsSet {
-            FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
+            FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
         } else {
             Button {
                 app.horoscope.timeOfBirth = ClockTime.date(from: "12:00", on: .now) ?? .now
                 app.horoscope.timeIsSet = true
             } label: {
-                FormRow(title: "Time of birth", value: "Add", accessory: .chevron)
+                FormRow(title: tr("Time of birth"), value: tr("Add"), accessory: .chevron)
             }
             .buttonStyle(.plain)
         }
         Button { choosing = true } label: {
-            FormRow(title: "Place of birth", value: app.horoscope.birthPlace?.name ?? "Add", accessory: .chevron)
+            FormRow(title: tr("Place of birth"), value: app.horoscope.birthPlace?.name ?? tr("Add"), accessory: .chevron)
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $choosing) {
@@ -134,7 +134,7 @@ struct BirthRows: View {
                 .sheetThemed(theme)
                 .toastHost()
         }
-        TextRow(title: "Name at birth", text: $app.horoscope.nameAtBirth, prompt: "In English letters")
+        TextRow(title: tr("Name at birth"), text: $app.horoscope.nameAtBirth, prompt: tr("In English letters"))
             .autocorrectionDisabled()
     }
 }

@@ -34,8 +34,8 @@ struct Compatibility {
         let key: String
         let grade: Grade
 
-        var name: String { Self.texts[key]?.name ?? key.replacingOccurrences(of: "_", with: " ").capitalized }
-        var meaning: String { Self.texts[key]?.meaning ?? "" }
+        var name: String { Self.texts[key].map { tr(word: $0.name) } ?? key.replacingOccurrences(of: "_", with: " ").capitalized }
+        var meaning: String { Self.texts[key].map { tr(word: $0.meaning) } ?? "" }
 
         private static let texts: [String: (name: String, meaning: String)] = [
             "DINA": ("Dina", "Health and daily life"), "GANA": ("Gana", "Temperament"),
@@ -50,10 +50,10 @@ struct Compatibility {
         case good = "RECOMMENDED", fair = "ACCEPTABLE", weak = "NOT_RECOMMENDED", consult = "CONSULT_ASTROLOGER"
         var label: String {
             switch self {
-            case .good: "Good match"
-            case .fair: "Fair match"
-            case .weak: "Weak match"
-            case .consult: "Ask an astrologer"
+            case .good: tr("Good match")
+            case .fair: tr("Fair match")
+            case .weak: tr("Weak match")
+            case .consult: tr("Ask an astrologer")
             }
         }
     }
@@ -62,11 +62,11 @@ struct Compatibility {
 
     static func warning(_ rule: String) -> String {
         switch rule {
-        case "RAJJU": "Rajju doesn't match."
-        case "VEDHAI": "Vedhai doesn't match."
-        case "PAPA_SAMYAM": "Papa Samyam is not balanced."
-        case "SEVVAI_DOSHA": "Only one of you has Sevvai dosham."
-        default: "Fewer poruthams match than you asked for."
+        case "RAJJU": tr("Rajju doesn't match.")
+        case "VEDHAI": tr("Vedhai doesn't match.")
+        case "PAPA_SAMYAM": tr("Papa Samyam is not balanced.")
+        case "SEVVAI_DOSHA": tr("Only one of you has Sevvai dosham.")
+        default: tr("Fewer poruthams match than you asked for.")
         }
     }
 }

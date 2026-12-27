@@ -36,7 +36,7 @@ struct ChatEntry: Identifiable, Equatable {
     var sentAt: Date
     var state: State
 
-    var preview: String { text.isEmpty && isPhoto ? "Photo" : text }
+    var preview: String { text.isEmpty && isPhoto ? tr("Photo") : text }
 }
 
 enum ServerTime {

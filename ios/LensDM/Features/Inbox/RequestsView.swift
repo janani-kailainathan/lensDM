@@ -23,15 +23,15 @@ struct RequestsView: View {
                     note(problem)
                     GroupedSection { Button("Try again") { Task { await refresh() } } }
                 } else if inbox.interests.isEmpty && chats.isEmpty {
-                    note("When someone sends you an interest, or accepts yours, you'll see it here.")
+                    note(tr("When someone sends you an interest, or accepts yours, you'll see it here."))
                 }
                 if app.notifier?.permission == .notDetermined {
-                    GroupedSection(footer: "Get told about new interests, matches and messages.") {
+                    GroupedSection(footer: tr("Get told about new interests, matches and messages.")) {
                         Button("Turn on notifications") { Task { await app.notifier?.ask() } }
                     }
                 }
                 if !inbox.pendingInterests.isEmpty {
-                    GroupedSection(header: "Interested in you", uppercaseHeader: false) {
+                    GroupedSection(header: tr("Interested in you"), uppercaseHeader: false) {
                         ForEach(inbox.pendingInterests) { interest in
                             VStack(alignment: .leading, spacing: 10) {
                                 row(interest.person, interest.note)
@@ -50,12 +50,12 @@ struct RequestsView: View {
                     }
                 }
                 if !chats.isEmpty {
-                    GroupedSection(header: "Chats", uppercaseHeader: false) {
+                    GroupedSection(header: tr("Chats"), uppercaseHeader: false) {
                         ForEach(chats) { chatRow($0) }
                     }
                 }
                 if !inbox.sentPending.isEmpty {
-                    GroupedSection(header: "Waiting for an answer", uppercaseHeader: false) {
+                    GroupedSection(header: tr("Waiting for an answer"), uppercaseHeader: false) {
                         ForEach(inbox.sentPending) { row($0.person, $0.note) }
                     }
                 }
@@ -99,7 +99,7 @@ struct RequestsView: View {
 
     private func chatRow(_ thread: ChatThread) -> some View {
         let c = theme.colors, unread = thread.unread > 0, typing = app.chat?.typing.contains(thread.id) ?? false
-        let last = thread.last.map { ($0.fromMe ? "You: " : "") + $0.preview } ?? "Say hello 👋"
+        let last = thread.last.map { ($0.fromMe ? tr("You: ") : "") + $0.preview } ?? tr("Say hello 👋")
         return Button { path.append(.chat(thread.id)) } label: {
             HStack(spacing: 12) {
                 Avatar(initial: thread.person.initial, tint: Color(hex: thread.person.tint.a), size: 48, photo: thread.person.photo)
@@ -152,7 +152,7 @@ struct RequestsView: View {
                             Image(.verified).font(.system(size: 14)).foregroundStyle(c.pri).accessibilityLabel("Verified")
                         }
                     }
-                    Text(person.isVerified ? summary : "Not verified · " + summary)
+                    Text(person.isVerified ? summary : tr("Not verified · ") + summary)
                         .textStyle(theme.type.label).foregroundStyle(c.mut).lineLimit(1)
                 }
                 Spacer(minLength: 0)

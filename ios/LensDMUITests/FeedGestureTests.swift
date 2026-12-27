@@ -7,7 +7,7 @@ final class FeedGestureTests: XCTestCase {
     private func launch(_ screen: String = "feed", waitForFeed: Bool = true) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-ldScreen", screen]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ldScreen", screen]
         app.launch()
         if waitForFeed {
             XCTAssertTrue(app.buttons["@amaya.cooks"].waitForExistence(timeout: 5), "feed did not load")
@@ -259,7 +259,7 @@ final class FeedGestureTests: XCTestCase {
     func testOnboardingToFeed() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-ldScreen", "welcome"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ldScreen", "welcome"]
         app.launch()
         app.buttons["Continue with phone number"].tap()
         let phone = app.textFields["Phone number"]
@@ -288,7 +288,7 @@ final class FeedGestureTests: XCTestCase {
     func testOtherSignInOptionsSheet() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-ldScreen", "welcome"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-ldScreen", "welcome"]
         app.launch()
         XCTAssertTrue(app.buttons["Continue with phone number"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["Sign in with Apple"].exists)

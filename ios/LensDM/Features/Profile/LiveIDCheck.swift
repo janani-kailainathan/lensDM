@@ -32,8 +32,8 @@ struct LiveIDCheck: View {
     var body: some View {
         Group {
             switch app.verification.status {
-            case .verified: result(Icon.verified.rawValue, "You're verified", "People see the badge on your profile.")
-            case .pending: result("hourglass", "We're checking your ID", "This usually takes up to 24 hours. You can use the app in the meantime.")
+            case .verified: result(Icon.verified.rawValue, tr("You're verified"), tr("People see the badge on your profile."))
+            case .pending: result("hourglass", tr("We're checking your ID"), tr("This usually takes up to 24 hours. You can use the app in the meantime."))
             case .none, .rejected: form
             }
         }
@@ -74,15 +74,15 @@ struct LiveIDCheck: View {
 
     private var form: some View {
         FormPage {
-            StepTitle(title: "Get verified", subtitle: "Only verified people can send interests and match. It keeps fake profiles out.")
+            StepTitle(title: tr("Get verified"), subtitle: tr("Only verified people can send interests and match. It keeps fake profiles out."))
             if let reason = app.verification.rejection {
-                GroupedSection(header: "Last time") {
+                GroupedSection(header: tr("Last time")) {
                     Label(reason, systemImage: "exclamationmark.triangle.fill")
                         .textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
                 }
             }
-            if app.me.photos.isEmpty { PhotosSection(note: "Add a photo of yourself first. We compare it with your video.") }
-            GroupedSection(header: "Your ID", footer: "Your name and birthday in LensDM must be the ones on your ID.") {
+            if app.me.photos.isEmpty { PhotosSection(note: tr("Add a photo of yourself first. We compare it with your video.")) }
+            GroupedSection(header: tr("Your ID"), footer: tr("Your name and birthday in LensDM must be the ones on your ID.")) {
                 Picker("ID type", selection: $passport) {
                     Text("NIC").tag(false)
                     Text("Passport").tag(true)
@@ -95,18 +95,18 @@ struct LiveIDCheck: View {
                     }
                     .textStyle(theme.type.body)
                 }
-                TextRow(title: passport ? "Passport number" : "NIC number", text: $number, prompt: "Required")
+                TextRow(title: passport ? tr("Passport number") : tr("NIC number"), text: $number, prompt: tr("Required"))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
             }
-            GroupedSection(header: "Photos", separatorInset: 58) {
-                row(passport ? "Passport photo page" : "Front of NIC", symbol: Icon.idCard.rawValue, isOn: front != nil) { start(.front) }
-                if !passport { row("Back of NIC", symbol: Icon.flip.rawValue, isOn: back != nil) { start(.back) } }
+            GroupedSection(header: tr("Photos"), separatorInset: 58) {
+                row(passport ? tr("Passport photo page") : tr("Front of NIC"), symbol: Icon.idCard.rawValue, isOn: front != nil) { start(.front) }
+                if !passport { row(tr("Back of NIC"), symbol: Icon.flip.rawValue, isOn: back != nil) { start(.back) } }
             }
-            GroupedSection(header: "Selfie video",
-                           footer: "You'll see a 4-digit code. Say it out loud, then slowly turn your head left and right.\n\nOnly our reviewers see your ID and video. We delete them 30 days after the decision.",
+            GroupedSection(header: tr("Selfie video"),
+                           footer: tr("You'll see a 4-digit code. Say it out loud, then slowly turn your head left and right.\n\nOnly our reviewers see your ID and video. We delete them 30 days after the decision."),
                            separatorInset: 58) {
-                row("Selfie video", symbol: "face.smiling.inverse", isOn: video != nil, action: startVideo)
+                row(tr("Selfie video"), symbol: "face.smiling.inverse", isOn: video != nil, action: startVideo)
             }
         }
         .disabled(busy || sending)
@@ -147,10 +147,18 @@ struct LiveIDCheck: View {
         .buttonStyle(.plain)
     }
 
-    private static let countries: [(code: String, name: String)] = Locale.Region.isoRegions
+    /// Kept for the language they are in: a page body asks for them often.
+    private static var countries: [(code: String, name: String)] {
+        if named?.language != Language.current { named = (Language.current, countryNames()) }
+        return named!.countries
+    }
+    private static var named: (language: AppLanguage, countries: [(code: String, name: String)])?
+
+    private static func countryNames() -> [(code: String, name: String)] { Locale.Region.isoRegions
         .filter { $0.subRegions.isEmpty && $0.identifier.count == 2 }
-        .map { ($0.identifier, Locale.current.localizedString(forRegionCode: $0.identifier) ?? $0.identifier) }
-        .sorted { $0.1.localizedCompare($1.1) == .orderedAscending }
+        .map { ($0.identifier, Language.locale.localizedString(forRegionCode: $0.identifier) ?? $0.identifier) }
+        .sorted { $0.1.compare($1.1, locale: Language.locale) == .orderedAscending }
+    }
 
     // MARK: Camera
 
@@ -159,7 +167,7 @@ struct LiveIDCheck: View {
             #if DEBUG
             libraryFor = what
             #else
-            app.showToast(what.isVideo ? "This device can't record video." : "This device has no camera.")
+            app.showToast(what.isVideo ? tr("This device can't record video.") : tr("This device has no camera."))
             #endif
             return
         }
@@ -167,7 +175,7 @@ struct LiveIDCheck: View {
             if await Capture.allowed(video: what.isVideo) {
                 capture = what
             } else {
-                app.showToast("Allow the camera and microphone in Settings › Apps › LensDM.")
+                app.showToast(tr("Allow the camera and microphone in Settings › Apps › LensDM."))
             }
         }
     }

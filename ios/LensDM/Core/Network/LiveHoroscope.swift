@@ -45,10 +45,10 @@ nonisolated struct HoroscopeInput: Encodable, Sendable {
 
 extension HoroscopeInput {
     init(_ h: Horoscope) throws {
-        guard h.timeIsSet, let place = h.birthPlace else { throw InputProblem("Add your time and place of birth.") }
+        guard h.timeIsSet, let place = h.birthPlace else { throw InputProblem(tr("Add your time and place of birth.")) }
         // The server's numerology counts A to Z.
         guard h.nameAtBirth.contains(where: { $0.isASCII && $0.isLetter }) else {
-            throw InputProblem("Write your name at birth in English letters.")
+            throw InputProblem(tr("Write your name at birth in English letters."))
         }
         self.init(nameAtBirth: h.nameAtBirth, birthTime: ClockTime.text(h.timeOfBirth), birthPlace: place.name,
                   timezone: place.timezone, visibleTo: h.visibility == .verified ? "verified" : "matches",

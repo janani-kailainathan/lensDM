@@ -52,14 +52,15 @@ struct FormRow: View {
                         .textStyle(theme.type.body)
                         .environment(\.scriptLanguage, language ?? .english)
                         .foregroundStyle(titleColor ?? c.fg)
-                        .lineLimit(1)
+                        .rowText()
                     if let subtitle {
                         Text(subtitle).textStyle(theme.type.footnote).foregroundStyle(c.mut)
                     }
                 }
                 Spacer(minLength: centered ? 0 : 8)
                 if let value, !value.isEmpty {
-                    Text(value).textStyle(theme.type.body).foregroundStyle(c.mut).lineLimit(1)
+                    Text(value).textStyle(theme.type.body).foregroundStyle(c.mut)
+                        .rowText().multilineTextAlignment(.trailing)
                 }
                 switch accessory {
                 case .none: EmptyView()
@@ -73,6 +74,21 @@ struct FormRow: View {
         }
         .frame(maxWidth: .infinity, minHeight: inForm ? nil : 44, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// The text of a row: one line in English. Tamil and Sinhala are often
+    /// longer, so they may take a second line, or shrink a little.
+    func rowText() -> some View { modifier(RowText()) }
+}
+
+private struct RowText: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        let english = app.language == .english
+        content.lineLimit(english ? 1 : 2).minimumScaleFactor(english ? 1 : 0.8)
     }
 }
 
@@ -114,7 +130,7 @@ struct FormToggleRow: View {
         Toggle(isOn: $isOn) {
             HStack(spacing: 12) {
                 if let icon { SettingsIcon(systemName: icon, tone: tone) }
-                Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
+                Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).rowText()
             }
         }
         .tint(theme.colors.ok)
@@ -160,6 +176,7 @@ struct FormDateRow: View {
             }
         }
         .datePickerStyle(.compact)
+        .environment(\.locale, mode == .date ? Language.pickerLocale : Language.locale)
     }
 
     private var label: some View {

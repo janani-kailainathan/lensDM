@@ -61,6 +61,9 @@ made-up people say hello; run it again and they answer.
 - [ ] Download my data: save the file, open it, and read whether it is clear
 - [ ] Read Help and Safety tips. The texts are mine: change what you don't like
 - [ ] Nothing in the app says "not built yet"
+- [ ] Switch to Tamil and to Sinhala: read every page, and look for texts that are
+      cut off, sound odd or are still in English. Try it with large text too
+      (iPhone Settings › Accessibility › Display & Text Size)
 
 ## 5. On a real iPhone
 
@@ -94,5 +97,9 @@ then Run in Xcode with your iPhone chosen. Use test pictures, never your real ID
 ## 8. Before launch
 
 - [ ] 10 to 20 people on TestFlight
-- [ ] Someone who speaks Tamil and Sinhala checks the texts and star names
+- [ ] Someone who speaks Tamil and someone who speaks Sinhala well check all texts and
+      star names. They were written by an AI. They are in
+      `ios/LensDM/Resources/Localizable.xcstrings` and `Words.xcstrings`
+- [ ] The website pages and the "Download my data" file are in English only: decide
+      whether they need Tamil and Sinhala
 - [ ] 15 to 20 real charts to check Vakya

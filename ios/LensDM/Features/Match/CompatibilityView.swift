@@ -50,9 +50,9 @@ struct CompatibilityView: View {
     private func row(_ factor: Compatibility.Factor) -> some View {
         let c = theme.colors
         let (label, symbol, color): (String, String, Color) = switch factor.grade {
-        case .good: ("Match", "checkmark.circle.fill", c.ok)
-        case .medium: ("Partly", "circle.lefthalf.filled", c.mut)
-        case .none: ("No match", "xmark.circle.fill", c.warn)
+        case .good: (tr("Match"), "checkmark.circle.fill", c.ok)
+        case .medium: (tr("Partly"), "circle.lefthalf.filled", c.mut)
+        case .none: (tr("No match"), "xmark.circle.fill", c.warn)
         }
         return HStack {
             VStack(alignment: .leading, spacing: 1) {

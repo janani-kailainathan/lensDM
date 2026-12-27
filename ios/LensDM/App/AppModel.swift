@@ -61,7 +61,15 @@ final class AppModel {
     var prefs = SettingsPrefs()
     var matchPreferences = MatchPreferences()
     @ObservationIgnored var savingPreferences: Task<Void, Never>?
-    var language: AppLanguage = .english
+    /// The account's language once signed in, and the phone's before.
+    var language: AppLanguage {
+        get { Language.current }
+        set {
+            Language.choose(newValue)
+            UserDefaults.standard.set(newValue.rawValue, forKey: Self.languageKey)
+        }
+    }
+    static let languageKey = "accountLanguage"
     var interests: Set<String> = ["Cooking", "Music"]
     var follows: Set<String> = []
     var myPostCount = 2
@@ -305,7 +313,7 @@ final class AppModel {
             phase = .app
             tab = .home
         }
-        guard !isLive else { return showToast("Welcome, \(me.firstName)") }
+        guard !isLive else { return showToast(tr("Welcome, \(me.firstName)")) }
         let names = chosenSystems.map(\.name)
         showToast("Matches show \(names.formatted(.list(type: .and)))")
     }

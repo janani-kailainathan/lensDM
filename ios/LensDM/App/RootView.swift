@@ -97,6 +97,7 @@ private struct ToastHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(\.scriptLanguage, app.language)
+            .environment(\.locale, Language.locale)
             .overlay(alignment: .top) {
             if let message = app.toast {
                 ToastView(message: message)

@@ -15,7 +15,7 @@ struct PhotosSection: View {
     @State private var choosing = false
 
     var body: some View {
-        GroupedSection(header: "Photos", footer: footer, uppercaseHeader: false) {
+        GroupedSection(header: tr("Photos"), footer: footer, uppercaseHeader: false) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Array(app.me.photos.enumerated()), id: \.element.id) { i, photo in
                     tile(photo, isMain: i == 0, number: i + 1)
@@ -32,7 +32,7 @@ struct PhotosSection: View {
                     if let data = try? await item.loadTransferable(type: Data.self) {
                         await app.addPhoto(data)
                     } else {
-                        app.showToast("This photo can't be opened. Try another one.")
+                        app.showToast(tr("This photo can't be opened. Try another one."))
                     }
                 }
             }
@@ -42,8 +42,8 @@ struct PhotosSection: View {
     private var footer: String {
         if let note { return note }
         return app.verification.status == .verified
-            ? "Up to 6. New photos are checked before others see them."
-            : "Up to 6. The first one is your main photo."
+            ? tr("Up to 6. New photos are checked before others see them.")
+            : tr("Up to 6. The first one is your main photo.")
     }
 
     private func run(_ work: @escaping () async -> Void) {
@@ -63,7 +63,7 @@ struct PhotosSection: View {
         } label: {
             frame { RemotePhoto(url: photo.url) }
                 .overlay(alignment: .bottomLeading) {
-                    if photo.status == "pending" { badge("In review") } else if isMain { badge("Main") }
+                    if photo.status == "pending" { badge(tr("In review")) } else if isMain { badge(tr("Main")) }
                 }
         }
         .buttonStyle(.plain)

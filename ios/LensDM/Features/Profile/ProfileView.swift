@@ -17,9 +17,9 @@ struct ProfileView: View {
         }
         var label: String {
             switch self {
-            case .videos: "Videos"
-            case .photos: "Photos"
-            case .liked: "Likes"
+            case .videos: tr("Videos")
+            case .photos: tr("Photos")
+            case .liked: tr("Likes")
             }
         }
     }
@@ -259,7 +259,7 @@ struct ProfileView: View {
                     Button { if let kind = stat.kind { onPeople?(kind) } } label: {
                         VStack(spacing: 1) {
                             Text(stat.value).textStyle(theme.type.stat).monospacedDigit().foregroundStyle(c.fg)
-                            Text(stat.label).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(1)
+                            Text(stat.label).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: 112)
                         .contentShape(Rectangle())
@@ -315,8 +315,8 @@ struct ProfileView: View {
             let (posts, followers, following) = isMe
                 ? (app.myPostCount, app.me.followers, app.me.following)
                 : (person?.postCount ?? 0, creator?.followers ?? 0, creator?.following ?? 0)
-            return [(Format.compact(posts), "Posts", nil), (Format.compact(followers), "Followers", nil),
-                    (Format.compact(following), "Following", nil)]
+            return [(Format.compact(posts), tr("Posts"), nil), (Format.compact(followers), tr("Followers"), nil),
+                    (Format.compact(following), tr("Following"), nil)]
         }
         if creator != nil {
             return [("12", "Posts", nil),
@@ -326,8 +326,8 @@ struct ProfileView: View {
         let inbox = app.inbox
         let interestedInMe = inbox.interests.filter { $0.direction == .received && $0.status != .declined }.count
         let mine = inbox.interests.filter { $0.direction == .sent && $0.status != .declined }.count
-        return [("\(app.myPostCount)", "Posts", nil), ("\(interestedInMe)", "Interested in me", .interestedInMe),
-                ("\(mine)", "My interests", .myInterests)]
+        return [("\(app.myPostCount)", tr("Posts"), nil), ("\(interestedInMe)", tr("Interested in me"), .interestedInMe),
+                ("\(mine)", tr("My interests"), .myInterests)]
     }
 
     /// Edit profile for the user; Send interest (and its later states) for
@@ -376,11 +376,11 @@ struct ProfileView: View {
                 GroupedSection(separatorInset: 58) {
                     if fitsMe {
                         fitRow
-                        infoRow(symbol: "slider.horizontal.3", tone: .neutral, label: "Your preferences",
-                                value: person.creator.fits ? "Fits" : "Doesn't fit")
+                        infoRow(symbol: "slider.horizontal.3", tone: .neutral, label: tr("Your preferences"),
+                                value: person.creator.fits ? tr("Fits") : tr("Doesn't fit"))
                     }
                     ForEach(person.facts, id: \.name) { fact in
-                        infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: fact.name, value: fact.value)
+                        infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: tr(word: fact.name), value: tr(word: fact.value))
                     }
                 }
             }
@@ -405,20 +405,20 @@ struct ProfileView: View {
             let names = app.chosenSystems.map(\.name)
             GroupedSection(separatorInset: 58) {
                 Button { app.tab = .horoscope } label: {
-                    infoRow(symbol: "cloud.moon.fill", tone: .gold, label: "My horoscope",
-                            sub: names.joined(separator: " · "), value: app.hasChart ? app.myChart.star : "Add", chevron: true)
+                    infoRow(symbol: "cloud.moon.fill", tone: .gold, label: tr("My horoscope"),
+                            sub: names.joined(separator: " · "), value: app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
                 }
                 .buttonStyle(.plain)
                 Button { onVerify?() } label: {
                     let status = app.verification.status
                     infoRow(symbol: status == .verified ? Icon.verified.rawValue : "person.text.rectangle.fill",
                             tone: status == .verified ? .verified : .warning,
-                            label: "Verification",
+                            label: tr("Verification"),
                             value: status.label,
                             chevron: true)
                 }
                 .buttonStyle(.plain)
-                infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: app.me.community.isEmpty ? "Not set" : app.me.community)
+                infoRow(symbol: "person.3.fill", tone: .brand, label: tr("Community"), value: app.me.community.isEmpty ? tr("Not set") : tr(word: app.me.community))
             }
         }
     }
@@ -434,7 +434,7 @@ struct ProfileView: View {
                 SettingsIcon(systemName: symbol, tone: tone)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).lineLimit(1)
+                Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).rowText()
                 if let sub, !sub.isEmpty {
                     Text(sub).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(2)
                 }
@@ -444,7 +444,7 @@ struct ProfileView: View {
                 .textStyle(theme.type.body)
                 .fontWeight(valueColor == nil ? .regular : .semibold)
                 .foregroundStyle(valueColor ?? c.mut)
-                .lineLimit(1)
+                .rowText().multilineTextAlignment(.trailing)
             if chevron {
                 Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(c.mut.opacity(0.6))
             }
@@ -466,20 +466,20 @@ struct ProfileView: View {
 
     @ViewBuilder
     private var fitRow: some View {
-        let symbol = "heart.text.square.fill", label = "Compatibility"
+        let symbol = "heart.text.square.fill", label = tr("Compatibility")
         switch fit {
         case .loading:
             infoRow(symbol: symbol, tone: .gold, label: label, value: "…")
         case .needsMine:
             Button { app.tab = .horoscope } label: {
-                infoRow(symbol: symbol, tone: .gold, label: label, sub: "Needs your birth details", value: "Add", chevron: true)
+                infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Needs your birth details"), value: tr("Add"), chevron: true)
             }
             .buttonStyle(.plain)
         case .needsTheirs:
-            infoRow(symbol: symbol, tone: .gold, label: label, sub: "\(creator?.firstName ?? "They") gave no birth details", value: "")
+            infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("\(person?.creator.firstName ?? "") gave no birth details"), value: "")
         case .failed:
             Button { Task { await loadFit() } } label: {
-                infoRow(symbol: symbol, tone: .gold, label: label, sub: "Couldn't be loaded", value: "Try again")
+                infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Couldn't be loaded"), value: tr("Try again"))
             }
             .buttonStyle(.plain)
         case let .known(all):
@@ -504,7 +504,7 @@ struct ProfileView: View {
         } else if !postsLoaded {
             ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
         } else if posts.isEmpty {
-            empty("photo.on.rectangle", isMe ? "Your posts will appear here." : "No posts yet.")
+            empty("photo.on.rectangle", isMe ? tr("Your posts will appear here.") : tr("No posts yet."))
         } else {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
                 ForEach(Array(posts.enumerated()), id: \.element.id) { i, post in
@@ -564,19 +564,19 @@ struct ProfileView: View {
         case .videos:
             let count = isMe ? app.myPostCount : 12
             if count == 0 {
-                empty("video", "Your videos will appear here.")
+                empty("video", tr("Your videos will appear here."))
             } else {
                 grid(count: count, offset: 0, icon: .play, newFirst: isMe && app.lastPostIsNew)
             }
         case .photos:
             if isMe && app.isLive {
-                empty("photo", "Your photo posts will appear here.")
+                empty("photo", tr("Your photo posts will appear here."))
             } else {
                 grid(count: isMe ? 3 : 6, offset: 2, icon: .favorite, newFirst: false)
             }
         case .liked:
             if isMe && app.isLive {
-                empty("heart", "Posts you like will appear here.")
+                empty("heart", tr("Posts you like will appear here."))
             } else if isMe {
                 grid(count: 4, offset: 5, icon: .favorite, newFirst: false)
             } else {

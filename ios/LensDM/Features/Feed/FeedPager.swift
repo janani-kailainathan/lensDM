@@ -50,9 +50,9 @@ struct FeedPager: View {
                 } else if posts.isEmpty {
                     Group {
                         if let problem = feed.problem {
-                            FeedMessage(title: "Can't load posts", text: problem, button: "Try again") { Task { await feed.refresh() } }
+                            FeedMessage(title: tr("Can't load posts"), text: problem, button: tr("Try again")) { Task { await feed.refresh() } }
                         } else if app.isLive {
-                            FeedMessage(title: "No posts yet", text: "Be the first to share a photo.", button: "Create a post") {
+                            FeedMessage(title: tr("No posts yet"), text: tr("Be the first to share a photo."), button: tr("Create a post")) {
                                 app.startCreate(.normal, source: nil)
                             }
                         } else {

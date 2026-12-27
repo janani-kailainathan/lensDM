@@ -229,7 +229,7 @@ private struct HomeTopBar: View {
             .environment(\.colorScheme, .dark) }
             Spacer()
             if sideButtons {
-                GlassCircleButton(icon: .add, label: "Create a post", action: onCreate)
+                GlassCircleButton(icon: .add, label: tr("Create a post"), action: onCreate)
             } else {
                 Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
             }

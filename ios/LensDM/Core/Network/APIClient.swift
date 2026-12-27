@@ -13,36 +13,36 @@ enum APIError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .offline: return "Can't reach LensDM. Check your connection."
-        case .unexpected: return "Something went wrong. Please try again."
+        case .offline: return tr("Can't reach LensDM. Check your connection.")
+        case .unexpected: return tr("Something went wrong. Please try again.")
         case let .server(_, code):
             switch code {
-            case "unauthenticated": return "Please sign in again."
-            case "account_not_active", "account_banned": return "This account is suspended."
-            case "handle_taken": return "That username is taken. Try another one."
-            case "underage": return "You must be 18 or over."
-            case "locked_after_verification": return "Your name, birthday and gender can't change once you're verified."
-            case "photo_limit": return "You can have up to 6 photos."
-            case "file_not_allowed": return "This photo can't be used. Try another one."
-            case "profile_photo_required": return "Add a profile photo first."
-            case "verification_code_expired": return "The code has expired. Please record the video again."
-            case "verification_pending": return "We're still checking your last request."
-            case "already_verified": return "You're already verified with this kind of ID."
-            case "rate_limited", "too_many_uploads": return "Too many tries. Please wait a while."
-            case "plan_required": return "Your free month or plan has ended."
-            case "purchase_in_use": return "This subscription belongs to another LensDM account."
-            case "invalid_purchase": return "This purchase can't be confirmed."
-            case "daily_limit_reached": return "You've reached today's limit. Try again tomorrow."
-            case "verification_required": return "Get verified first."
-            case "already_matched": return "You're already matched."
-            case "chat_unavailable": return "This person can't chat until they are verified again."
-            case "interest_pending": return "They haven't answered your last request yet."
-            case "interest_already_received": return "This person already sent you an interest."
-            case "interest_too_soon": return "You can't ask this person again yet."
-            case "interest_closed": return "This request was already answered or taken back."
-            case "not_found": return "This is no longer available."
-            case "invalid_request": return "Please check what you entered."
-            default: return "Something went wrong. Please try again."
+            case "unauthenticated": return tr("Please sign in again.")
+            case "account_not_active", "account_banned": return tr("This account is suspended.")
+            case "handle_taken": return tr("That username is taken. Try another one.")
+            case "underage": return tr("You must be 18 or over.")
+            case "locked_after_verification": return tr("Your name, birthday and gender can't change once you're verified.")
+            case "photo_limit": return tr("You can have up to 6 photos.")
+            case "file_not_allowed": return tr("This photo can't be used. Try another one.")
+            case "profile_photo_required": return tr("Add a profile photo first.")
+            case "verification_code_expired": return tr("The code has expired. Please record the video again.")
+            case "verification_pending": return tr("We're still checking your last request.")
+            case "already_verified": return tr("You're already verified with this kind of ID.")
+            case "rate_limited", "too_many_uploads": return tr("Too many tries. Please wait a while.")
+            case "plan_required": return tr("Your free month or plan has ended.")
+            case "purchase_in_use": return tr("This subscription belongs to another LensDM account.")
+            case "invalid_purchase": return tr("This purchase can't be confirmed.")
+            case "daily_limit_reached": return tr("You've reached today's limit. Try again tomorrow.")
+            case "verification_required": return tr("Get verified first.")
+            case "already_matched": return tr("You're already matched.")
+            case "chat_unavailable": return tr("This person can't chat until they are verified again.")
+            case "interest_pending": return tr("They haven't answered your last request yet.")
+            case "interest_already_received": return tr("This person already sent you an interest.")
+            case "interest_too_soon": return tr("You can't ask this person again yet.")
+            case "interest_closed": return tr("This request was already answered or taken back.")
+            case "not_found": return tr("This is no longer available.")
+            case "invalid_request": return tr("Please check what you entered.")
+            default: return tr("Something went wrong. Please try again.")
             }
         }
     }

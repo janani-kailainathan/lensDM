@@ -61,7 +61,7 @@ final class PlanModel {
                 // account, Apple returns that payment and the server refuses it.
                 try await take(payment, anyOwner: true)
             } catch APIError.offline {
-                throw InputProblem("You've paid, but we can't reach LensDM. It will be confirmed when you're connected.")
+                throw InputProblem(tr("You've paid, but we can't reach LensDM. It will be confirmed when you're connected."))
             }
             return .paid
         case .pending: return .waiting // such as a parent who must agree

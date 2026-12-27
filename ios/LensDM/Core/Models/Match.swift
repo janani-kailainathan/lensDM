@@ -138,15 +138,15 @@ enum HoroscopeSystem: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    var name: String { rawValue.capitalized }
+    var name: String { tr(word: rawValue.capitalized) }
 
     var detail: String {
         switch self {
-        case .porondam: "Sinhala"
-        case .vakya: "Tamil, traditional tables"
-        case .thirukanitham: "Tamil"
-        case .astrology: "English"
-        case .numerology: "Life path"
+        case .porondam: tr("Sinhala")
+        case .vakya: tr("Tamil, traditional tables")
+        case .thirukanitham: tr("Tamil")
+        case .astrology: tr("English")
+        case .numerology: tr("Life path")
         }
     }
 }
@@ -220,7 +220,7 @@ enum Numerology {
         6: "Nurturer", 7: "Seeker", 8: "Achiever", 9: "Humanitarian",
     ]
 
-    static func trait(_ n: Int) -> String { traits[digitRoot(n)] ?? "Seeker" }
+    static func trait(_ n: Int) -> String { tr(word: traits[digitRoot(n)] ?? "Seeker") }
 
     /// 11, 22 and 33 are kept as they are in charts; here they count as 2, 4 and 6.
     static func single(_ n: Int) -> Int { digitRoot(n) }

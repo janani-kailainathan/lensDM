@@ -29,7 +29,7 @@ extension AppModel {
             saved?.posts = myPostCount
             createRequest = nil
             tab = .home
-            showToast("Posted")
+            showToast(tr("Posted"))
             return true
         } catch {
             showError(error)
@@ -44,7 +44,7 @@ extension AppModel {
             guard let id = creator.profileID else { return }
             inbox.add(try await social.sendRequest(to: id))
             Haptics.success()
-            showToast("Interest sent to \(creator.firstName)")
+            showToast(tr("Interest sent to \(creator.firstName)"))
             Task { await notifier?.ask() } // now there is an answer to wait for
         }
     }
@@ -70,7 +70,7 @@ extension AppModel {
         await request { social in
             try await social.decline(interest.id)
             inbox.remove(interest)
-            showToast("Declined. \(interest.person.firstName) gets no notification.")
+            showToast(tr("Declined. \(interest.person.firstName) gets no notification."))
         }
     }
 
@@ -80,7 +80,7 @@ extension AppModel {
             try await social.unmatch(match.id)
             inbox.remove(creator)
             chat?.remove(creator)
-            showToast("You're no longer matched")
+            showToast(tr("You're no longer matched"))
         }
     }
 
@@ -105,7 +105,7 @@ extension AppModel {
             feed.remove { $0.id == post.id }
             myPostCount = max(0, myPostCount - 1)
             saved?.posts = myPostCount
-            showToast("Post deleted")
+            showToast(tr("Post deleted"))
             return true
         } catch {
             showError(error)
@@ -117,7 +117,7 @@ extension AppModel {
         guard let social = services.social, let id = creator.profileID else { return }
         do {
             try await social.report(id, post: post?.id, reason: reason)
-            showToast("Thanks. We'll look at this report.")
+            showToast(tr("Thanks. We'll look at this report."))
         } catch {
             showError(error)
         }
@@ -127,7 +127,7 @@ extension AppModel {
         guard let social = services.social, let id = creator.profileID else { return }
         do {
             try await social.report(id, message: message.serverID, reason: reason)
-            showToast("Thanks. We'll look at this report.")
+            showToast(tr("Thanks. We'll look at this report."))
         } catch {
             showError(error)
         }
@@ -139,7 +139,7 @@ extension AppModel {
         await inbox.load()
         if let yes = inbox.matches.first(where: { asked.contains($0.person.handle) }) {
             Haptics.success()
-            showToast("\(yes.person.firstName) accepted your interest")
+            showToast(tr("\(yes.person.firstName) accepted your interest"))
         }
     }
 
@@ -151,7 +151,7 @@ extension AppModel {
             feed.remove { $0.creator.handle == creator.handle }
             inbox.remove(creator)
             chat?.remove(creator)
-            showToast("You blocked @\(creator.handle)")
+            showToast(tr("You blocked @\(creator.handle)"))
             return true
         } catch {
             showError(error)

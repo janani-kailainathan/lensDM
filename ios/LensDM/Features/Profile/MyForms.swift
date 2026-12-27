@@ -22,20 +22,20 @@ struct MyHoroscopeForm: View {
                 }
                 .padding(.horizontal, 16)
                 if app.isLive {
-                    GroupedSection(footer: "Your date of birth is in Edit Profile. Even a few minutes can change a chart, so use the time on your birth certificate.") {
-                        FormRow(title: "Date of birth", value: app.horoscope.dateOfBirth.formatted(date: .abbreviated, time: .omitted))
+                    GroupedSection(footer: tr("Your date of birth is in Edit Profile. Even a few minutes can change a chart, so use the time on your birth certificate.")) {
+                        FormRow(title: tr("Date of birth"), value: app.horoscope.dateOfBirth.text(date: .abbreviated))
                         BirthRows()
                     }
                 } else {
                 GroupedSection {
-                    FormDateRow(title: "Date of birth", selection: $app.horoscope.dateOfBirth, range: ...Date.now)
-                    FormDateRow(title: "Time of birth", selection: $app.horoscope.timeOfBirth, mode: .time)
-                    TextRow(title: "Place of birth", text: $app.horoscope.placeOfBirth, prompt: "Town or city")
-                    TextRow(title: "Name at birth", text: $app.horoscope.nameAtBirth)
+                    FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
+                    FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
+                    TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
+                    TextRow(title: tr("Name at birth"), text: $app.horoscope.nameAtBirth)
                 }
                 }
             }
-            GroupedSection(header: "Preferred horoscope", uppercaseHeader: false) {
+            GroupedSection(header: tr("Preferred horoscope"), uppercaseHeader: false) {
                 ForEach(app.offeredSystems) { system in
                     CheckRow(title: system.name, subtitle: system.detail, largeSubtitle: true,
                              isOn: app.horoscope.systems.contains(system)) { app.toggle(system) }
@@ -49,16 +49,16 @@ struct MyHoroscopeForm: View {
                 }
             }
             if !app.isLive { ChartUploadButton(fileName: $app.horoscope.uploadedChart) }
-            GroupedSection(header: "Who can see my chart", uppercaseHeader: false) {
+            GroupedSection(header: tr("Who can see my chart"), uppercaseHeader: false) {
                 ForEach(Horoscope.Visibility.allCases, id: \.self) { v in
-                    CheckRow(title: v.rawValue, isOn: app.horoscope.visibility == v) { app.horoscope.visibility = v }
+                    CheckRow(title: tr(word: v.rawValue), isOn: app.horoscope.visibility == v) { app.horoscope.visibility = v }
                 }
             }
             Button(saving ? "Working out your charts…" : "Save horoscope") {
                 saving = true
                 Task {
                     if await app.saveHoroscope() {
-                        app.showToast(app.isLive ? "Horoscope saved" : "Horoscope saved. Match scores updated.")
+                        app.showToast(app.isLive ? tr("Horoscope saved") : "Horoscope saved. Match scores updated.")
                     }
                     saving = false
                 }

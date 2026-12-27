@@ -40,9 +40,9 @@ final class ThemeStore {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .system: "Automatic"
-            case .dark: "Dark"
-            case .light: "Light"
+            case .system: tr("Automatic")
+            case .dark: tr("Dark")
+            case .light: tr("Light")
             }
         }
     }

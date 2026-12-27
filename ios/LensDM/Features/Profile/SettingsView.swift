@@ -36,38 +36,38 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
 
-            GroupedSection(header: "Account", separatorInset: 58) {
+            GroupedSection(header: tr("Account"), separatorInset: 58) {
                 Button(action: onVerify) {
                     FormRow(icon: status == .verified ? Icon.verified.rawValue : "checkmark.shield.fill",
-                            tone: .verified, title: "Verification",
+                            tone: .verified, title: tr("Verification"),
                             value: status.label,
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
                 if let plan = app.plan {
                     Button { app.showsPlan = true } label: {
-                        FormRow(icon: "creditcard.fill", tone: plan.info?.grace == true ? .warning : .brand, title: "Plan",
+                        FormRow(icon: "creditcard.fill", tone: plan.info?.grace == true ? .warning : .brand, title: tr("Plan"),
                                 value: plan.info?.short, accessory: .chevron)
                     }
                     .buttonStyle(.plain)
                 }
                 if app.isLive {
-                    FormRow(icon: "person.badge.key.fill", tone: .brand, title: "You sign in with",
+                    FormRow(icon: "person.badge.key.fill", tone: .brand, title: tr("You sign in with"),
                             value: app.saved?.logins.joined(separator: ", "))
                 } else { // nobody has a phone number or password at launch
                     soonRow("phone.fill", .verified, "Phone number", "+94 77 ••• 4521")
                     soonRow("key.fill", .neutral, "Password & security")
                     soonRow("link", .brand, "Linked sign-ins", "Google")
                 }
-                FormLinkRow(icon: "translate", tone: .gold, title: "Language", value: app.language.native) {
-                    ChoicePage(title: "Language", options: AppLanguage.allCases, label: \.native, selection: $app.language)
+                FormLinkRow(icon: "translate", tone: .gold, title: tr("Language"), value: app.language.native) {
+                    ChoicePage(title: tr("Language"), options: AppLanguage.allCases, label: \.native, selection: $app.language)
                 }
             }
 
-            GroupedSection(header: "Matching", footer: app.isLive ? "You see how well your horoscopes fit on the profiles of these people." : "Only people who fit these show match scores in your feed.",
+            GroupedSection(header: tr("Matching"), footer: app.isLive ? tr("You see how well your horoscopes fit on the profiles of these people.") : "Only people who fit these show match scores in your feed.",
                            separatorInset: 58) {
-                FormLinkRow(icon: "heart.fill", tone: .brand, title: "Looking for", value: app.me.seeking.rawValue) {
-                    ChoicePage(title: "Looking for", options: PartnerRole.allCases, label: \.rawValue, selection: $app.me.seeking)
+                FormLinkRow(icon: "heart.fill", tone: .brand, title: tr("Looking for"), value: tr(word: app.me.seeking.rawValue)) {
+                    ChoicePage(title: tr("Looking for"), options: PartnerRole.allCases, label: { tr(word: $0.rawValue) }, selection: $app.me.seeking)
                         .onChange(of: app.me.seeking) {
                             Task {
                                 await app.saveSeeking()
@@ -76,12 +76,12 @@ struct SettingsView: View {
                         }
                 }
                 Button { app.tab = .horoscope } label: {
-                    FormRow(icon: "cloud.moon.fill", tone: .gold, title: "Horoscope",
+                    FormRow(icon: "cloud.moon.fill", tone: .gold, title: tr("Horoscope"),
                             value: app.chosenSystems.map(\.name).joined(separator: ", "),
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
-                FormLinkRow(icon: "slider.horizontal.3", tone: .neutral, title: "Match preferences",
+                FormLinkRow(icon: "slider.horizontal.3", tone: .neutral, title: tr("Match preferences"),
                             value: app.matchPreferences.summary) { MatchPreferencesView() }
                 if !app.isLive {
                     FormLinkRow(icon: "video.fill", tone: .brand, title: "Blind date",
@@ -91,15 +91,15 @@ struct SettingsView: View {
                 }
             }
 
-            GroupedSection(header: "Privacy",
+            GroupedSection(header: tr("Privacy"),
                            footer: prefs.paused
-                               ? "Your profile is hidden from the feed\(app.isLive ? "" : ", Discover and matches"). Chats you already have stay open."
-                               : "Pause to hide your profile without deleting anything.",
+                               ? tr("Your profile is hidden from the feed. Chats you already have stay open.")
+                               : tr("Pause to hide your profile without deleting anything."),
                            separatorInset: 58) {
                 if !app.isLive {
-                FormLinkRow(icon: "checkmark.message.fill", tone: .verified, title: "Who can contact me",
-                            value: prefs.contact.rawValue) {
-                    ChoicePage(title: "Who can contact me", options: SettingsPrefs.Contact.allCases, label: \.rawValue,
+                FormLinkRow(icon: "checkmark.message.fill", tone: .verified, title: tr("Who can contact me"),
+                            value: tr(word: prefs.contact.rawValue)) {
+                    ChoicePage(title: tr("Who can contact me"), options: SettingsPrefs.Contact.allCases, label: { tr(word: $0.rawValue) },
                                selection: $app.prefs.contact)
                 }
                 FormLinkRow(icon: "circle.inset.filled", tone: .verified, title: "Activity status",
@@ -109,30 +109,30 @@ struct SettingsView: View {
                 }
                 }
                 if app.hasChart {
-                    FormLinkRow(icon: "eye.fill", tone: .gold, title: "Who can see my chart",
-                                value: app.horoscope.visibility.rawValue) {
-                        ChoicePage(title: "Who can see my chart", options: Horoscope.Visibility.allCases, label: \.rawValue,
+                    FormLinkRow(icon: "eye.fill", tone: .gold, title: tr("Who can see my chart"),
+                                value: tr(word: app.horoscope.visibility.rawValue)) {
+                        ChoicePage(title: tr("Who can see my chart"), options: Horoscope.Visibility.allCases, label: { tr(word: $0.rawValue) },
                                    selection: $app.horoscope.visibility)
                             .onChange(of: app.horoscope.visibility) { _, v in Task { await app.saveChartVisibility(v) } }
                     }
                 }
-                FormLinkRow(icon: "lock.fill", tone: .neutral, title: "Profile visibility",
-                            value: prefs.visibility.rawValue) {
-                    ChoicePage(title: "Profile visibility", options: SettingsPrefs.Visibility.allCases, label: \.rawValue,
+                FormLinkRow(icon: "lock.fill", tone: .neutral, title: tr("Profile visibility"),
+                            value: tr(word: prefs.visibility.rawValue)) {
+                    ChoicePage(title: tr("Profile visibility"), options: SettingsPrefs.Visibility.allCases, label: { tr(word: $0.rawValue) },
                                selection: $app.prefs.visibility)
                 }
                 if app.isLive {
-                    FormLinkRow(icon: "nosign", tone: .danger, title: "Blocked accounts", value: nil) { BlockedPeopleView() }
+                    FormLinkRow(icon: "nosign", tone: .danger, title: tr("Blocked accounts"), value: nil) { BlockedPeopleView() }
                 } else {
                     soonRow("nosign", .danger, "Blocked accounts", "\(prefs.blocked.count)")
                     soonRow("minus.circle.fill", .warning, "Hidden words", "\(prefs.hiddenWords.count)")
                 }
-                FormToggleRow(icon: "pause.circle.fill", tone: .neutral, title: "Pause my profile", isOn: $app.prefs.paused)
-                    .onChange(of: prefs.paused) { _, on in app.showToast(on ? "Profile paused" : "Your profile is visible again") }
+                FormToggleRow(icon: "pause.circle.fill", tone: .neutral, title: tr("Pause my profile"), isOn: $app.prefs.paused)
+                    .onChange(of: prefs.paused) { _, on in app.showToast(on ? tr("Profile paused") : tr("Your profile is visible again")) }
             }
 
-            GroupedSection(header: "Notifications",
-                           footer: app.notifier?.permission == .denied ? "Notifications are off for LensDM in your iPhone's Settings." : nil,
+            GroupedSection(header: tr("Notifications"),
+                           footer: app.notifier?.permission == .denied ? tr("Notifications are off for LensDM in your iPhone's Settings.") : nil,
                            separatorInset: 58) {
                 if let notifier = app.notifier, notifier.permission == .notDetermined || notifier.permission == .denied {
                     Button {
@@ -142,12 +142,12 @@ struct SettingsView: View {
                             Task { await notifier.ask() }
                         }
                     } label: {
-                        FormRow(icon: "bell.badge.fill", tone: .brand, title: "Turn on notifications", accessory: .chevron)
+                        FormRow(icon: "bell.badge.fill", tone: .brand, title: tr("Turn on notifications"), accessory: .chevron)
                     }
                     .buttonStyle(.plain)
                 }
-                FormToggleRow(icon: "heart.fill", tone: .brand, title: "Interests and matches", isOn: $app.prefs.notifyInterests)
-                FormToggleRow(icon: "message.fill", tone: .verified, title: "Messages", isOn: $app.prefs.notifyMessages)
+                FormToggleRow(icon: "heart.fill", tone: .brand, title: tr("Interests and matches"), isOn: $app.prefs.notifyInterests)
+                FormToggleRow(icon: "message.fill", tone: .verified, title: tr("Messages"), isOn: $app.prefs.notifyMessages)
                 if !app.isLive {
                     FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)
                     FormToggleRow(icon: "moon.zzz.fill", tone: .neutral, title: "Quiet hours", isOn: $app.prefs.quietHours)
@@ -164,7 +164,7 @@ struct SettingsView: View {
                 soonRow("bookmark.fill", .brand, "Saved posts", "0")
             } }
 
-            GroupedSection(header: "Appearance", footer: "Automatic follows your phone's light or dark setting.",
+            GroupedSection(header: tr("Appearance"), footer: tr("Automatic follows your phone's light or dark setting."),
                            separatorInset: 58) {
                 ForEach(ThemeStore.Appearance.allCases) { a in
                     Button { store.appearance = a } label: {
@@ -177,22 +177,22 @@ struct SettingsView: View {
                 }
             }
 
-            GroupedSection(header: "Safety", separatorInset: 58) {
-                FormLinkRow(icon: "cross.case.fill", tone: .verified, title: "Safety tips") { SafetyTipsView() }
+            GroupedSection(header: tr("Safety"), separatorInset: 58) {
+                FormLinkRow(icon: "cross.case.fill", tone: .verified, title: tr("Safety tips")) { SafetyTipsView() }
                 if !app.isLive { soonRow("flag.fill", .warning, "Report history", "0") }
             }
 
-            GroupedSection(header: "Support", separatorInset: 58) {
-                FormLinkRow(icon: "questionmark.circle.fill", tone: .neutral, title: "Help") { HelpView() }
-                webRow("doc.text.fill", "Terms of use", "terms")
-                webRow("hand.raised.fill", "Privacy policy", "privacy")
-                FormRow(icon: "info.circle.fill", tone: .neutral, title: "Version", value: AppConfig.version)
+            GroupedSection(header: tr("Support"), separatorInset: 58) {
+                FormLinkRow(icon: "questionmark.circle.fill", tone: .neutral, title: tr("Help")) { HelpView() }
+                webRow("doc.text.fill", tr("Terms of use"), "terms")
+                webRow("hand.raised.fill", tr("Privacy policy"), "privacy")
+                FormRow(icon: "info.circle.fill", tone: .neutral, title: tr("Version"), value: AppConfig.version)
             }
 
-            GroupedSection(header: "Your data", separatorInset: 58) {
-                FormLinkRow(icon: "arrow.down.to.line", tone: .brand, title: "Download my data") { DownloadDataView() }
+            GroupedSection(header: tr("Your data"), separatorInset: 58) {
+                FormLinkRow(icon: "arrow.down.to.line", tone: .brand, title: tr("Download my data")) { DownloadDataView() }
                 Button { confirmsDelete = true } label: {
-                    FormRow(icon: "trash.fill", tone: .danger, title: "Delete account", titleColor: c.err,
+                    FormRow(icon: "trash.fill", tone: .danger, title: tr("Delete account"), titleColor: c.err,
                             accessory: .chevron)
                 }
                 .buttonStyle(.plain)
@@ -206,12 +206,12 @@ struct SettingsView: View {
 
             GroupedSection {
                 Button { Task { await app.signOut() } } label: {
-                    FormRow(title: "Sign out", titleColor: c.err, centered: true)
+                    FormRow(title: tr("Sign out"), titleColor: c.err, centered: true)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .pageHeader("Settings")
+        .pageHeader(tr("Settings"))
         // Saves shortly after the last change, so quick taps make one request.
         .task(id: app.accountSettings) {
             try? await Task.sleep(for: .milliseconds(500))
@@ -241,14 +241,14 @@ struct SettingsView: View {
 struct ChoicePage<Value: Hashable>: View {
     let title: String
     let options: [Value]
-    let label: KeyPath<Value, String>
+    let label: (Value) -> String
     @Binding var selection: Value
 
     var body: some View {
         FormPage {
             GroupedSection {
                 ForEach(options, id: \.self) { option in
-                    CheckRow(title: option[keyPath: label], isOn: selection == option) { selection = option }
+                    CheckRow(title: label(option), isOn: selection == option) { selection = option }
                 }
             }
         }
