@@ -3,13 +3,14 @@ import SwiftUI
 /// The Inbox of a real account: requests to answer, chats, and requests
 /// still waiting for an answer.
 struct RequestsView: View {
-    enum Route: Hashable { case chat(String), profile(Creator), post(Post) }
+    enum Route: Hashable { case chat(String), profile(Creator), post(Post), activity }
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @State private var path: [Route] = []
     /// The request being answered.
     @State private var busy: String?
+    @State private var activity = ActivityModel()
 
     var body: some View {
         let c = theme.colors, inbox = app.inbox
@@ -17,6 +18,7 @@ struct RequestsView: View {
         NavigationStack(path: $path) {
             FormPage {
                 let chats = app.chat?.threads ?? []
+                GroupedSection { activityRow }
                 if inbox.isLoading || app.chat?.isLoading == true {
                     ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 } else if let problem = inbox.problem ?? app.chat?.problem {
@@ -61,6 +63,7 @@ struct RequestsView: View {
                 }
             }
             .refreshable { await refresh() }
+            .task { await activity.load(app) }
             .background(c.bg.ignoresSafeArea())
             .navigationTitle("Inbox")
             .navigationDestination(for: Route.self) { route in
@@ -70,6 +73,8 @@ struct RequestsView: View {
                     ProfileView(subject: .creator(creator), onPost: { path.append(.post($0)) },
                                 isTopmost: top == .profile(creator))
                 case let .post(post): PostPage(post: post).hidesTabBar()
+                case .activity:
+                    LiveActivityView(model: activity, openPerson: { path.append(.profile($0)) }, openPost: { path.append(.post($0)) })
                 }
             }
             .onAppear {
@@ -84,6 +89,18 @@ struct RequestsView: View {
     private func refresh() async {
         await app.inbox.load()
         await app.chat?.loadThreads()
+        await activity.load(app)
+    }
+
+    private var activityRow: some View {
+        let c = theme.colors
+        return Button { path.append(.activity) } label: {
+            FormRow(icon: "heart.fill", tone: .neutral, title: tr("Activity"),
+                    value: activity.new > 0 ? tr("\(activity.new) new") : "", accessory: .chevron)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(c.fg)
+        .accessibilityElement(children: .combine)
     }
 
     /// Opens a chat another screen asked for.

@@ -292,6 +292,52 @@ final class LiveAccountTests: XCTestCase {
     /// who does so in the database for everyone posting "verify me"
     /// (TEST_RUNNER_LD_REVIEWER=1).
     @MainActor
+    func testActivity() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))a", app = newAccount(name)
+        var me = Other(api: api, name: name)
+        me.token = try await me.call("POST", "auth/dev", ["name": name])["token"] as! String
+        try await me.post("My picture", photos: 1)
+        let myID = try await me.id()
+        let post = (try await me.call("GET", "profiles/\(myID)/posts")["posts"] as! [[String: Any]])[0]["id"] as! String
+
+        app.tabBars.buttons["Inbox"].tap()
+        let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(row("Activity").waitForExistence(timeout: 10), app.debugDescription)
+        row("Activity").tap()
+        XCTAssertTrue(app.staticTexts["When someone follows you or reacts to your posts, you'll see it here."].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        for man in ["Gihan", "Hasitha"] {
+            let other = try await Other.signUp(api, name + man.lowercased(), firstName: man)
+            try await other.call("PUT", "posts/\(post)/reaction", ["reaction": "wow"])
+            if man == "Gihan" { try await other.call("PUT", "profiles/\(myID)/follow") }
+        }
+        app.tabBars.buttons["Home"].tap()
+        app.tabBars.buttons["Inbox"].tap()
+        let new = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Activity' AND label CONTAINS '2 new'")).firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "inboxactivity")
+        new.tap()
+        XCTAssertTrue(row("Hasitha").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(row("Hasitha").label.contains("And 1 more reacted to your post"), row("Hasitha").label)
+        XCTAssertTrue(row("Gihan").label.contains("Started following you"), row("Gihan").label)
+        snap(app, "activity")
+        app.buttons["Follow back"].tap()
+        XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 5))
+        row("Hasitha").tap()
+        XCTAssertTrue(app.staticTexts["My picture"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Following"].exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("Activity").waitForExistence(timeout: 5))
+        XCTAssertFalse(new.exists, "still new after looking")
+        let mine = try await me.call("GET", "activity")
+        XCTAssertEqual(mine["new"] as? Int, 0)
+        XCTAssertEqual(((mine["activity"] as! [[String: Any]]).last { $0["type"] as? String == "follow" }?["person"] as? [String: Any])?["followed"] as? Bool, true)
+    }
+
+    @MainActor
     func testSound() async throws {
         let name = "uitest\(Int(Date().timeIntervalSince1970))s"
         let app = newAccount(name)

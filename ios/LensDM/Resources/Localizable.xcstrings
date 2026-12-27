@@ -179,6 +179,22 @@
         }
       }
     },
+    "%lld new" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අලුත් %lld"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld புதியவை"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "si" : {
@@ -588,7 +604,20 @@
       }
     },
     "Activity" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ක්‍රියාකාරකම්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "செயல்பாடு"
+          }
+        }
+      }
     },
     "Add" : {
       "localizations" : {
@@ -895,6 +924,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "தேசிய அடையாள அட்டை எண்ணில் 12 இலக்கங்கள், அல்லது 9 இலக்கங்களுடன் V அல்லது X இருக்கும்."
+          }
+        }
+      }
+    },
+    "And %lld more reacted to your post" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තවත් %lld දෙනෙක් ඔබගේ පළ කිරීමට ප්‍රතිචාර දැක්වූහ"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "மேலும் %lld பேர் உங்கள் பதிவுக்கு எதிர்வினை அளித்தனர்"
           }
         }
       }
@@ -2388,6 +2433,22 @@
     },
     "Follow Back" : {
       "shouldTranslate" : false
+    },
+    "Follow back" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ආපසු අනුගමනය කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பதிலுக்குப் பின்தொடர்"
+          }
+        }
+      }
     },
     "Followers" : {
       "localizations" : {
@@ -3980,7 +4041,20 @@
       }
     },
     "New" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "අලුත්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "புதியது"
+          }
+        }
+      }
     },
     "New chat" : {
       "shouldTranslate" : false
@@ -5347,6 +5421,22 @@
         }
       }
     },
+    "Reacted to your post" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ පළ කිරීමට ප්‍රතිචාර දැක්වීය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் பதிவுக்கு எதிர்வினை அளித்தார்"
+          }
+        }
+      }
+    },
     "Reacted with a heart" : {
       "shouldTranslate" : false
     },
@@ -6295,6 +6385,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் முகம் தெளிவாகத் தெரியும் புகைப்படத்துடன் தொடங்குங்கள். சரிபார்ப்புக்கும் இணைப்புக்கும் இது தேவை."
+          }
+        }
+      }
+    },
+    "Started following you" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබව අනුගමනය කරයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களைப் பின்தொடர்கிறார்"
           }
         }
       }
@@ -7932,6 +8038,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "காரணம் எதுவாக இருந்தாலும் சரி: மருத்துவச் செலவு, விசா, சுங்கத்தில் சிக்கிய பரிசு, முதலீடு. பணம் கேட்பவரைப் புகார் செய்யுங்கள்."
+          }
+        }
+      }
+    },
+    "When someone follows you or reacts to your posts, you'll see it here." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙනෙකු ඔබව අනුගමනය කළ විට හෝ ඔබගේ පළ කිරීම්වලට ප්‍රතිචාර දැක්වූ විට, එය මෙහි පෙනේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "யாராவது உங்களைப் பின்தொடர்ந்தால் அல்லது உங்கள் பதிவுகளுக்கு எதிர்வினை அளித்தால், அதை இங்கே காண்பீர்கள்."
           }
         }
       }

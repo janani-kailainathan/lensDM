@@ -29,8 +29,8 @@ Suggested next, because it was planned for launch:
 
 Then:
 
-- [ ] **Activity in the Inbox.** Mock: new followers and likes, "Follow back". Now:
-      only interests and chats
+- [x] **Activity in the Inbox.** Mock: new followers and likes, "Follow back". Now: the
+      same, on a page of its own, without notifications
 - [ ] **Sharing.** Mock: share a post or a profile link. Now: hidden; the website has
       no profile pages
 - [ ] **Liked posts.** Mock: a tab on your profile. Now: only your own posts

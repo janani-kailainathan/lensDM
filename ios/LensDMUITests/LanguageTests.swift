@@ -193,6 +193,10 @@ extension LiveAccountTests {
         let thread = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret'")).firstMatch
         XCTAssertTrue(thread.waitForExistence(timeout: 10), app.debugDescription)
         assertNoEnglish(app, t, "inbox")
+        row("Activity").tap()
+        settle()
+        assertNoEnglish(app, t, "activity")
+        back()
         thread.tap()
         XCTAssertTrue(app.descendants(matching: .any)["composer"].firstMatch.waitForExistence(timeout: 5))
         settle()

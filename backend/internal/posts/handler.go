@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -26,6 +27,11 @@ type ReactionRequest struct {
 	Reaction string `json:"reaction"`
 }
 
+// SeenRequest is the body of PUT /v1/activity/seen.
+type SeenRequest struct {
+	Until time.Time `json:"until"`
+}
+
 // Routes mounts the endpoints on r, which must require an active session and a
 // profile.
 func (s *Service) Routes(r chi.Router) {
@@ -38,6 +44,27 @@ func (s *Service) Routes(r chi.Router) {
 		s.list(w, r, func(ctx context.Context, me string, after httpx.Cursor, limit int) (List, error) {
 			return s.Search(ctx, me, r.URL.Query().Get("q"), after, limit)
 		})
+	})
+	r.Get("/activity", func(w http.ResponseWriter, r *http.Request) {
+		after, limit, ok := httpx.Page(r, 20, 50)
+		if !ok {
+			s.fail(w, r, invalid("cursor or limit is not valid; limit is at most 50"))
+			return
+		}
+		out, err := s.Activity(r.Context(), profile.Current(r.Context()), after, limit)
+		s.answer(w, r, out, err)
+	})
+	r.Put("/activity/seen", func(w http.ResponseWriter, r *http.Request) {
+		var in SeenRequest
+		if err := httpx.DecodeJSON(w, r, &in); err != nil {
+			s.fail(w, r, invalid("%s", err))
+			return
+		}
+		if err := s.SeenActivity(r.Context(), profile.Current(r.Context()), in.Until); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	r.Get("/discover", func(w http.ResponseWriter, r *http.Request) {
 		out, err := s.Discover(r.Context(), profile.Current(r.Context()))

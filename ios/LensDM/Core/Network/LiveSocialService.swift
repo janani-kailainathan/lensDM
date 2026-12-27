@@ -28,6 +28,44 @@ final class LiveSocialService {
         return data.page()
     }
 
+    func post(_ id: String) async throws -> Post {
+        let data: PostData = try await api.get("posts/\(id)")
+        return data.post()
+    }
+
+    struct ActivityPage {
+        var items: [Activity]
+        /// Not seen yet, on all pages.
+        var new: Int
+        var next: String?
+        var followed: Set<String>
+    }
+
+    func activity(after cursor: String? = nil) async throws -> ActivityPage {
+        struct Thumbnail: Decodable { let id: String; let photoUrl: String }
+        struct Item: Decodable {
+            let person: PostData.Author
+            let others: Int
+            let reaction: String?
+            let post: Thumbnail?
+            let new: Bool
+            let createdAt: String
+        }
+        struct Output: Decodable { let activity: [Item]; let new: Int; let nextCursor: String? }
+        let data: Output = try await api.get("activity", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
+        return ActivityPage(items: data.activity.map { item in
+            Activity(person: item.person.creator(), others: item.others, reaction: item.reaction.flatMap(Reaction.init),
+                     post: item.post.map { ($0.id, URL(string: $0.photoUrl)) }, isNew: item.new, at: item.createdAt,
+                     date: (try? Date(item.createdAt, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)))
+                         ?? (try? Date(item.createdAt, strategy: .iso8601)) ?? .now)
+        }, new: data.new, next: data.nextCursor, followed: Set(data.activity.filter(\.person.followed).map(\.person.handle)))
+    }
+
+    /// Everything up to this moment, as `Activity.at` has it.
+    func seenActivity(until: String) async throws {
+        try await api.send("PUT", "activity/seen", json: JSONSerialization.data(withJSONObject: ["until": until]))
+    }
+
     /// Text in the caption, a username or a #tag.
     func posts(matching query: String, after cursor: String? = nil) async throws -> Page {
         try await page("posts", after: cursor, query: [URLQueryItem(name: "q", value: query)])
@@ -266,12 +304,17 @@ private extension LiveSocialService.PageData {
     }
 }
 
+private extension LiveSocialService.PostData.Author {
+    func creator() -> Creator {
+        Creator(handle: handle, name: firstName, isVerified: verified, isFeatured: false,
+                followers: 0, following: 0, totalLikes: 0, bio: "", tint: MyProfile.blank.tint, role: nil,
+                profileID: id, photo: photoUrl, fits: fits)
+    }
+}
+
 private extension LiveSocialService.PostData {
     func post() -> Post {
-        let creator = Creator(handle: author.handle, name: author.firstName, isVerified: author.verified, isFeatured: false,
-                              followers: 0, following: 0, totalLikes: 0, bio: "", tint: MyProfile.blank.tint, role: nil,
-                              profileID: author.id, photo: author.photoUrl, fits: author.fits)
-        return Post(id: id, creator: creator, media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
+        return Post(id: id, creator: author.creator(), media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
                     likeCount: reactionCount - (myReaction == nil ? 0 : 1), commentCount: 0, shareCount: 0,
                     myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden, audio: audioUrl)
     }

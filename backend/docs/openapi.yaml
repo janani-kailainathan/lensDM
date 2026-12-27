@@ -934,6 +934,81 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/activity:
+    get:
+      tags: [Posts]
+      operationId: getActivity
+      summary: New followers and reactions to my posts
+      description: One entry per follower, and one per post with reactions. Newest first.
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ActivityList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/activity/seen:
+    put:
+      tags: [Posts]
+      operationId: seenActivity
+      summary: Mark activity as seen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeenActivity" }
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/discover:
     get:
       tags: [Posts]
@@ -2997,6 +3072,34 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Card" }
         next_cursor: { type: [string, "null"], description: Null at the end }
+    SeenActivity:
+      type: object
+      required: [until]
+      properties:
+        until: { type: string, format: date-time, description: created_at of the newest activity on screen }
+    ActivityList:
+      type: object
+      properties:
+        activity:
+          type: array
+          items: { $ref: "#/components/schemas/Activity" }
+        new: { type: integer, description: "Not seen yet, on all pages" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    Activity:
+      type: object
+      properties:
+        type: { type: string, enum: [follow, reaction] }
+        person: { $ref: "#/components/schemas/PostAuthor" }
+        others: { type: integer, description: How many more people reacted to the post }
+        reaction: { type: [string, "null"], description: The last one }
+        post:
+          type: [object, "null"]
+          description: Null for a follow
+          properties:
+            id: { type: string, format: uuid }
+            photo_url: { type: string }
+        new: { type: boolean }
+        created_at: { type: string, format: date-time }
     Discover:
       type: object
       properties:

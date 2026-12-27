@@ -174,6 +174,9 @@ by people who are not verified.
 search covers usernames, first names, captions and `#tags`, never last names. It reads
 every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`) later.
 
+`GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push
+notification.
+
 ## Chat and notifications
 
 Messages are sent with `POST /v1/conversations/{id}/messages`. The app chooses a
