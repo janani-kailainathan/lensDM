@@ -163,6 +163,7 @@ conversation are created together. Only verified people can ask or accept.
 - `GET /v1/profiles/{id}/compatibility` gives scores to anyone who sees the profile.
   Charts and details reveal the time of birth, so only matches see them, unless the
   owner allows all verified people.
+- `GET /v1/compatibility?ids=…` gives the scores of up to 50 people at once, for lists.
 
 Reports appear on the admin website, with possible children first, then impersonation
 by people who are not verified.

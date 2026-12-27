@@ -151,6 +151,7 @@ final class AppModel {
     func refreshChart() async {
         if !isLive, let chart = try? await services.match.chart(for: horoscope) { myChart = chart }
         await feed.load(myChart: myChart, seeking: me.seeking)
+        await feed.score(again: true)
     }
 
     // MARK: Toast
@@ -182,6 +183,18 @@ final class AppModel {
     /// Whether someone fits the user's preference, so gets a match chip,
     /// a score and the Send interest button.
     func fitsPreference(_ creator: Creator) -> Bool { creator.role == me.seeking }
+
+    /// Only the systems the user picked, in the app's order.
+    func chosen(_ all: Compatibility) -> Compatibility {
+        Compatibility(results: chosenSystems.compactMap { system in all.results.first { $0.system == system } })
+    }
+
+    /// How well the author of a real post fits. Nil if they can't be compared.
+    func fit(with creator: Creator) -> Compatibility? {
+        guard let all = creator.profileID.flatMap({ feed.fits[$0] }) else { return nil }
+        let shown = chosen(all)
+        return shown.main == nil ? nil : shown
+    }
 
     /// Sends an interest, or withdraws one still waiting for an answer.
     func toggleInterest(_ creator: Creator) {

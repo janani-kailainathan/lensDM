@@ -320,6 +320,13 @@ final class LiveAccountTests: XCTestCase {
         row("Arun").tap()
         XCTAssertTrue(row("Compatibility, Needs your birth details").waitForExistence(timeout: 10), app.debugDescription)
 
+        // Without birth details there are no scores, but a way to add them.
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["Match"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Match"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Add your birth details to see match scores."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Horoscope"].waitForExistence(timeout: 5))
+
         try await me.addBirth()
         try await me.post("verify me", photos: 1)
         try await men["Dev"]!.post("Hello from Dev", photos: 1)
@@ -327,6 +334,20 @@ final class LiveAccountTests: XCTestCase {
         sleep(4)
         app.terminate()
         app = launch()
+
+        // The score on his post opens every system, and from there his profile.
+        let score = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Match, ' AND value CONTAINS '/10'")).firstMatch
+        XCTAssertTrue(score.waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "score")
+        let shown = score.value as! String
+        score.tap()
+        XCTAssertTrue(app.navigationBars["You & Bala"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", shown)).firstMatch.exists)
+        sleep(1)
+        snap(app, "scoresheet")
+        app.buttons["See profile"].tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
 
         // Asking someone; he says yes.
         XCTAssertTrue(app.buttons["Bala's profile"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)

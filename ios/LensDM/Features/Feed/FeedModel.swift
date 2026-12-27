@@ -49,6 +49,13 @@ final class FeedModel {
     private var sending: Set<String> = []
     /// What the server has.
     private var savedReactions: [String: Reaction] = [:]
+    /// How well the authors fit, by profile ID. Without the ones who can't be compared.
+    private(set) var fits: [String: Compatibility] = [:]
+    /// There are no scores because the person gave no birth details.
+    private(set) var needsBirthDetails = false
+    /// Authors the server was asked about.
+    private var scored: Set<String> = []
+    private var scoring = 0
     /// Set by AppModel: shows an error; learns who is followed.
     var onError: (Error) -> Void = { _ in }
     var onFollowed: (Set<String>) -> Void = { _ in }
@@ -78,6 +85,7 @@ final class FeedModel {
             withAnimation(.easeOut(duration: 0.25)) { posts = page.posts }
             index = 0
             photoElapsed = 0
+            Task { await score(again: true) }
         } catch is CancellationError { // the screen went away; it asks again
         } catch {
             guard mine == session else { return }
@@ -96,8 +104,39 @@ final class FeedModel {
                 next = page.next
                 let known = Set(posts.map(\.id))
                 posts += page.posts.filter { !known.contains($0.id) }
+                Task { await score() }
             }
             loadingMore = false
+        }
+    }
+
+    /// Loads the match scores of the authors in the feed: of the new ones, or of
+    /// all of them after birth details or preferences changed. A failure is
+    /// silent, since the posts are there: the next page or refresh tries again.
+    func score(again: Bool = false) async {
+        guard let social = services.social else { return }
+        if again {
+            scored = []
+            scoring += 1 // answers still on their way are out of date
+        }
+        let mine = (session, scoring)
+        var ids: [String] = []
+        for id in posts.compactMap(\.creator.profileID) where scored.insert(id).inserted { ids.append(id) }
+        for start in stride(from: 0, to: ids.count, by: 50) {
+            let some = Array(ids[start..<min(start + 50, ids.count)])
+            do {
+                let new = try await social.compatibility(with: some)
+                guard mine == (session, scoring) else { return }
+                needsBirthDetails = false
+                for id in some { fits[id] = new[id] }
+            } catch {
+                guard mine == (session, scoring) else { return }
+                scored.subtract(some)
+                if (error as? APIError)?.code == "birth_details_required" {
+                    needsBirthDetails = true
+                    fits = [:]
+                }
+            }
         }
     }
 
@@ -135,6 +174,7 @@ final class FeedModel {
         problem = nil
         reactions = [:]
         savedReactions = [:]
+        (fits, scored, needsBirthDetails) = ([:], [], false)
         openCaptions = []
         photoIndex = [:]
         progress = [:]

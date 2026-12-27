@@ -139,6 +139,14 @@ final class LiveSocialService {
         return data.compatibility()
     }
 
+    /// By profile ID, for at most 50 people. Without those who gave no birth
+    /// details or aren't the bride or groom the person looks for.
+    func compatibility(with profileIDs: [String]) async throws -> [String: Compatibility] {
+        struct People: Decodable { let people: [String: ReportData] }
+        let data: People = try await api.get("compatibility", query: [URLQueryItem(name: "ids", value: profileIDs.joined(separator: ","))])
+        return data.people.mapValues { $0.compatibility() }
+    }
+
     // MARK: Answers
 
     nonisolated struct CardData: Decodable, Sendable {

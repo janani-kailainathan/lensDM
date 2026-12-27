@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Sheets opened from the feed or a creator's profile.
 enum FeedSheet: Identifiable {
-    case comments(Post), remix(Post), share(Post), match(Creator)
+    case comments(Post), remix(Post), share(Post), match(Creator), fit(Creator)
 
     var id: String {
         switch self {
@@ -10,6 +10,7 @@ enum FeedSheet: Identifiable {
         case let .remix(p): "remix-\(p.id)"
         case let .share(p): "share-\(p.id)"
         case let .match(c): "match-\(c.handle)"
+        case let .fit(c): "fit-\(c.handle)"
         }
     }
 }
@@ -157,6 +158,13 @@ struct HomeView: View {
             }
         case let .share(post): SystemShareSheet(post: post).presentationDetents([.medium, .large]).ignoresSafeArea()
         case let .match(creator): MatchSheet(creator: creator)
+        case let .fit(creator):
+            if let fit = app.fit(with: creator) {
+                CompatibilityView(compatibility: fit, name: creator.firstName) {
+                    self.sheet = nil
+                    openProfile(creator)
+                }
+            }
         }
     }
 

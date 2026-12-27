@@ -1305,6 +1305,48 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/compatibility:
+    get:
+      tags: [Profile]
+      operationId: getCompatibilities
+      summary: How well several people fit me
+      description: |
+        For the scores in the feed and other lists. Leaves out people without birth
+        details, people who are not the bride or groom I look for, and people I can't
+        see. Without `details`, which only `/v1/profiles/{id}/compatibility` gives.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: 1 to 50 profile IDs, separated by commas
+          schema: { type: string }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Compatibilities" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required` or `birth_details_required` (mine)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/profiles/{id}/horoscope:
     parameters:
       - name: id
@@ -2755,6 +2797,13 @@ components:
           type: array
           description: "Every failed dealbreaker of mine, as `ENGINE: rule`"
           items: { type: string }
+    Compatibilities:
+      type: object
+      properties:
+        people:
+          type: object
+          description: By profile ID
+          additionalProperties: { $ref: "#/components/schemas/MatchReport" }
     MatchFactor:
       type: object
       properties:

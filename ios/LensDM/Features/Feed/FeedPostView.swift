@@ -240,7 +240,9 @@ struct FeedPostView: View {
             railButton(icon: .chatBubble, text: Format.compact(feed.commentCount(post)), label: "Comments") {
                 onSheet(.comments(post))
             }
-            matchButton
+            }
+            if isLive { fitButton } else { matchButton }
+            if !isLive {
             railButton(icon: .share, text: Format.compact(post.shareCount), label: "Share") { onSheet(.share(post)) }
             }
             moreMenu
@@ -287,6 +289,21 @@ struct FeedPostView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(fits && report != nil ? "Match \(report!.percent) percent. See details" : "Match")
+    }
+
+    /// The score of a real person in the first system the user picked. There is
+    /// no overall one, because the systems can't be compared.
+    @ViewBuilder
+    private var fitButton: some View {
+        if let main = app.fit(with: post.creator)?.main {
+            railButton(glyph: AnyView(VennGlyph(lineWidth: 2.4).frame(width: 34, height: 22)), text: main.scoreText,
+                       label: tr("Match, \(main.system.name)")) { Haptics.tap(); onSheet(.fit(post.creator)) }
+        } else if feed.needsBirthDetails, post.creator.fits {
+            railButton(glyph: AnyView(VennGlyph(lineWidth: 2.4).frame(width: 34, height: 22)), text: tr("Match"), label: tr("Match")) {
+                app.tab = .horoscope
+                app.showToast(tr("Add your birth details to see match scores."))
+            }
+        }
     }
 
     private func likeButton(_ reaction: Reaction?) -> some View {
@@ -350,11 +367,14 @@ struct FeedPostView: View {
     }
 
     private func railButton(icon: Icon, text: String, label: String, action: @escaping () -> Void) -> some View {
+        railButton(glyph: AnyView(Image(icon).font(.system(size: 28))), text: text, label: label, action: action)
+    }
+
+    private func railButton(glyph: AnyView, text: String, label: String, action: @escaping () -> Void) -> some View {
         let m = theme.media
         return Button(action: action) {
             VStack(spacing: 4) {
-                Image(icon)
-                    .font(.system(size: 28))
+                glyph
                     .frame(width: 36, height: 34)
                     .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 Text(text)

@@ -698,6 +698,22 @@
     "Add your birth details in My chart to see who you match with." : {
       "shouldTranslate" : false
     },
+    "Add your birth details to see match scores." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ගැළපීමේ ලකුණු බැලීමට ඔබගේ උපන් විස්තර එක් කරන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பொருத்த மதிப்பெண்களைப் பார்க்க உங்கள் பிறப்பு விவரங்களைச் சேர்க்கவும்."
+          }
+        }
+      }
+    },
     "Add your photos" : {
       "localizations" : {
         "si" : {
@@ -3410,6 +3426,22 @@
         }
       }
     },
+    "Match, %@" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ගැළපීම, %@"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பொருத்தம், %@"
+          }
+        }
+      }
+    },
     "Matches" : {
       "shouldTranslate" : false
     },
@@ -5400,6 +5432,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் ஜாதகங்கள் எவ்வளவு பொருந்துகின்றன என்று பாருங்கள்"
+          }
+        }
+      }
+    },
+    "See profile" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පැතිකඩ බලන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சுயவிவரத்தைப் பார்"
           }
         }
       }

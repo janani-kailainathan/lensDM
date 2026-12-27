@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -60,6 +61,21 @@ func (s *Service) Routes(r chi.Router) {
 		g.Get("/profiles/{id}", someone(func(ctx context.Context, me, id string) (any, error) { return s.View(ctx, me, id) }))
 		g.Get("/profiles/{id}/horoscope", someone(func(ctx context.Context, me, id string) (any, error) { return s.ViewHoroscope(ctx, me, id) }))
 		g.Get("/profiles/{id}/compatibility", someone(func(ctx context.Context, me, id string) (any, error) { return s.Compatibility(ctx, me, id) }))
+
+		g.Get("/compatibility", s.get(func(r *http.Request, me string) (any, error) {
+			raw := strings.Split(r.URL.Query().Get("ids"), ",")
+			if len(raw) > maxCompared {
+				return nil, invalid("ids must name 1 to %d people", maxCompared)
+			}
+			ids := make([]string, len(raw))
+			for i := range raw {
+				var ok bool
+				if ids[i], ok = httpx.ParseUUID(raw[i]); !ok {
+					return nil, invalid("ids must be UUIDs separated by commas")
+				}
+			}
+			return s.CompatibilityWith(r.Context(), me, ids)
+		}))
 
 		g.Get("/me/partner-preferences", s.get(func(r *http.Request, me string) (any, error) { return s.Preferences(r.Context(), me) }))
 		g.Put("/me/partner-preferences", body(s, func(r *http.Request, in Preferences) (any, error) {

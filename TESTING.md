@@ -58,6 +58,8 @@ made-up people say hello; run it again and they answer.
 ## 4. Settings (works in the automated tests; try it yourself)
 
 - [ ] Match preferences: "Fits your preferences" appears on the right posts
+- [ ] The match score on a post: tap it for all your systems, and change them under
+      Horoscope
 - [ ] Download my data: save the file, open it, and read whether it is clear
 - [ ] Read Help and Safety tips. The texts are mine: change what you don't like
 - [ ] Nothing in the app says "not built yet"

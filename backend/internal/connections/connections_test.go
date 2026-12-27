@@ -376,6 +376,51 @@ func TestLists(t *testing.T) {
 	}
 }
 
+// Scores for a list leave out everyone who can't be compared.
+func TestCompatibilityOfMany(t *testing.T) {
+	e := newEnv(t)
+	a, b := e.pair(t)
+	same, blocked, noBirth := e.person(t, "same", "female", true), e.person(t, "blocked", "male", true), e.person(t, "nobirth", "male", true)
+	birth := func(p person) {
+		t.Helper()
+		e.ok(t, p, "PUT", "/me/horoscope", profile.Birth{NameAtBirth: "Some One", BirthTime: "08:30", Timezone: "Asia/Colombo", Latitude: 6.9, Longitude: 79.8, VisibleTo: "verified"}, nil)
+	}
+	path := "/compatibility?ids=" + strings.Join([]string{a.id, b.id, same.id, blocked.id, noBirth.id}, ",")
+	e.wantErr(t, a, "GET", path, nil, 409, profile.CodeBirthRequired)
+	for _, p := range []person{a, b, same, blocked} {
+		birth(p)
+	}
+	e.ok(t, blocked, "PUT", "/profiles/"+a.id+"/block", nil, nil)
+
+	var one matching.MatchReport
+	e.ok(t, a, "GET", "/profiles/"+b.id+"/compatibility", nil, &one)
+	check := func(why string) {
+		t.Helper()
+		var got profile.Compatibilities
+		e.ok(t, a, "GET", path, nil, &got)
+		if len(got.People) != 1 || len(got.People[b.id].Results) != len(one.Results) {
+			t.Fatalf("%s: got %d people, %+v", why, len(got.People), got.People[b.id])
+		}
+		for i, r := range got.People[b.id].Results {
+			if r.Engine != one.Results[i].Engine || r.Score != one.Results[i].Score || r.Verdict != one.Results[i].Verdict {
+				t.Errorf("%s: %s differs from the score on the profile", why, r.Engine)
+			}
+			if len(r.Details) > 0 {
+				t.Errorf("%s: %s reveals details", why, r.Engine)
+			}
+		}
+	}
+	check("fresh charts")
+	if _, err := e.pool.Exec(t.Context(), `UPDATE charts SET versions = '{}'`); err != nil {
+		t.Fatal(err)
+	}
+	check("charts of older engines")
+
+	for _, bad := range []string{"", "x", strings.Repeat(b.id+",", 50) + b.id} {
+		e.wantErr(t, a, "GET", "/compatibility?ids="+bad, nil, 400, httpx.CodeInvalidRequest)
+	}
+}
+
 func TestCompatibilityAndCharts(t *testing.T) {
 	e := newEnv(t)
 	a, b := e.pair(t)

@@ -14,8 +14,8 @@ The server already has what these need, or needs a modest addition.
 
 Suggested first:
 
-- [ ] **Match score on each post.** Mock: an "82%" button, tap for details. Now:
-      compatibility is only on the profile
+- [x] **Match score on each post.** Mock: an "82%" button, tap for details. Now: the
+      score of your first chosen system, such as "7/10"; tap for all systems
 - [ ] **Matches page in Horoscope.** Mock: people who fit you, best first. Now: hidden
 - [ ] **Discover.** Mock: people with age, city and community filters, and tag search.
       Now: hidden
@@ -37,9 +37,10 @@ Then:
 - [ ] **Settings.** Mock: who can contact me, activity status, hidden words, quiet
       hours, drafts, saved posts, report history. Now: hidden
 
-To decide: the mock showed one overall match score. The server gives one score per
-system (Vakya, Thirukanitham, Astrology, Numerology). Which one do posts, the Matches
-page and Discover show?
+The mock showed one overall match score. The server gives one score per system (Vakya,
+Thirukanitham, Astrology, Numerology), because they can't be compared. Posts show the
+first one chosen under Horoscope › Preferred horoscope. To decide: the same for the
+Matches page and Discover?
 
 ## 2. After launch (decided)
 

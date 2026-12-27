@@ -4,6 +4,8 @@ import SwiftUI
 struct CompatibilityView: View {
     let compatibility: Compatibility
     let name: String
+    /// Set where the profile isn't open already.
+    var onProfile: (() -> Void)? = nil
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
 
@@ -42,6 +44,13 @@ struct CompatibilityView: View {
             }
             .navigationTitle("You & \(name)")
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaBar(edge: .bottom) {
+                if let onProfile {
+                    Button("See profile", action: onProfile)
+                        .buttonStyle(.ld(.primary))
+                        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+                }
+            }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])

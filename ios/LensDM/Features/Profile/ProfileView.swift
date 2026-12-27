@@ -189,7 +189,7 @@ struct ProfileView: View {
         .task(id: fitKey) { await loadFit() }
         .sheet(isPresented: $showsFit) {
             if case let .known(all) = fit {
-                CompatibilityView(compatibility: chosen(all), name: creator?.firstName ?? "")
+                CompatibilityView(compatibility: app.chosen(all), name: creator?.firstName ?? "")
                     .sheetThemed(theme)
             }
         }
@@ -459,11 +459,6 @@ struct ProfileView: View {
 
     // MARK: Compatibility
 
-    /// Only the systems the user picked, in the app's order.
-    private func chosen(_ all: Compatibility) -> Compatibility {
-        Compatibility(results: app.chosenSystems.compactMap { system in all.results.first { $0.system == system } })
-    }
-
     @ViewBuilder
     private var fitRow: some View {
         let symbol = "heart.text.square.fill", label = tr("Compatibility")
@@ -485,7 +480,7 @@ struct ProfileView: View {
         case let .known(all):
             Button { showsFit = true } label: {
                 infoRow(symbol: symbol, tone: .gold, label: label,
-                        sub: chosen(all).results.filter { !$0.isUnsupported }.map { "\($0.system.name) \($0.scoreText)" }.joined(separator: " · "),
+                        sub: app.chosen(all).results.filter { !$0.isUnsupported }.map { "\($0.system.name) \($0.scoreText)" }.joined(separator: " · "),
                         value: "", chevron: true)
             }
             .buttonStyle(.plain)

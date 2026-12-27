@@ -60,6 +60,10 @@ struct Compatibility {
 
     let results: [Result]
 
+    /// The one to show where there is room for one score: the first system
+    /// that can compare the two.
+    var main: Result? { results.first { !$0.isUnsupported } }
+
     static func warning(_ rule: String) -> String {
         switch rule {
         case "RAJJU": tr("Rajju doesn't match.")
