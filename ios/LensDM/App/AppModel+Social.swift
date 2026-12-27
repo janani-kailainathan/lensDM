@@ -147,6 +147,7 @@ extension AppModel {
         guard let social = services.social, let id = creator.profileID else { return false }
         do {
             try await social.block(id)
+            blocks += 1
             follows.remove(creator.handle)
             feed.remove { $0.creator.handle == creator.handle }
             inbox.remove(creator)

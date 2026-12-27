@@ -53,7 +53,10 @@ enum AppConfig {
             let api = APIClient(baseURL: apiURL)
             #if DEBUG
             // For tests: start without the last session.
-            if UserDefaults.standard.bool(forKey: "ldSignedOut") { api.forgetToken() }
+            if UserDefaults.standard.bool(forKey: "ldSignedOut") {
+                api.forgetToken()
+                UserDefaults.standard.removeObject(forKey: AppModel.systemsKey)
+            }
             // For tests: use the same server when iOS starts the app itself.
             if UserDefaults.standard.bool(forKey: "ldKeepAPI") { UserDefaults.standard.set(apiURL.absoluteString, forKey: "ldAPI") }
             #endif

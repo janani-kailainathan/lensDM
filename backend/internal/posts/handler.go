@@ -34,6 +34,15 @@ func (s *Service) Routes(r chi.Router) {
 			return s.Feed(ctx, me, after, limit)
 		})
 	})
+	r.Get("/posts", func(w http.ResponseWriter, r *http.Request) {
+		s.list(w, r, func(ctx context.Context, me string, after httpx.Cursor, limit int) (List, error) {
+			return s.Search(ctx, me, r.URL.Query().Get("q"), after, limit)
+		})
+	})
+	r.Get("/discover", func(w http.ResponseWriter, r *http.Request) {
+		out, err := s.Discover(r.Context(), profile.Current(r.Context()))
+		s.answer(w, r, out, err)
+	})
 	r.Post("/posts", s.create)
 	r.Get("/posts/{id}", s.withID(func(r *http.Request, me, id string) (any, error) { return s.Get(r.Context(), me, id) }))
 	r.Delete("/posts/{id}", func(w http.ResponseWriter, r *http.Request) {

@@ -254,6 +254,9 @@ final class AppModel {
         self.tab = .me
     }
 
+    /// How often someone was blocked, for lists that must load again.
+    var blocks = 0
+
     /// The Horoscope tab should show My chart next.
     var showsMyChart = false
 

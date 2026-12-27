@@ -1952,6 +1952,22 @@
         }
       }
     },
+    "Discover" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සොයන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கண்டறி"
+          }
+        }
+      }
+    },
     "Do this later" : {
       "localizations" : {
         "si" : {
@@ -4039,7 +4055,36 @@
       "shouldTranslate" : false
     },
     "No one fits these filters." : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මෙම පෙරහන්වලට කිසිවෙකු නොගැළපේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த வடிகட்டிகளுக்கு யாரும் பொருந்தவில்லை."
+          }
+        }
+      }
+    },
+    "No one fits your match preferences yet. You can change them in Settings." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ මනාපවලට තවම කිසිවෙකු නොගැළපේ. සැකසීම් තුළ ඒවා වෙනස් කළ හැක."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் விருப்பங்களுக்கு இன்னும் யாரும் பொருந்தவில்லை. அமைப்புகளில் அவற்றை மாற்றலாம்."
+          }
+        }
+      }
     },
     "No one who fits your match preferences has added birth details yet. You can change your preferences in Settings." : {
       "localizations" : {
@@ -4190,6 +4235,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "சரிபார்க்கப்படவில்லை · "
+          }
+        }
+      }
+    },
+    "Nothing found. Try a first name, a username or a #tag." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කිසිවක් හමු නොවීය. මුල් නමක්, පරිශීලක නාමයක් හෝ #ටැගයක් උත්සාහ කරන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எதுவும் கிடைக்கவில்லை. ஒரு முதற்பெயர், பயனர்பெயர் அல்லது #குறிச்சொல்லை முயலவும்."
           }
         }
       }
@@ -4526,6 +4587,38 @@
         }
       }
     },
+    "People" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පුද්ගලයන්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நபர்கள்"
+          }
+        }
+      }
+    },
+    "People for you" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබට ගැළපෙන අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களுக்கானவர்கள்"
+          }
+        }
+      }
+    },
     "People see the badge on your profile." : {
       "localizations" : {
         "si" : {
@@ -4570,6 +4663,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் விருப்பங்களுக்குப் பொருந்துபவர்கள், சிறந்த பொருத்தம் முதலில். மதிப்பெண்கள்: %@."
+          }
+        }
+      }
+    },
+    "People, posts, #tags" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පුද්ගලයන්, පළ කිරීම්, #ටැග්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நபர்கள், பதிவுகள், #குறிச்சொற்கள்"
           }
         }
       }
@@ -4779,7 +4888,20 @@
       }
     },
     "Popular this week" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මේ සතියේ ජනප්‍රිය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த வாரம் பிரபலமானவை"
+          }
+        }
+      }
     },
     "Porondam 19/20 · Life path 7 & 9" : {
       "shouldTranslate" : false
@@ -4812,6 +4934,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "பதிவு %lld"
+          }
+        }
+      }
+    },
+    "Post by @%@" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ ගේ පළ කිරීම"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ இன் பதிவு"
           }
         }
       }
@@ -5334,6 +5472,22 @@
     },
     "Reset" : {
       "shouldTranslate" : false
+    },
+    "Reset filters" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පෙරහන් ඉවත් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "வடிகட்டிகளை நீக்கு"
+          }
+        }
+      }
     },
     "Restore purchase" : {
       "localizations" : {

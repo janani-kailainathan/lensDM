@@ -194,7 +194,7 @@ extension AppModel {
     }
 
     /// The choice only changes what this phone shows, so it stays here.
-    private static let systemsKey = "horoscopeSystems"
+    static let systemsKey = "horoscopeSystems"
     private static var savedSystems: Set<HoroscopeSystem> {
         let chosen = (UserDefaults.standard.stringArray(forKey: systemsKey) ?? []).compactMap(HoroscopeSystem.init)
         return chosen.isEmpty ? Set(HoroscopeSystem.live) : Set(chosen)

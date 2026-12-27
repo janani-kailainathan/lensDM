@@ -18,8 +18,8 @@ Suggested first:
       score of your first chosen system, such as "7/10"; tap for all systems
 - [x] **Matches page in Horoscope.** Mock: people who fit you, best first. Now: the same,
       ranked by your first chosen system
-- [ ] **Discover.** Mock: people with age, city and community filters, and tag search.
-      Now: hidden
+- [x] **Discover.** Mock: people with age, city and community filters, and tag search.
+      Now: the same, with new people first, and a search for people and posts
 
 Suggested next, because it was planned for launch:
 
@@ -39,9 +39,8 @@ Then:
       hours, drafts, saved posts, report history. Now: hidden
 
 The mock showed one overall match score. The server gives one score per system (Vakya,
-Thirukanitham, Astrology, Numerology), because they can't be compared. Posts and the
-Matches page show the first one chosen under Horoscope › Preferred horoscope. To
-decide: the same for Discover?
+Thirukanitham, Astrology, Numerology), because they can't be compared. Posts, the
+Matches page and Discover show the first one chosen under Horoscope › Preferred horoscope.
 
 ## 2. After launch (decided)
 

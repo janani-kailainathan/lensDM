@@ -170,6 +170,10 @@ conversation are created together. Only verified people can ask or accept.
 Reports appear on the admin website, with possible children first, then impersonation
 by people who are not verified.
 
+`GET /v1/discover`, `GET /v1/people` and `GET /v1/posts?q=…` are the Discover page. A
+search covers usernames, first names, captions and `#tags`, never last names. It reads
+every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`) later.
+
 ## Chat and notifications
 
 Messages are sent with `POST /v1/conversations/{id}/messages`. The app chooses a

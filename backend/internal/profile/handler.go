@@ -77,6 +77,17 @@ func (s *Service) Routes(r chi.Router) {
 			}
 			return s.CompatibilityWith(r.Context(), me, ids)
 		}))
+		g.Get("/people", s.get(func(r *http.Request, me string) (any, error) {
+			after, limit, ok := httpx.Page(r, 20, 50)
+			if !ok {
+				return nil, invalid("cursor or limit is not valid; limit is at most 50")
+			}
+			f, err := peopleFilter(r)
+			if err != nil {
+				return nil, err
+			}
+			return s.People(r.Context(), me, f, after, limit)
+		}))
 		g.Get("/best-fits", s.get(func(r *http.Request, me string) (any, error) {
 			return s.BestFits(r.Context(), me, matching.EngineID(r.URL.Query().Get("engine")))
 		}))

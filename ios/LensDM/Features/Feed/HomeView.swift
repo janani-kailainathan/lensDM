@@ -78,6 +78,9 @@ struct HomeView: View {
                 case let .post(post): PostPage(post: post).hidesTabBar()
                 case let .people(owner, kind):
                     PeopleListView(owner: owner, kind: kind) { creator in openProfile(creator) }
+                case .discover where app.isLive:
+                    LiveDiscoverView(openPost: { path.append(.post($0)) }, openProfile: openProfile)
+                        .pageHeader(tr("Discover"))
                 case .discover:
                     DiscoverView { post in
                         path.removeAll()
@@ -201,11 +204,8 @@ private struct HomeTopBar: View {
         // Blind date shows only the switch, as in the design.
         let sideButtons = feed.tab != .blindDate
         HStack {
-            if app.isLive {
-                // The server has no search yet.
-                Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
-            } else if sideButtons {
-                GlassCircleButton(icon: .search, label: "Discover", action: onSearch)
+            if sideButtons {
+                GlassCircleButton(icon: .search, label: tr("Discover"), action: onSearch)
             } else {
                 Color.clear.frame(width: 44, height: 44).allowsHitTesting(false)
             }

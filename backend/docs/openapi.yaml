@@ -934,7 +934,77 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/discover:
+    get:
+      tags: [Posts]
+      operationId: getDiscover
+      summary: Tags, popular posts, and cities to filter people by
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Discover" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/posts:
+    get:
+      tags: [Posts]
+      operationId: searchPosts
+      summary: Search posts, newest first
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Text in the caption, someone's username, or `#tag` for that tag only
+          schema: { type: string, minLength: 1, maxLength: 50 }
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
     post:
       tags: [Posts]
       operationId: createPost
@@ -1343,6 +1413,65 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
           description: "`profile_required` or `birth_details_required` (mine)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/people:
+    get:
+      tags: [Profile]
+      operationId: getPeople
+      summary: People who fit me, or a search
+      description: |
+        Without `q`: people who fit my partner preferences, newest first, without my
+        matches and people whose interest I declined. With `q`: anyone I may see with
+        that text in the username or first name, on one page.
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 50 }
+        - name: min_age
+          in: query
+          schema: { type: integer, minimum: 18, maximum: 100 }
+        - name: max_age
+          in: query
+          schema: { type: integer, minimum: 18, maximum: 100 }
+        - name: city
+          in: query
+          schema: { type: string, maxLength: 50 }
+        - name: community
+          in: query
+          schema: { type: string, maxLength: 50 }
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PeopleList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -2861,6 +2990,28 @@ components:
         name: { type: string, examples: [RAJJU] }
         grade: { type: string, enum: [UTTAMAM, MADHYAMAM, ADHAMAM] }
         points: { type: number }
+    PeopleList:
+      type: object
+      properties:
+        people:
+          type: array
+          items: { $ref: "#/components/schemas/Card" }
+        next_cursor: { type: [string, "null"], description: Null at the end }
+    Discover:
+      type: object
+      properties:
+        tags:
+          type: array
+          description: "Most used in the last 30 days, without #"
+          items: { type: string }
+        popular:
+          type: array
+          description: Most reactions in the last 7 days
+          items: { $ref: "#/components/schemas/Post" }
+        cities:
+          type: array
+          description: Of the people who fit me
+          items: { type: string }
     Card:
       type: object
       properties:

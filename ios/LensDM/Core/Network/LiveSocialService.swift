@@ -23,10 +23,37 @@ final class LiveSocialService {
         try await page("profiles/\(profileID)/posts", after: cursor)
     }
 
-    private func page(_ path: String, after cursor: String?) async throws -> Page {
-        let data: PageData = try await api.get(path, query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
-        return Page(posts: data.posts.map { $0.post() }, next: data.nextCursor,
-                    followed: Set(data.posts.filter(\.author.followed).map(\.author.handle)))
+    private func page(_ path: String, after cursor: String?, query: [URLQueryItem] = []) async throws -> Page {
+        let data: PageData = try await api.get(path, query: query + (cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []))
+        return data.page()
+    }
+
+    /// Text in the caption, a username or a #tag.
+    func posts(matching query: String, after cursor: String? = nil) async throws -> Page {
+        try await page("posts", after: cursor, query: [URLQueryItem(name: "q", value: query)])
+    }
+
+    /// Popular tags and posts, and the cities of the people who fit.
+    func discover() async throws -> (tags: [String], cities: [String], popular: Page) {
+        struct Output: Decodable { let tags, cities: [String]; let popular: [PostData] }
+        let data: Output = try await api.get("discover")
+        return (data.tags, data.cities, PageData(posts: data.popular, nextCursor: nil).page())
+    }
+
+    struct PeoplePage {
+        var people: [FoundPerson]
+        var next: String?
+    }
+
+    /// People who fit the preferences, newest first, or those a search finds.
+    func people(_ filter: PeopleFilter, after cursor: String? = nil) async throws -> PeoplePage {
+        struct Output: Decodable { let people: [CardData]; let nextCursor: String? }
+        let values = ["q": filter.query.isEmpty ? nil : filter.query, "city": filter.city, "community": filter.community, "cursor": cursor,
+                      "min_age": filter.ages.map { "\($0.range.lowerBound)" }, "max_age": filter.ages.map { "\($0.range.upperBound)" }]
+        let data: Output = try await api.get("people", query: values.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } })
+        return PeoplePage(people: data.people.map { card in
+            FoundPerson(person: card.creator(), place: ["\(card.age)", card.city].filter { !$0.isEmpty }.joined(separator: " · "))
+        }, next: data.nextCursor)
     }
 
     func person(_ profileID: String) async throws -> Person {
@@ -227,6 +254,12 @@ final class LiveSocialService {
         let heightCm: Int?
         let photoUrls: [URL]
         let stats: Stats
+    }
+}
+
+private extension LiveSocialService.PageData {
+    func page() -> LiveSocialService.Page {
+        .init(posts: posts.map { $0.post() }, next: nextCursor, followed: Set(posts.filter(\.author.followed).map(\.author.handle)))
     }
 }
 

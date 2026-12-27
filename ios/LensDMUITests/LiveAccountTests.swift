@@ -206,7 +206,7 @@ final class LiveAccountTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { $0.isHittable }
         }
         XCTAssertTrue(handle(3).waitForExistence(timeout: 15), app.debugDescription)
-        for hidden in ["Comments", "Share", "Match", "Discover", "Blind date"] {
+        for hidden in ["Comments", "Share", "Match", "Blind date"] {
             XCTAssertFalse(app.buttons[hidden].exists, "\(hidden) is not on the server")
         }
         sleep(2)
@@ -288,6 +288,68 @@ final class LiveAccountTests: XCTestCase {
     /// Four men and the user, who starts unverified. Verifying needs someone
     /// who does so in the database for everyone posting "verify me"
     /// (TEST_RUNNER_LD_REVIEWER=1).
+    @MainActor
+    func testDiscover() async throws {
+        let time = Int(Date().timeIntervalSince1970), base = "uitest\(time)"
+        var men: [String: Other] = [:]
+        for name in ["Suresh", "Mahesh"] { // names no other test uses
+            let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)
+            if name == "Suresh" { try await man.addBirth() }
+            try await man.post("Lake #trip\(time)", photos: 1)
+            men[name] = man
+        }
+        var app = newAccount(base + "m", bride: true)
+        var me = Other(api: api, name: base + "m")
+        me.token = try await me.call("POST", "auth/dev", ["name": me.name])["token"] as! String
+        try await me.addBirth()
+        app.terminate()
+        app = launch()
+
+        XCTAssertTrue(app.buttons["Discover"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["Discover"].tap()
+        let found = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
+        XCTAssertTrue(found("Mahesh").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Popular this week"].exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Suresh' AND label CONTAINS '/10'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "discover")
+
+        // Filters nobody fits together, and back.
+        app.buttons["Age"].tap()
+        app.buttons["35+"].tap()
+        XCTAssertTrue(found("Mahesh").waitForNonExistence(timeout: 10), app.debugDescription)
+        app.buttons["City"].tap()
+        app.buttons["Kandy"].tap()
+        XCTAssertTrue(app.buttons["Reset filters"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "discover-filter")
+        app.buttons["Reset filters"].tap()
+        XCTAssertTrue(found("Mahesh").waitForExistence(timeout: 10), app.debugDescription)
+
+        // A tag finds posts, a name finds people.
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("#trip\(time)")
+        let post = found("Post by @\(men["Mahesh"]!.name)")
+        XCTAssertTrue(post.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(found("Post by @\(men["Suresh"]!.name)").exists)
+        XCTAssertFalse(found("Mahesh").exists)
+        snap(app, "discover-tag")
+        post.tap()
+        XCTAssertTrue(app.navigationBars["@\(men["Mahesh"]!.name)"].waitForExistence(timeout: 5), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(post.waitForExistence(timeout: 5))
+        search.tap()
+        search.buttons.firstMatch.tap() // clears the text
+        search.typeText("mahe")
+        XCTAssertTrue(found("Mahesh").waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "discover-people")
+        found("Mahesh").tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons["More options"].tap()
+        app.buttons["Block"].tap()
+        app.alerts.buttons["Block"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing found. Try a first name, a username or a #tag."].waitForExistence(timeout: 10), app.debugDescription)
+    }
+
     @MainActor
     func testBestFits() async throws {
         let base = "uitest\(Int(Date().timeIntervalSince1970))"

@@ -9,6 +9,35 @@ struct MatchedPerson: Identifiable {
     let summary: String
 }
 
+/// Someone real in Discover.
+struct FoundPerson: Identifiable {
+    var id: String { person.profileID ?? person.id }
+    let person: Creator
+    /// Age and city.
+    let place: String
+}
+
+/// Narrows down the people in Discover.
+struct PeopleFilter: Equatable {
+    enum Ages: CaseIterable {
+        case early, mid, late, over
+        var range: ClosedRange<Int> {
+            switch self {
+            case .early: 18...24
+            case .mid: 25...29
+            case .late: 30...34
+            case .over: 35...100
+            }
+        }
+        var label: String { self == .over ? "35+" : "\(range.lowerBound)–\(range.upperBound)" }
+    }
+
+    var query = ""
+    var ages: Ages?
+    var city: String?
+    var community: String?
+}
+
 /// A real person who fits the user's preferences.
 struct BestFit: Identifiable {
     var id: String { person.id }
