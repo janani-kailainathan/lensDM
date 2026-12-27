@@ -44,10 +44,27 @@ struct SafetyActions: ViewModifier {
 struct SafetyMenuItems: View {
     let isMine: Bool
     var link: SharedLink?
+    var post: Post?
+    /// With this, the menu can keep the person's posts out of the feed.
+    var creator: Creator?
     @Binding var action: SafetyActions.Action?
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         if let link { ShareLink(item: link.url) { Label("Share", systemImage: "square.and.arrow.up") } }
+        if let post, !isMine {
+            let on = app.feed.savedPosts.contains(post.id)
+            Button(on ? "Remove from saved" : "Save post", systemImage: on ? "bookmark.slash" : "bookmark") {
+                Task { await app.setSaved(post, !on) }
+            }
+        }
+        if let creator, !isMine {
+            if app.muted.contains(creator.handle) {
+                Button("Show their posts again", systemImage: "eye") { Task { await app.setMuted(creator, false) } }
+            } else {
+                Button("Not interested", systemImage: "eye.slash") { Task { await app.setMuted(creator, true) } }
+            }
+        }
         if isMine {
             Button("Delete post", systemImage: "trash", role: .destructive) { action = .delete }
         } else {

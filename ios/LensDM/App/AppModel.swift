@@ -76,6 +76,8 @@ final class AppModel {
     static let languageKey = "accountLanguage"
     var interests: Set<String> = ["Cooking", "Music"]
     var follows: Set<String> = []
+    /// Handles of people whose posts the user doesn't want, as far as the app met them.
+    var muted: Set<String> = []
     var myPostCount = 2
     var lastPostIsNew = false
 
@@ -261,7 +263,7 @@ final class AppModel {
     var link: SharedLink?
     var linked: HomeRoute?
 
-    /// How often someone was blocked, for lists that must load again.
+    /// How often someone was blocked or muted, for lists that must load again.
     var blocks = 0
 
     /// The Horoscope tab should show My chart next.

@@ -973,6 +973,45 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/saved:
+    get:
+      tags: [Posts]
+      operationId: getSavedPosts
+      summary: The posts I saved, latest first; nobody else can see this list
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/activity:
     get:
       tags: [Posts]
@@ -1425,6 +1464,138 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/profiles/{id}/mute:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Posts]
+      operationId: mute
+      summary: Keep someone's posts out of my feed and popular posts; they aren't told
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Posts]
+      operationId: unmute
+      summary: Let someone's posts back into my feed
+      responses:
+        "204":
+          description: Done.
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /v1/posts/{id}/save:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      tags: [Posts]
+      operationId: savePost
+      summary: Save a post; nobody else can see that
+      responses:
+        "204":
+          description: Done.
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: "`not_found`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [Posts]
+      operationId: unsavePost
+      summary: Take a post out of my saved ones
+      responses:
+        "204":
+          description: Done.
         "401":
           description: "`unauthenticated`"
           content:
@@ -2734,6 +2905,7 @@ components:
           type: array
           items: { type: string }
         followed: { type: boolean, description: By me }
+        muted: { type: boolean, description: I don't want their posts in my feed }
         fits: { type: boolean, description: "Fits my partner preferences: bride or groom, age and community" }
         stats: { $ref: "#/components/schemas/ProfileStats" }
     Photo:
@@ -3026,6 +3198,7 @@ components:
         audio_url: { type: [string, "null"] }
         reaction_count: { type: integer }
         my_reaction: { type: [string, "null"], enum: [love, haha, wow, clap, aww, null] }
+        saved: { type: boolean, description: By me }
         hidden: { type: boolean, description: Hidden by a moderator. Only I still see it }
         created_at: { type: string, format: date-time }
     PostAuthor:

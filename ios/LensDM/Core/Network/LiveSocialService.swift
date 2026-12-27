@@ -33,6 +33,20 @@ final class LiveSocialService {
         try await page("likes", after: cursor)
     }
 
+    /// The posts the user saved, latest first.
+    func savedPosts(after cursor: String? = nil) async throws -> Page {
+        try await page("saved", after: cursor)
+    }
+
+    func save(_ on: Bool, _ postID: String) async throws {
+        try await api.send(on ? "PUT" : "DELETE", "posts/\(postID)/save")
+    }
+
+    /// Keeps someone's posts out of the feed, or lets them back in.
+    func mute(_ on: Bool, _ profileID: String) async throws {
+        try await api.send(on ? "PUT" : "DELETE", "profiles/\(profileID)/mute")
+    }
+
     func post(_ id: String) async throws -> Post {
         let data: PostData = try await api.get("posts/\(id)")
         return data.post()
@@ -288,14 +302,14 @@ final class LiveSocialService {
         let audioUrl: URL?
         let reactionCount: Int
         let myReaction: String?
-        let hidden: Bool
+        let hidden, saved: Bool
     }
 
     fileprivate nonisolated struct PersonData: Decodable, Sendable {
         struct Stats: Decodable { let followers, following, posts, reactions: Int }
         let id, handle, firstName, gender, community, motherTongue, education, job, city, bio: String
         let lastName: String?
-        let verified, followed, fits: Bool
+        let verified, followed, muted, fits: Bool
         let age: Int
         let heightCm: Int?
         let photoUrls: [URL]
@@ -321,7 +335,7 @@ private extension LiveSocialService.PostData {
     func post() -> Post {
         return Post(id: id, creator: author.creator(), media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
                     likeCount: reactionCount - (myReaction == nil ? 0 : 1), commentCount: 0, shareCount: 0,
-                    myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden, audio: audioUrl)
+                    myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden, isSaved: saved, audio: audioUrl)
     }
 }
 
@@ -375,6 +389,6 @@ private extension LiveSocialService.PersonData {
         let facts = [("Community", community), ("Mother tongue", motherTongue), ("Education", education),
                      ("Height", heightCm.map(Height.text) ?? "")].filter { !$0.1.isEmpty }
         return Person(creator: creator, summary: ["\(age)", city, job].filter { !$0.isEmpty }.joined(separator: " · "),
-                      facts: facts, photos: photoUrls, postCount: stats.posts, isFollowed: followed)
+                      facts: facts, photos: photoUrls, postCount: stats.posts, isFollowed: followed, isMuted: muted)
     }
 }

@@ -19,6 +19,36 @@ extension AppModel {
         }
     }
 
+    func setSaved(_ post: Post, _ on: Bool) async {
+        guard let social = services.social else { return }
+        do {
+            try await social.save(on, post.id)
+            feed.setSaved(post, on)
+            showToast(on ? tr("Saved. You'll find it under Me.") : tr("Removed from your saved posts"))
+        } catch {
+            showError(error)
+        }
+    }
+
+    /// Whether this person's posts stay out of the feed.
+    func setMuted(_ creator: Creator, _ on: Bool) async {
+        guard let social = services.social, let id = creator.profileID else { return }
+        do {
+            try await social.mute(on, id)
+            if on {
+                muted.insert(creator.handle)
+                feed.remove { $0.creator.handle == creator.handle }
+                showToast(tr("You won't see posts from @\(creator.handle) in your feed"))
+            } else {
+                muted.remove(creator.handle)
+                showToast(tr("Posts from @\(creator.handle) will show in your feed again"))
+            }
+            blocks += 1
+        } catch {
+            showError(error)
+        }
+    }
+
     /// Publishes photos, with or without a sound. True when it worked.
     func publish(caption: String, photos: [Data], sound: Data? = nil) async -> Bool {
         guard let social = services.social else { return false }

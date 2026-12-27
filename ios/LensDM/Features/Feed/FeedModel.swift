@@ -51,6 +51,9 @@ final class FeedModel {
     private var savedReactions: [String: Reaction] = [:]
     /// How often the server learned of a new like, or one taken back.
     private(set) var likeChanges = 0
+    private(set) var savedPosts: Set<String> = []
+    /// How often a post was saved, or taken out.
+    private(set) var saveChanges = 0
     /// How well the authors fit, by profile ID. Without the ones who can't be compared.
     private(set) var fits: [String: Compatibility] = [:]
     /// There are no scores because the person gave no birth details.
@@ -149,7 +152,15 @@ final class FeedModel {
             savedReactions[post.id] = post.myReaction
             reactions[post.id] = post.myReaction
         }
+        for post in page.posts {
+            if post.isSaved { savedPosts.insert(post.id) } else { savedPosts.remove(post.id) }
+        }
         onFollowed(page.followed)
+    }
+
+    func setSaved(_ post: Post, _ on: Bool) {
+        if on { savedPosts.insert(post.id) } else { savedPosts.remove(post.id) }
+        saveChanges += 1
     }
 
     /// The user's own new post, first in the feed.
@@ -176,6 +187,7 @@ final class FeedModel {
         problem = nil
         reactions = [:]
         savedReactions = [:]
+        savedPosts = []
         (fits, scored, needsBirthDetails) = ([:], [], false)
         openCaptions = []
         photoIndex = [:]

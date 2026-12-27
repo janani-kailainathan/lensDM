@@ -10,6 +10,8 @@ struct Person {
     let photos: [URL]
     var postCount: Int
     let isFollowed: Bool
+    /// The user doesn't want their posts in the feed.
+    let isMuted: Bool
 }
 
 /// Why someone is reported. The server knows them by these names.

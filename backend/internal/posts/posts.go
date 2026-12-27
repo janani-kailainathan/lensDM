@@ -77,6 +77,7 @@ type Post struct {
 	AudioURL      *string   `json:"audio_url"`
 	ReactionCount int       `json:"reaction_count"`
 	MyReaction    *string   `json:"my_reaction"`
+	Saved         bool      `json:"saved"`  // by the person asking
 	Hidden        bool      `json:"hidden"` // by a moderator; only the author still sees it
 	CreatedAt     time.Time `json:"created_at"`
 }
@@ -195,7 +196,8 @@ SELECT po.id::text, po.caption, po.audio_key, po.hidden_at IS NOT NULL, po.creat
        fits_preferences($1, p.id),
        (SELECT json_agg(json_build_object('url', object_key, 'width', width, 'height', height) ORDER BY position) FROM post_media WHERE post_id = po.id),
        (SELECT count(*) FROM likes WHERE post_id = po.id),
-       (SELECT reaction FROM likes WHERE post_id = po.id AND profile_id = $1)
+       (SELECT reaction FROM likes WHERE post_id = po.id AND profile_id = $1),
+       EXISTS (SELECT 1 FROM saved_posts WHERE post_id = po.id AND profile_id = $1)
 FROM posts po JOIN profiles p ON p.id = po.profile_id JOIN people pe ON pe.id = p.person_id
 WHERE (po.hidden_at IS NULL OR po.profile_id = $1) AND profile_visible($1, po.profile_id)`
 
@@ -208,7 +210,7 @@ func (s *Service) query(ctx context.Context, where string, args ...any) ([]Post,
 		var p Post
 		err := row.Scan(&p.ID, &p.Caption, &p.AudioURL, &p.Hidden, &p.CreatedAt,
 			&p.Author.ID, &p.Author.Handle, &p.Author.FirstName, &p.Author.Verified, &p.Author.PhotoURL, &p.Author.Followed, &p.Author.Fits,
-			&p.Photos, &p.ReactionCount, &p.MyReaction)
+			&p.Photos, &p.ReactionCount, &p.MyReaction, &p.Saved)
 		p.CreatedAt = p.CreatedAt.UTC()
 		for i := range p.Photos {
 			p.Photos[i].URL = s.uploads.PublicURL(p.Photos[i].URL)
@@ -234,9 +236,12 @@ func (s *Service) Get(ctx context.Context, viewerID, id string) (Post, error) {
 	return list[0], nil
 }
 
+// notMuted leaves out the people whose posts the viewer $1 doesn't want.
+const notMuted = ` AND NOT EXISTS (SELECT 1 FROM muted_profiles WHERE profile_id = $1 AND muted_profile_id = po.profile_id)`
+
 // Feed returns everyone's posts, newest first.
 func (s *Service) Feed(ctx context.Context, viewerID string, after httpx.Cursor, limit int) (List, error) {
-	list, err := s.query(ctx, ` AND po.hidden_at IS NULL AND (po.created_at, po.id) < ($2, $3) ORDER BY po.created_at DESC, po.id DESC LIMIT $4`,
+	list, err := s.query(ctx, notMuted+` AND po.hidden_at IS NULL AND (po.created_at, po.id) < ($2, $3) ORDER BY po.created_at DESC, po.id DESC LIMIT $4`,
 		viewerID, after.Time, after.ID, limit+1)
 	return page(list, limit), err
 }

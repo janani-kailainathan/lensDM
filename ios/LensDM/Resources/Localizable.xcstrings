@@ -4278,6 +4278,22 @@
     "Not Interested" : {
       "shouldTranslate" : false
     },
+    "Not interested" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "උනන්දුවක් නැත"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஆர்வமில்லை"
+          }
+        }
+      }
+    },
     "Not now" : {
       "localizations" : {
         "si" : {
@@ -5188,6 +5204,22 @@
         }
       }
     },
+    "Posts from @%@ will show in your feed again" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ ගේ පළ කිරීම් නැවත ඔබගේ මුල් පිටුවේ පෙනේ"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ இன் பதிவுகள் மீண்டும் உங்கள் முகப்பில் தோன்றும்"
+          }
+        }
+      }
+    },
     "Posts you like will appear here." : {
       "shouldTranslate" : false
     },
@@ -5203,6 +5235,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "நீங்கள் விரும்பும் பதிவுகள் இங்கே தோன்றும். உங்களால் மட்டுமே அவற்றைப் பார்க்க முடியும்."
+          }
+        }
+      }
+    },
+    "Posts you save will appear here. Only you can see them." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ සුරකින පළ කිරීම් මෙහි පෙනේ. ඒවා පෙනෙන්නේ ඔබට පමණි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் சேமிக்கும் பதிவுகள் இங்கே தோன்றும். உங்களால் மட்டுமே அவற்றைப் பார்க்க முடியும்."
           }
         }
       }
@@ -5613,7 +5661,20 @@
       }
     },
     "Remove from saved" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සුරැකි දේවලින් ඉවත් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சேமித்தவற்றிலிருந்து நீக்கு"
+          }
+        }
+      }
     },
     "Remove heart" : {
       "localizations" : {
@@ -5643,6 +5704,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ஒலியை நீக்கு"
+          }
+        }
+      }
+    },
+    "Removed from your saved posts" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ සුරැකි පළ කිරීම්වලින් ඉවත් කළා"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சேமித்த பதிவுகளிலிருந்து நீக்கப்பட்டது"
           }
         }
       }
@@ -5896,11 +5973,59 @@
         }
       }
     },
+    "Save post" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පළ කිරීම සුරකින්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பதிவைச் சேமி"
+          }
+        }
+      }
+    },
     "Save sound" : {
       "shouldTranslate" : false
     },
     "Save Video" : {
       "shouldTranslate" : false
+    },
+    "Saved posts" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සුරැකි පළ කිරීම්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சேமித்த பதிவுகள்"
+          }
+        }
+      }
+    },
+    "Saved. You'll find it under Me." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සුරැකිණි. එය ‘මම’ යටතේ ඇත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சேமிக்கப்பட்டது. அதை ‘நான்’ பக்கத்தில் காணலாம்."
+          }
+        }
+      }
     },
     "Saving…" : {
       "localizations" : {
@@ -6230,6 +6355,22 @@
     },
     "Short videos from real, verified people. Porondam, thirukanitham and numerology checked for you." : {
       "shouldTranslate" : false
+    },
+    "Show their posts again" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔවුන්ගේ පළ කිරීම් නැවත පෙන්වන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவரது பதிவுகளை மீண்டும் காட்டு"
+          }
+        }
+      }
     },
     "Shown on your profile to people who fit what they're looking for." : {
       "localizations" : {
@@ -8604,6 +8745,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "இனி நீங்கள் ஒருவரையொருவர் பார்க்க முடியாது. இது அவருக்குத் தெரிவிக்கப்படாது."
+          }
+        }
+      }
+    },
+    "You won't see posts from @%@ in your feed" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ ගේ පළ කිරීම් ඔබගේ මුල් පිටුවේ නොපෙනේ"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@%@ இன் பதிவுகள் இனி உங்கள் முகப்பில் தோன்றாது"
           }
         }
       }

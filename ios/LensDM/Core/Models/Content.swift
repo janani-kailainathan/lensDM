@@ -69,6 +69,8 @@ struct Post: Identifiable, Hashable, Sendable {
     var myReaction: Reaction? = nil
     /// By a moderator. Only the author still sees it.
     var isHidden = false
+    /// From the server; FeedModel.savedPosts has the current state.
+    var isSaved = false
     /// A sound someone recorded, on the server.
     var audio: URL? = nil
 

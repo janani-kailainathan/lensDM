@@ -409,6 +409,7 @@ extension AppModel {
             pendingChat = nil
             URLCache.shared.removeAllCachedResponses() // photos
             follows = []
+            muted = []
             me = .blank
             verification = Verification()
             horoscope = blankHoroscope(name: "", dateOfBirth: .now)

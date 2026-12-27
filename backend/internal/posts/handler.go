@@ -46,6 +46,11 @@ func (s *Service) Routes(r chi.Router) {
 		})
 	})
 	r.Get("/likes", func(w http.ResponseWriter, r *http.Request) { s.list(w, r, s.Liked) })
+	r.Get("/saved", func(w http.ResponseWriter, r *http.Request) { s.list(w, r, s.Saved) })
+	r.Put("/posts/{id}/save", s.change(func(ctx context.Context, me, id string) error { return s.Save(ctx, me, id, true) }))
+	r.Delete("/posts/{id}/save", s.change(func(ctx context.Context, me, id string) error { return s.Save(ctx, me, id, false) }))
+	r.Put("/profiles/{id}/mute", s.change(func(ctx context.Context, me, id string) error { return s.Mute(ctx, me, id, true) }))
+	r.Delete("/profiles/{id}/mute", s.change(func(ctx context.Context, me, id string) error { return s.Mute(ctx, me, id, false) }))
 	r.Get("/activity", func(w http.ResponseWriter, r *http.Request) {
 		after, limit, ok := httpx.Page(r, 20, 50)
 		if !ok {
@@ -146,6 +151,22 @@ func (s *Service) list(w http.ResponseWriter, r *http.Request, f func(ctx contex
 	}
 	out, err := f(r.Context(), profile.Current(r.Context()), after, limit)
 	s.answer(w, r, out, err)
+}
+
+// change answers 204, for requests with nothing to tell.
+func (s *Service) change(f func(ctx context.Context, me, id string) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := httpx.ParseUUID(chi.URLParam(r, "id"))
+		if !ok {
+			s.fail(w, r, errNotFound)
+			return
+		}
+		if err := f(r.Context(), profile.Current(r.Context()), id); err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 func (s *Service) withID(f func(r *http.Request, me, id string) (any, error)) http.HandlerFunc {

@@ -108,6 +108,12 @@ FROM me JOIN likes l ON l.profile_id = me.profile JOIN posts po ON po.id = l.pos
 	{title: "People you follow", sql: `
 SELECT '@' || p.handle AS "Username", f.created_at AS "Since"
 FROM me JOIN follows f ON f.follower_profile_id = me.profile JOIN profiles p ON p.id = f.followed_profile_id ORDER BY f.created_at`},
+	{title: "Posts you saved", sql: `
+SELECT s.created_at AS "When", '@' || p.handle AS "Post by"
+FROM me JOIN saved_posts s ON s.profile_id = me.profile JOIN posts po ON po.id = s.post_id JOIN profiles p ON p.id = po.profile_id ORDER BY s.created_at`},
+	{title: "People whose posts you don't want in your feed", sql: `
+SELECT '@' || p.handle AS "Username", m.created_at AS "Since"
+FROM me JOIN muted_profiles m ON m.profile_id = me.profile JOIN profiles p ON p.id = m.muted_profile_id ORDER BY m.created_at`},
 	{title: "Interests", sql: `
 SELECT CASE WHEN i.from_profile_id = me.profile THEN 'To' ELSE 'From' END || ' @' || p.handle AS "Interest",
        i.status AS "Status", i.created_at AS "Sent", i.responded_at AS "Answered"

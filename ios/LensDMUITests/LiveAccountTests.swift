@@ -289,6 +289,68 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
+    func testPostMenu() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))v"
+        let man = try await Other.signUp(api, name + "man", firstName: "Kasun")
+        try await man.post("Worth keeping", photos: 1)
+        let app = newAccount(name, bride: true)
+        let author = app.buttons["@" + name + "man"].firstMatch
+        let more = { app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex.first { $0.isHittable } }
+        XCTAssertTrue(author.waitForExistence(timeout: 15), app.debugDescription)
+        sleep(1)
+        more()!.tap()
+        XCTAssertTrue(app.buttons["Save post"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Not interested"].exists)
+        snap(app, "postmenu")
+        app.buttons["Save post"].tap()
+        sleep(1)
+        snap(app, "saved")
+        XCTAssertFalse(app.images["Paused"].exists, "opening the menu paused the post")
+
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Saved posts"].waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Saved posts"].tap()
+        XCTAssertTrue(app.buttons["Post 1"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "savedposts")
+        app.buttons["Post 1"].tap()
+        XCTAssertTrue(app.staticTexts["Worth keeping"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Remove from saved"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Remove from saved"].tap()
+        sleep(1)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Posts you save will appear here. Only you can see them."].waitForExistence(timeout: 10), app.debugDescription)
+
+        // Their posts leave the feed, and come back from the profile's menu.
+        let me = try await Other(api: api, name: name, token: man.call("POST", "auth/dev", ["name": name])["token"] as! String)
+        let inFeed = { try await (me.call("GET", "feed")["posts"] as! [[String: Any]]).contains { $0["caption"] as? String == "Worth keeping" } }
+        let before = try await inFeed()
+        XCTAssertTrue(before)
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(author.waitForExistence(timeout: 5))
+        more()!.tap()
+        app.buttons["Not interested"].tap()
+        XCTAssertTrue(author.waitForNonExistence(timeout: 10), app.debugDescription)
+        snap(app, "muted")
+        let after = try await inFeed()
+        XCTAssertFalse(after)
+        // Opening a link may start the app again, which must not sign out.
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api, "-ldKeepAPI", "YES"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        app.open(URL(string: "lensdm://u/\(try await man.id())")!)
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 15), app.debugDescription)
+        app.navigationBars.buttons["More options"].tap()
+        XCTAssertTrue(app.buttons["Show their posts again"].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "profilemenu")
+        app.buttons["Show their posts again"].tap()
+        sleep(2)
+        let back = try await inFeed()
+        XCTAssertTrue(back)
+    }
+
+    @MainActor
     func testLikedPosts() async throws {
         let name = "uitest\(Int(Date().timeIntervalSince1970))k", app = newAccount(name, bride: true)
         let man = try await Other.signUp(api, name + "man", firstName: "Janith")

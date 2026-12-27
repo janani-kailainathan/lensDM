@@ -177,7 +177,9 @@ every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`)
 `GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push
 notification.
 
-`GET /v1/likes` lists the posts I reacted to. Nobody else can see that list.
+`GET /v1/likes` lists the posts I reacted to, `GET /v1/saved` the ones I saved. Nobody
+else can see those lists. `PUT /v1/profiles/{id}/mute` keeps someone's posts out of my
+feed and popular posts; their profile, search and matching stay as they are.
 
 Links shared from the app are `/u/<profile id>` and `/p/<post id>` on the website. The
 page names nobody; its button opens the app with `lensdm://`. With a paid Apple

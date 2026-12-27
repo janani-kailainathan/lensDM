@@ -34,10 +34,11 @@ Then:
 - [x] **Sharing.** Mock: share a post or a profile link. Now: the same. The link's page
       on the website names nobody; it only opens the app
 - [x] **Liked posts.** Mock: a tab on your profile. Now: the same; only you see it
-- [ ] **Post menu.** Mock: save, favourites, not interested. Now: only report, block
-      and similar
+- [x] **Post menu.** Mock: save, favourites, not interested. Now: Save post, with a private
+      list on Me, and Not interested, which keeps that person's posts out of the feed.
+      Saving other people's photos to the phone is left out on purpose
 - [ ] **Settings.** Mock: who can contact me, activity status, hidden words, quiet
-      hours, drafts, saved posts, report history. Now: hidden
+      hours, drafts, report history. Now: hidden
 
 The mock showed one overall match score. The server gives one score per system (Vakya,
 Thirukanitham, Astrology, Numerology), because they can't be compared. Posts, the

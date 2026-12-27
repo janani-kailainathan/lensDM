@@ -353,7 +353,7 @@ struct FeedPostView: View {
     /// ⋯: Remix and the post's other actions, as a system menu.
     private var moreMenu: some View {
         Menu {
-            if isLive { SafetyMenuItems(isMine: app.isMe(post.creator), link: .post(post.id), action: $action) } else {
+            if isLive { SafetyMenuItems(isMine: app.isMe(post.creator), link: .post(post.id), post: post, creator: post.creator, action: $action) } else {
             Button("Remix", systemImage: Icon.remix.rawValue) { onSheet(.remix(post)) }
             Button("Save Video", systemImage: "square.and.arrow.down") { app.showToast("Saved to Photos") }
             Button("Add to Favourites", systemImage: "star") { app.showToast("Added to Favourites") }
@@ -373,6 +373,8 @@ struct FeedPostView: View {
                 .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
         }
         .accessibilityLabel("More")
+        // A menu doesn't keep its taps to itself: the feed would pause the post.
+        .simultaneousGesture(DragGesture(minimumDistance: 0))
     }
 
     private func railButton(icon: Icon, text: String, label: String, action: @escaping () -> Void) -> some View {

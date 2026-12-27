@@ -49,7 +49,7 @@ WHERE trim(d.city) <> '' AND fits_preferences($1, d.profile_id) AND profile_visi
 GROUP BY lower(trim(d.city)) ORDER BY count(*) DESC, 1 LIMIT $2`, viewerID, maxCities); err != nil {
 		return out, err
 	}
-	out.Popular, err = s.query(ctx, ` AND po.hidden_at IS NULL AND po.profile_id <> $1 AND po.created_at > NOW() - INTERVAL '30 days'
+	out.Popular, err = s.query(ctx, notMuted+` AND po.hidden_at IS NULL AND po.profile_id <> $1 AND po.created_at > NOW() - INTERVAL '30 days'
 ORDER BY (SELECT count(*) FROM likes l WHERE l.post_id = po.id AND l.created_at > NOW() - INTERVAL '7 days') DESC, po.created_at DESC, po.id DESC
 LIMIT $2`, viewerID, maxPopular)
 	if out.Popular == nil {

@@ -89,6 +89,8 @@ INSERT INTO conversations (match_id) SELECT id FROM m RETURNING id::text`, me, t
 	exec(t, pool, say, conversation, me, "photo", "", "amaya-chat.jpg")
 	exec(t, pool, say, conversation, them, "text", "ruwan-message", nil)
 	exec(t, pool, `INSERT INTO likes (post_id, profile_id) SELECT id, $1 FROM posts WHERE profile_id = $2`, me, them)
+	exec(t, pool, `INSERT INTO saved_posts (post_id, profile_id) SELECT id, $1 FROM posts WHERE profile_id = $2`, me, them)
+	exec(t, pool, `INSERT INTO muted_profiles (profile_id, muted_profile_id) VALUES ($1, $2)`, me, them)
 	exec(t, pool, `INSERT INTO follows (follower_profile_id, followed_profile_id) VALUES ($1, $2)`, me, them)
 	exec(t, pool, `INSERT INTO blocks (blocker_profile_id, blocked_profile_id) VALUES ($1, $2)`, me, them)
 	report := `INSERT INTO reports (reporter_account_id, profile_id, reason, details) VALUES ($1, $2, 'other', $3)`
@@ -106,7 +108,7 @@ INSERT INTO conversations (match_id) SELECT id FROM m RETURNING id::text`, me, t
 		"amaya-legal", "amaya-login", "amaya@example.com", "amaya-first", "amaya-last", "amaya-bio &lt;script&gt;", "amaya-community", "amaya-photo.jpg",
 		"amaya-born", "amaya-vakya", "amaya-caption", "amaya-post.jpg", "amaya-decision", "amaya-payment", "amaya-message", "amaya-report",
 		"26 October 1996", "04:05", "X-Amz-Expires=604800", "To @ruwan",
-		"Account<", "Reactions to posts<", "People you follow<", "Matches<", "People you blocked<", "Settings<",
+		"Account<", "Reactions to posts<", "People you follow<", "Posts you saved<", "posts you don", "Matches<", "People you blocked<", "Settings<",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("%q is missing", want)
@@ -134,7 +136,7 @@ INSERT INTO conversations (match_id) SELECT id FROM m RETURNING id::text`, me, t
 // is never forgotten.
 func TestEveryTableIsConsidered(t *testing.T) {
 	in := strings.Fields(`accounts login_methods sessions devices subscriptions people identity_docs verification_requests
-		profiles profile_details profile_photos partner_preferences settings birth_details charts posts post_media likes follows
+		profiles profile_details profile_photos partner_preferences settings birth_details charts posts post_media likes follows saved_posts muted_profiles
 		interests matches conversations read_markers messages blocks reports`)
 	out := map[string]string{
 		"profile_members":    "only links the account to the profile",

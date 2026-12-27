@@ -7,12 +7,13 @@ struct ProfileView: View {
     enum Subject { case creator(Creator), me }
 
     private enum Tab: String, CaseIterable {
-        case videos, photos, liked
+        case videos, photos, liked, saved
         var symbol: String {
             switch self {
             case .videos: "play.rectangle"
             case .photos: "photo.on.rectangle"
             case .liked: "heart"
+            case .saved: "bookmark"
             }
         }
         var label: String {
@@ -20,6 +21,7 @@ struct ProfileView: View {
             case .videos: tr("Videos")
             case .photos: tr("Photos")
             case .liked: tr("Likes")
+            case .saved: tr("Saved posts")
             }
         }
     }
@@ -55,12 +57,9 @@ struct ProfileView: View {
     /// myPostCount when the posts were loaded.
     @State private var loadedCount = 0
     @State private var problem: String?
-    // The user's own Likes tab
-    @State private var liked: [Post] = []
-    @State private var nextLiked: String?
-    @State private var likedProblem: String?
-    /// The likesKey of what is loaded.
-    @State private var loadedLikes: String?
+    // The user's own private tabs
+    @State private var likes = PostList { try await $0.likedPosts(after: $1) }
+    @State private var saves = PostList { try await $0.savedPosts(after: $1) }
     @State private var action: SafetyActions.Action?
     @State private var fit: Fit = .loading
     @State private var showsFit = false
@@ -108,6 +107,7 @@ struct ProfileView: View {
                 person = p
                 loadedMatched = isMatched
                 if p.isFollowed { app.follows.insert(p.creator.handle) } else { app.follows.remove(p.creator.handle) }
+                if p.isMuted { app.muted.insert(p.creator.handle) } else { app.muted.remove(p.creator.handle) }
             }
             let first = try await page
             app.feed.learn(first)
@@ -132,31 +132,19 @@ struct ProfileView: View {
         posts += page.posts
     }
 
-    private var showsLikes: Bool { isLive && isMe && tab == .liked }
-    /// Changes when the likes should be loaded again: not while another tab or page is in front.
-    private var likesKey: String? {
-        showsLikes && isTopmost && app.tab == .me ? "\(app.feed.likeChanges) \(app.blocks)" : nil
+    /// The private list in front.
+    private var list: PostList? {
+        guard isLive, isMe else { return nil }
+        return switch tab { case .liked: likes; case .saved: saves; default: nil }
+    }
+    /// Changes when that list should be loaded again: not while another tab or page is in front.
+    private var listKey: String? {
+        guard list != nil, isTopmost, app.tab == .me else { return nil }
+        return "\(tab) \(tab == .liked ? app.feed.likeChanges : app.feed.saveChanges) \(app.blocks)"
     }
 
-    private func loadLikes() async {
-        guard let key = likesKey, let social = app.services.social else { return }
-        do {
-            let first = try await social.likedPosts()
-            app.feed.learn(first)
-            (liked, nextLiked, likedProblem, loadedLikes) = (first.posts, first.next, nil, key)
-        } catch is CancellationError {
-        } catch {
-            if !Task.isCancelled { likedProblem = error.localizedDescription }
-        }
-    }
-
-    private func loadMoreLikes() async {
-        guard let social = app.services.social, let cursor = nextLiked,
-              let page = try? await social.likedPosts(after: cursor), nextLiked == cursor else { return }
-        app.feed.learn(page)
-        nextLiked = page.next
-        let known = Set(liked.map(\.id))
-        liked += page.posts.filter { !known.contains($0.id) }
+    private func loadList() async {
+        if let list, let key = listKey { await list.load(app, for: key) }
     }
 
     var body: some View {
@@ -175,9 +163,9 @@ struct ProfileView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 16)
                         Section {
-                            if showsLikes { likedGrid } else if isLive { postGrid } else { tabContent }
+                            if let list { privateGrid(list) } else if isLive { postGrid } else { tabContent }
                         } header: {
-                            // Nobody sees what other real people like.
+                            // Nobody sees what other real people like or save.
                             if !isLive || isMe { tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0) }
                         }
                     }
@@ -203,7 +191,7 @@ struct ProfileView: View {
                 } else if isLive {
                     Menu("More options", systemImage: Icon.moreHoriz.rawValue) {
                         if isMatched { Button("Unmatch", systemImage: "heart.slash") { confirmsUnmatch = true } }
-                        SafetyMenuItems(isMine: false, link: creator?.profileID.map { .profile($0) }, action: $action)
+                        SafetyMenuItems(isMine: false, link: creator?.profileID.map { .profile($0) }, creator: creator, action: $action)
                     }
                 } else if let creator {
                     Button("More options", systemImage: Icon.moreHoriz.rawValue) {
@@ -219,7 +207,7 @@ struct ProfileView: View {
             guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) || (!isMe && loadedMatched != isMatched) else { return }
             await load()
         }
-        .task(id: likesKey) { if likesKey != loadedLikes { await loadLikes() } }
+        .task(id: listKey) { if listKey != list?.loaded { await loadList() } }
         .task(id: fitKey) { await loadFit() }
         .sheet(isPresented: $showsFit) {
             if case let .known(all) = fit {
@@ -548,18 +536,19 @@ struct ProfileView: View {
     }
 
     @ViewBuilder
-    private var likedGrid: some View {
-        if let likedProblem, loadedLikes == nil {
+    private func privateGrid(_ list: PostList) -> some View {
+        if let problem = list.problem, list.loaded == nil {
             VStack(spacing: 4) {
-                empty("wifi.exclamationmark", likedProblem)
-                Button("Try again") { Task { await loadLikes() } }.buttonStyle(.ld(.tonal, size: .compact, fullWidth: false))
+                empty("wifi.exclamationmark", problem)
+                Button("Try again") { Task { await loadList() } }.buttonStyle(.ld(.tonal, size: .compact, fullWidth: false))
             }
-        } else if loadedLikes == nil {
+        } else if list.loaded == nil {
             ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
-        } else if liked.isEmpty {
-            empty("heart", tr("Posts you like will appear here. Only you can see them."))
+        } else if list.posts.isEmpty {
+            empty(tab.symbol, tab == .liked ? tr("Posts you like will appear here. Only you can see them.")
+                                            : tr("Posts you save will appear here. Only you can see them."))
         } else {
-            thumbnails(liked, more: loadMoreLikes)
+            thumbnails(list.posts) { await list.loadMore(app) }
         }
     }
 
@@ -593,12 +582,15 @@ struct ProfileView: View {
 
     // MARK: Tabs
 
+    /// Real accounts have photo posts only.
+    private var tabs: [Tab] { isLive ? [.photos, .liked, .saved] : [.videos, .photos, .liked] }
+    private var selectedTab: Tab { isLive && tab == .videos ? .photos : tab }
+
     private var tabBar: some View {
         let c = theme.colors
         return HStack(spacing: 0) {
-            // Real accounts have photo posts only.
-            ForEach(isLive ? [.photos, .liked] : Tab.allCases, id: \.self) { key in
-                let on = tab == key || (isLive && key == .photos && tab != .liked)
+            ForEach(tabs, id: \.self) { key in
+                let on = selectedTab == key
                 Button { tab = key } label: {
                     Image(systemName: on ? key.symbol + ".fill" : key.symbol)
                         .font(.system(size: 20))
@@ -632,6 +624,7 @@ struct ProfileView: View {
             } else {
                 grid(count: isMe ? 3 : 6, offset: 2, icon: .favorite, newFirst: false)
             }
+        case .saved: EmptyView() // real accounts only
         case .liked:
             if isMe && app.isLive {
                 empty("heart", tr("Posts you like will appear here."))
