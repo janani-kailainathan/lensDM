@@ -28,6 +28,11 @@ final class LiveSocialService {
         return data.page()
     }
 
+    /// The posts the user reacted to, latest reaction first.
+    func likedPosts(after cursor: String? = nil) async throws -> Page {
+        try await page("likes", after: cursor)
+    }
+
     func post(_ id: String) async throws -> Post {
         let data: PostData = try await api.get("posts/\(id)")
         return data.post()

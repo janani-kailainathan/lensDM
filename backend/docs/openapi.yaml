@@ -934,6 +934,45 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/likes:
+    get:
+      tags: [Posts]
+      operationId: getLikedPosts
+      summary: The posts I reacted to, latest reaction first; nobody else can see this list
+      parameters:
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 30, default: 10 }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PostList" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "`profile_required`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/activity:
     get:
       tags: [Posts]

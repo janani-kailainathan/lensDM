@@ -75,7 +75,8 @@ struct HomeView: View {
                                 onPeople: { path.append(.people(creator, $0)) },
                                 onPost: { path.append(.post($0)) },
                                 isTopmost: path.last == .profile(creator))
-                case let .post(post): PostPage(post: post).hidesTabBar()
+                case let .post(post):
+                    PostPage(post: post, openPerson: authorAction(post.creator)).hidesTabBar()
                 case let .people(owner, kind):
                     PeopleListView(owner: owner, kind: kind) { creator in openProfile(creator) }
                 case .discover where app.isLive:
@@ -142,6 +143,12 @@ struct HomeView: View {
     }
 
     // MARK: Navigation
+
+    /// Nothing on the way from the author's own profile.
+    private func authorAction(_ creator: Creator) -> ((Creator) -> Void)? {
+        let cameFrom = path.contains { if case let .profile(c) = $0 { c.handle == creator.handle } else { false } }
+        return cameFrom ? nil : { openProfile($0) }
+    }
 
     private func openProfile(_ creator: Creator) {
         if app.isLive, app.isMe(creator) {

@@ -289,6 +289,51 @@ final class LiveAccountTests: XCTestCase {
     }
 
     @MainActor
+    func testLikedPosts() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))k", app = newAccount(name, bride: true)
+        let man = try await Other.signUp(api, name + "man", firstName: "Janith")
+        for n in 1...2 { try await man.post("Liked \(n)", photos: 1) }
+        let list = try await man.call("GET", "profiles/\(man.id())/posts")["posts"] as! [[String: Any]]
+        let ids = list.map { $0["id"] as! String } // newest first
+
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Likes"].waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Likes"].tap()
+        XCTAssertTrue(app.staticTexts["Posts you like will appear here. Only you can see them."].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "nolikes")
+
+        // The older post is liked last, so it comes first.
+        let me = try await Other(api: api, name: name, token: man.call("POST", "auth/dev", ["name": name])["token"] as! String)
+        for id in ids { try await me.call("PUT", "posts/\(id)/reaction", ["reaction": "love"]) }
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Likes"].waitForExistence(timeout: 10))
+        app.buttons["Likes"].tap()
+        XCTAssertTrue(app.buttons["Post 2"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "likes")
+        app.buttons["Post 1"].tap()
+        XCTAssertTrue(app.staticTexts["Liked 1"].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "likedpost")
+        let author = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Janith'")).firstMatch
+        author.tap()
+        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Taking the like back removes it from the list.
+        XCTAssertTrue(app.buttons["Unlike"].waitForExistence(timeout: 5))
+        app.buttons["Unlike"].tap()
+        XCTAssertTrue(app.buttons["Like"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Post 2"].waitForNonExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Post 1"].exists)
+        app.buttons["Photos"].tap()
+        XCTAssertTrue(app.staticTexts["Your posts will appear here."].waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    @MainActor
     func testSharing() async throws {
         let name = "uitest\(Int(Date().timeIntervalSince1970))l", app = newAccount(name, bride: true)
         let man = try await Other.signUp(api, name + "man", firstName: "Isuru")

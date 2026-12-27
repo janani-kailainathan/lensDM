@@ -3345,7 +3345,20 @@
       "shouldTranslate" : false
     },
     "Likes" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කැමති දේ"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "விருப்பங்கள்"
+          }
+        }
+      }
     },
     "List" : {
       "shouldTranslate" : false
@@ -5177,6 +5190,22 @@
     },
     "Posts you like will appear here." : {
       "shouldTranslate" : false
+    },
+    "Posts you like will appear here. Only you can see them." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ කැමති පළ කිරීම් මෙහි පෙනේ. ඒවා පෙනෙන්නේ ඔබට පමණි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் விரும்பும் பதிவுகள் இங்கே தோன்றும். உங்களால் மட்டுமே அவற்றைப் பார்க்க முடியும்."
+          }
+        }
+      }
     },
     "Preferred horoscope" : {
       "localizations" : {

@@ -55,6 +55,12 @@ struct ProfileView: View {
     /// myPostCount when the posts were loaded.
     @State private var loadedCount = 0
     @State private var problem: String?
+    // The user's own Likes tab
+    @State private var liked: [Post] = []
+    @State private var nextLiked: String?
+    @State private var likedProblem: String?
+    /// The likesKey of what is loaded.
+    @State private var loadedLikes: String?
     @State private var action: SafetyActions.Action?
     @State private var fit: Fit = .loading
     @State private var showsFit = false
@@ -126,6 +132,33 @@ struct ProfileView: View {
         posts += page.posts
     }
 
+    private var showsLikes: Bool { isLive && isMe && tab == .liked }
+    /// Changes when the likes should be loaded again: not while another tab or page is in front.
+    private var likesKey: String? {
+        showsLikes && isTopmost && app.tab == .me ? "\(app.feed.likeChanges) \(app.blocks)" : nil
+    }
+
+    private func loadLikes() async {
+        guard let key = likesKey, let social = app.services.social else { return }
+        do {
+            let first = try await social.likedPosts()
+            app.feed.learn(first)
+            (liked, nextLiked, likedProblem, loadedLikes) = (first.posts, first.next, nil, key)
+        } catch is CancellationError {
+        } catch {
+            if !Task.isCancelled { likedProblem = error.localizedDescription }
+        }
+    }
+
+    private func loadMoreLikes() async {
+        guard let social = app.services.social, let cursor = nextLiked,
+              let page = try? await social.likedPosts(after: cursor), nextLiked == cursor else { return }
+        app.feed.learn(page)
+        nextLiked = page.next
+        let known = Set(liked.map(\.id))
+        liked += page.posts.filter { !known.contains($0.id) }
+    }
+
     var body: some View {
         let c = theme.colors
         GeometryReader { geo in
@@ -142,10 +175,10 @@ struct ProfileView: View {
                             .padding(.horizontal, 16)
                             .padding(.bottom, 16)
                         Section {
-                            if isLive { postGrid } else { tabContent }
+                            if showsLikes { likedGrid } else if isLive { postGrid } else { tabContent }
                         } header: {
-                            // Real accounts have photo posts only.
-                            if !isLive { tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0) }
+                            // Nobody sees what other real people like.
+                            if !isLive || isMe { tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0) }
                         }
                     }
                     .padding(.bottom, 100)
@@ -186,6 +219,7 @@ struct ProfileView: View {
             guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) || (!isMe && loadedMatched != isMatched) else { return }
             await load()
         }
+        .task(id: likesKey) { if likesKey != loadedLikes { await loadLikes() } }
         .task(id: fitKey) { await loadFit() }
         .sheet(isPresented: $showsFit) {
             if case let .known(all) = fit {
@@ -509,16 +543,36 @@ struct ProfileView: View {
         } else if posts.isEmpty {
             empty("photo.on.rectangle", isMe ? tr("Your posts will appear here.") : tr("No posts yet."))
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
-                ForEach(Array(posts.enumerated()), id: \.element.id) { i, post in
-                    Button { onPost?(post) } label: { thumbnail(post) }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Post \(i + 1)")
-                        .task { if i == posts.count - 1 { await loadMore() } }
-                }
-            }
-            .padding(.top, 2)
+            thumbnails(posts, more: loadMore)
         }
+    }
+
+    @ViewBuilder
+    private var likedGrid: some View {
+        if let likedProblem, loadedLikes == nil {
+            VStack(spacing: 4) {
+                empty("wifi.exclamationmark", likedProblem)
+                Button("Try again") { Task { await loadLikes() } }.buttonStyle(.ld(.tonal, size: .compact, fullWidth: false))
+            }
+        } else if loadedLikes == nil {
+            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
+        } else if liked.isEmpty {
+            empty("heart", tr("Posts you like will appear here. Only you can see them."))
+        } else {
+            thumbnails(liked, more: loadMoreLikes)
+        }
+    }
+
+    private func thumbnails(_ posts: [Post], more: @escaping () async -> Void) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 3), spacing: 2) {
+            ForEach(Array(posts.enumerated()), id: \.element.id) { i, post in
+                Button { onPost?(post) } label: { thumbnail(post) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Post \(i + 1)")
+                    .task { if i == posts.count - 1 { await more() } }
+            }
+        }
+        .padding(.top, 2)
     }
 
     private func thumbnail(_ post: Post) -> some View {
@@ -542,8 +596,9 @@ struct ProfileView: View {
     private var tabBar: some View {
         let c = theme.colors
         return HStack(spacing: 0) {
-            ForEach(Tab.allCases, id: \.self) { key in
-                let on = tab == key
+            // Real accounts have photo posts only.
+            ForEach(isLive ? [.photos, .liked] : Tab.allCases, id: \.self) { key in
+                let on = tab == key || (isLive && key == .photos && tab != .liked)
                 Button { tab = key } label: {
                     Image(systemName: on ? key.symbol + ".fill" : key.symbol)
                         .font(.system(size: 20))
@@ -633,7 +688,7 @@ struct ProfileView: View {
 
 /// The Me tab: the user's own profile; Edit profile and Settings push on top.
 struct MeView: View {
-    enum Route: Hashable { case edit, settings, people(PeopleListView.Kind), post(Post) }
+    enum Route: Hashable { case edit, settings, people(PeopleListView.Kind), post(Post), profile(Creator) }
 
     @Environment(AppModel.self) private var app
     @Environment(ThemeStore.self) private var themeStore
@@ -655,7 +710,11 @@ struct MeView: View {
                     case .edit: EditProfileView(onVerify: { showVerify = true })
                     case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
                     case let .people(kind): PeopleListView(owner: nil, kind: kind)
-                    case let .post(post): PostPage(post: post).hidesTabBar()
+                    case let .post(post):
+                        PostPage(post: post, openPerson: path.contains(.profile(post.creator)) ? nil : { path.append(.profile($0)) }).hidesTabBar()
+                    case let .profile(creator):
+                        ProfileView(subject: .creator(creator), onPost: { path.append(.post($0)) },
+                                    isTopmost: path.last == .profile(creator))
                     }
                 }
                 .onChange(of: path) { old, new in

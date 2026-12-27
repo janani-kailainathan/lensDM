@@ -49,6 +49,8 @@ final class FeedModel {
     private var sending: Set<String> = []
     /// What the server has.
     private var savedReactions: [String: Reaction] = [:]
+    /// How often the server learned of a new like, or one taken back.
+    private(set) var likeChanges = 0
     /// How well the authors fit, by profile ID. Without the ones who can't be compared.
     private(set) var fits: [String: Compatibility] = [:]
     /// There are no scores because the person gave no birth details.
@@ -190,6 +192,7 @@ final class FeedModel {
                 let wanted = reactions[post.id]
                 do {
                     let others = try await social.react(wanted, to: post.id)
+                    if (wanted == nil) != (savedReactions[post.id] == nil) { likeChanges += 1 }
                     savedReactions[post.id] = wanted
                     if let i = posts.firstIndex(where: { $0.id == post.id }) { posts[i].likeCount = others }
                 } catch {

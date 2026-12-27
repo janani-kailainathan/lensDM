@@ -45,6 +45,7 @@ func (s *Service) Routes(r chi.Router) {
 			return s.Search(ctx, me, r.URL.Query().Get("q"), after, limit)
 		})
 	})
+	r.Get("/likes", func(w http.ResponseWriter, r *http.Request) { s.list(w, r, s.Liked) })
 	r.Get("/activity", func(w http.ResponseWriter, r *http.Request) {
 		after, limit, ok := httpx.Page(r, 20, 50)
 		if !ok {

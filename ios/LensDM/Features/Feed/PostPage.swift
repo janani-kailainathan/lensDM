@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// One real post on a page of its own, opened from a profile.
+/// One real post on a page of its own.
 struct PostPage: View {
     let post: Post
+    /// Opens the author. Nil on the way from their profile.
+    var openPerson: ((Creator) -> Void)?
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -24,6 +26,9 @@ struct PostPage: View {
                 .accessibilityLabel(photos.count == 1 ? "Photo" : "\(photos.count) photos")
 
                 VStack(alignment: .leading, spacing: 10) {
+                    if let openPerson, !app.isMe(post.creator) {
+                        Button { openPerson(post.creator) } label: { author }.buttonStyle(.plain)
+                    }
                     HStack {
                     Button { Haptics.tap(); app.feed.toggleLove(post) } label: {
                         Label("\(app.feed.likeCount(post))", systemImage: reaction == nil ? "heart" : "heart.fill")
@@ -59,6 +64,22 @@ struct PostPage: View {
             }
         }
         .modifier(SafetyActions(creator: post.creator, post: post, action: $action) { dismiss() })
+    }
+
+    private var author: some View {
+        HStack(spacing: 10) {
+            Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 40, photo: post.creator.photo)
+            Text(post.creator.name).textStyle(theme.type.h3).foregroundStyle(theme.colors.fg)
+            if post.creator.isVerified {
+                Image(.verified).font(.system(size: 14)).foregroundStyle(theme.colors.pri).accessibilityLabel("Verified")
+            }
+            Spacer()
+            Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(theme.colors.mut.opacity(0.6))
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private var soundButton: some View {

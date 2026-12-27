@@ -177,6 +177,8 @@ every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`)
 `GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push
 notification.
 
+`GET /v1/likes` lists the posts I reacted to. Nobody else can see that list.
+
 Links shared from the app are `/u/<profile id>` and `/p/<post id>` on the website. The
 page names nobody; its button opens the app with `lensdm://`. With a paid Apple
 membership, add universal links, so that the app opens without the page: the Associated

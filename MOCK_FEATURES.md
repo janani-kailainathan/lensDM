@@ -33,7 +33,7 @@ Then:
       same, on a page of its own, without notifications
 - [x] **Sharing.** Mock: share a post or a profile link. Now: the same. The link's page
       on the website names nobody; it only opens the app
-- [ ] **Liked posts.** Mock: a tab on your profile. Now: only your own posts
+- [x] **Liked posts.** Mock: a tab on your profile. Now: the same; only you see it
 - [ ] **Post menu.** Mock: save, favourites, not interested. Now: only report, block
       and similar
 - [ ] **Settings.** Mock: who can contact me, activity status, hidden words, quiet
