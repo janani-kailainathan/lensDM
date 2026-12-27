@@ -1,0 +1,67 @@
+# What the mock app had and the real app doesn't
+
+The app began as a mock with the full UI and sample data. Real accounts don't show
+the parts below. Nothing is deleted: every mock screen is still in `ios/LensDM` and
+opens with sample data (`-ldMock YES`, see `ios/README.md`).
+
+Tick a line when real accounts have it.
+
+Last updated: 27 December 2026.
+
+## 1. Could come back now
+
+The server already has what these need, or needs a modest addition.
+
+Suggested first:
+
+- [ ] **Match score on each post.** Mock: an "82%" button, tap for details. Now:
+      compatibility is only on the profile
+- [ ] **Matches page in Horoscope.** Mock: people who fit you, best first. Now: hidden
+- [ ] **Discover.** Mock: people with age, city and community filters, and tag search.
+      Now: hidden
+
+Suggested next, because it was planned for launch:
+
+- [ ] **Sound on photo posts.** Mock: the sound's name and a spinning disc. Now: the
+      server supports people's own audio, but the app can't add or play it
+
+Then:
+
+- [ ] **Activity in the Inbox.** Mock: new followers and likes, "Follow back". Now:
+      only interests and chats
+- [ ] **Sharing.** Mock: share a post or a profile link. Now: hidden; the website has
+      no profile pages
+- [ ] **Liked posts.** Mock: a tab on your profile. Now: only your own posts
+- [ ] **Post menu.** Mock: save, favourites, not interested. Now: only report, block
+      and similar
+- [ ] **Settings.** Mock: who can contact me, activity status, hidden words, quiet
+      hours, drafts, saved posts, report history. Now: hidden
+
+To decide: the mock showed one overall match score. The server gives one score per
+system (Vakya, Thirukanitham, Astrology, Numerology). Which one do posts, the Matches
+page and Discover show?
+
+## 2. After launch (decided)
+
+- [ ] Blind date video calls
+- [ ] Video posts, with the video camera, filters, text, duet and remix
+- [ ] Sinhala porondam
+- [ ] LDM, the AI assistant tab
+- [ ] Daily, weekly and monthly forecast, nakath and good days
+- [ ] Voice messages
+
+## 3. Left out for a reason
+
+- **Comments:** not at launch, because strangers could talk without matching
+- **Popular songs:** they need music licences
+- **Phone, Facebook and Instagram sign-in:** Apple and Google only at launch
+
+## 4. Only a button in the mock
+
+Tapping these did nothing real, or said "not built yet":
+
+- Voice calls
+- Astrologer chat
+- Starting a new chat
+- Gallery upload (photo posts can now use the photo library)
+- Sound search and trimming
