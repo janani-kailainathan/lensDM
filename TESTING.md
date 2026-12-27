@@ -4,7 +4,7 @@ What has not been tested yet, and how to test it. Tick a line when it works, and
 write what went wrong under it. Automated tests are described in `ios/README.md`
 and `backend/README.md`.
 
-Last updated: 26 December 2026.
+Last updated: 27 December 2026.
 
 ## 1. Buying a plan (before launch, not tested at all)
 
@@ -72,6 +72,10 @@ then Run in Xcode with your iPhone chosen. Use test pictures, never your real ID
 
 - [ ] Everything above
 - [ ] Slow or lost mobile connection, while chatting and while posting
+- [ ] Stop `make phone` and open the app: it opens at once with your own profile and
+      horoscope; Home and Inbox say LensDM can't be reached. Start it again: both
+      fill in by themselves within about 40 seconds. (Works in the automated test.)
+      The app must have been opened once with the server running
 - [ ] Recording the ID video with the real camera
 - [ ] Scrolling a long feed for some minutes
 

@@ -53,7 +53,11 @@ final class AppModel {
     var createRequest: CreateRequest?
 
     /// The account as the server last had it. Nil with sample data.
-    var saved: AccountSnapshot?
+    var saved: AccountSnapshot? { didSet { savedChanges += 1 } }
+    @ObservationIgnored var savedChanges = 0
+    /// The app was opened without the server, from what this phone remembers.
+    @ObservationIgnored var isFromCopy = false
+    @ObservationIgnored var isCatchingUp = false
     var me: MyProfile = MockData.me
     var horoscope: Horoscope = MockData.horoscope
     var myChart: MyChart = MockData.myChart
@@ -130,6 +134,7 @@ final class AppModel {
             services.plan?.onPlanRequired { [weak self] in self?.planEnded() }
             chat?.onError = { [weak self] in self?.showError($0) }
             chat?.onRequestsChanged = { [weak self] in await self?.refreshRequests() }
+            chat?.onConnected = { [weak self] in await self?.connected() }
             feed.onError = { [weak self] in self?.showError($0) }
             feed.onFollowed = { [weak self] in self?.follows.formUnion($0) }
         }

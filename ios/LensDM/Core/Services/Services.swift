@@ -60,6 +60,8 @@ protocol AccountService {
 
     /// Continues the last session, if there is one.
     func restore() async throws -> AccountState
+    /// The account as it was when the server last answered. Nil when signed out.
+    func lastKnown() -> AccountSnapshot?
     /// Signs in without Apple or Google. Only a `dev` server accepts it.
     func signInForTesting(name: String) async throws -> AccountState
     func signOut() async
@@ -90,6 +92,7 @@ protocol AccountService {
 }
 
 extension AccountService { // for the sample data, which never asks
+    func lastKnown() -> AccountSnapshot? { nil }
     func verificationCode() async throws -> String { "0000" }
     func submit(_ id: IDSubmission) async throws -> Verification { Verification() }
     func verification() async throws -> Verification { Verification() }

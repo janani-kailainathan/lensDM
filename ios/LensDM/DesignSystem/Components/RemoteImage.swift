@@ -45,7 +45,11 @@ private enum RemoteImages {
     }()
 
     static func load(_ url: URL) async -> UIImage? {
-        guard let (data, response) = try? await URLSession.shared.data(from: url),
+        var answer = try? await URLSession.shared.data(from: url)
+        if answer == nil, !Task.isCancelled { // no connection: maybe iOS still has it
+            answer = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .returnCacheDataDontLoad))
+        }
+        guard let (data, response) = answer,
               (response as? HTTPURLResponse)?.statusCode == 200,
               let image = await UIImage(data: data)?.byPreparingForDisplay() else { return nil }
         cache.setObject(image, forKey: url as NSURL, cost: Int(image.size.width * image.size.height * image.scale * image.scale) * 4)

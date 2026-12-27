@@ -50,7 +50,10 @@ struct FeedPager: View {
                 } else if posts.isEmpty {
                     Group {
                         if let problem = feed.problem {
-                            FeedMessage(title: tr("Can't load posts"), text: problem, button: tr("Try again")) { Task { await feed.refresh() } }
+                            FeedMessage(title: tr("Can't load posts"), text: problem, button: tr("Try again")) {
+                                Task { await feed.refresh() }
+                                Task { await app.catchUp() }
+                            }
                         } else if app.isLive {
                             FeedMessage(title: tr("No posts yet"), text: tr("Be the first to share a photo."), button: tr("Create a post")) {
                                 app.startCreate(.normal, source: nil)
@@ -384,6 +387,7 @@ private struct FeedMessage: View {
                 .foregroundStyle(theme.media.fgMuted)
             Button(button, action: action)
                 .buttonStyle(.ld(.primary, fullWidth: false))
+                .tint(theme.colors.pri) // the tab bar's white would hide the text
                 .padding(.top, 8)
         }
         .padding(.horizontal, 48)
@@ -403,6 +407,7 @@ private struct EmptyFollowing: View {
                 .foregroundStyle(theme.media.fgMuted)
             Button("Refresh", action: browse)
                 .buttonStyle(.ld(.primary, fullWidth: false))
+                .tint(theme.colors.pri) // the tab bar's white would hide the text
                 .padding(.top, 8)
         }
         .padding(.horizontal, 48)

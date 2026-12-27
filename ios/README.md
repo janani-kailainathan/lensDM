@@ -71,6 +71,18 @@ no answer there means the Wi-Fi keeps devices apart, as guest networks do.
 
 Sign in with Apple and notifications still need the paid membership.
 
+## Without the server
+
+Someone who has signed in can always open the app. `AccountCopy` keeps the server's
+last answers about their own account (profile, horoscope, settings, preferences, ID
+check status) in a file that iOS encrypts while the phone is locked, that is not in
+backups, and that is deleted on signing out. The app opens from it at once and then
+asks the server for the newest state.
+
+Posts, interests and chats are not kept: Home and Inbox say that LensDM can't be
+reached, with "Try again". They also load by themselves when the live connection is
+back, which it tries at least every 40 seconds.
+
 To see an ended free month: `make end-trial TO=<username>` in `backend/`, then
 leave the app and come back. Run from Xcode, the app buys from the test store in
 `LensDMTests/LensDM.storekit`; nothing is paid, and only a `dev` server accepts
@@ -158,7 +170,7 @@ LensDM/
 ├── Core/
 │   ├── Models/     Post, Creator, MatchReport, MyProfile, Conversation…
 │   ├── Services/   protocols the screens call (FeedService, MatchService, …)
-│   ├── Network/    the backend: APIClient, Keychain, LiveAccountService, LiveSocialService, photo preparation
+│   ├── Network/    the backend: APIClient, Keychain, AccountCopy, LiveAccountService, LiveSocialService, photo preparation
 │   └── Mock/       the prototype's sample data behind those protocols
 ├── Features/       Onboarding, Feed (incl. Blind date), Match, Discover, Horoscope,
 │                   Profile (incl. Edit Profile, Settings), Create, Inbox, Assistant

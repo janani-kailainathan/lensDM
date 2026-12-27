@@ -1025,6 +1025,52 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
     }
 
+    /// Starting while the server is down: the app opens with one's own things,
+    /// only what must be loaded is missing, and that comes by itself later.
+    /// Whoever runs the tests stops the server when a post says "long outage".
+    @MainActor
+    func testStartWithoutServer() async throws {
+        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let (me, man, _) = try await matched(base)
+        let first = launch(signedOut: true)
+        signIn(first, me.name)
+        XCTAssertTrue(first.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        sleep(2)
+        try await man.post("long outage", photos: 1)
+        try await Task.sleep(for: .seconds(4))
+        first.terminate()
+
+        let app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Inbox"].waitForExistence(timeout: 5), "the app did not open")
+        XCTAssertTrue(app.staticTexts["Can't load posts"].waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertTrue(app.buttons["Try again"].exists)
+        snap(app, "offline-home")
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(app.staticTexts["Can't load posts"].waitForExistence(timeout: 12))
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@" + me.name)).firstMatch
+            .waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "offline-me")
+        app.tabBars.buttons["Horoscope"].tap()
+        sleep(1)
+        snap(app, "offline-horoscope")
+        app.tabBars.buttons["Inbox"].tap()
+        XCTAssertTrue(app.staticTexts["Can't reach LensDM. Check your connection."].waitForExistence(timeout: 12), app.debugDescription)
+        snap(app, "offline-inbox")
+
+        // The server comes back: nothing to tap.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Arun Secret'")).firstMatch
+            .waitForExistence(timeout: 90), app.debugDescription)
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.staticTexts["Can't load posts"].waitForNonExistence(timeout: 10))
+        snap(app, "back-home")
+
+        // Signing out forgets everything, also without a server.
+        app.terminate()
+        let out = launch(signedOut: true)
+        XCTAssertTrue(out.buttons["Test sign-in"].waitForExistence(timeout: 10))
+    }
+
     @MainActor
     func testServerOutOfReach() {
         let app = launch(api: "http://localhost:9", signedOut: true)

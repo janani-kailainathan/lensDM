@@ -12,7 +12,59 @@ extension AppModel {
             self?.leave(message: tr("Please sign in again."))
         }
         phase = .loading
-        await enter { try await self.services.account.restore() }
+        if let last = services.account.lastKnown() {
+            // The app opens at once, also when the server can't be reached.
+            open(last, fromCopy: true)
+            await catchUp()
+        } else {
+            await enter { try await self.services.account.restore() }
+        }
+    }
+
+    private func open(_ account: AccountSnapshot, fromCopy: Bool) {
+        isFromCopy = fromCopy
+        apply(account, fromCopy: fromCopy)
+        withAnimation(.easeInOut(duration: 0.3)) {
+            tab = .home
+            phase = .app
+        }
+        openTapped()
+        Task { await notifier?.signedIn() }
+        Task { await checkPlan() }
+    }
+
+    /// Replaces what this phone remembered with what the server has now.
+    func catchUp() async {
+        guard isFromCopy, !isCatchingUp else { return }
+        isCatchingUp = true
+        defer { isCatchingUp = false }
+        while isFromCopy, phase == .app, let id = saved?.profile.id {
+            let before = savedChanges
+            // A failure shows where something is missing. The next connection
+            // tries again.
+            guard let state = try? await services.account.restore() else { return }
+            guard phase == .app, saved?.profile.id == id else { return } // signed out meanwhile
+            guard before == savedChanges else { continue } // the answer is older than a change
+            switch state {
+            case let .ready(new):
+                guard new.profile.id == id else { return }
+                isFromCopy = false
+                update(new)
+            case .needsPlan: planEnded()
+            case .needsProfile: await enter { state }
+            case .signedOut: break // told through onSignedOut
+            }
+            return
+        }
+    }
+
+    /// The live connection is there, maybe after a time without the server.
+    func connected() async {
+        if feed.problem != nil { Task { await feed.refresh() } }
+        guard isFromCopy else { return }
+        await catchUp()
+        Task { await notifier?.signedIn() }
+        Task { await checkPlan() }
     }
 
     func signInForTesting(name: String) async {
@@ -40,14 +92,7 @@ extension AppModel {
                     phase = .onboarding
                 }
             case let .ready(account):
-                apply(account)
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    tab = .home
-                    phase = .app
-                }
-                openTapped()
-                Task { await notifier?.signedIn() }
-                Task { await checkPlan() }
+                open(account, fromCopy: false)
             }
         } catch {
             // Starting the app needs a page with "Try again"; on the sign-in
@@ -82,14 +127,29 @@ extension AppModel {
         showToast(error.localizedDescription)
     }
 
-    private func apply(_ account: AccountSnapshot) {
+    private func apply(_ account: AccountSnapshot, fromCopy: Bool = false) {
         saved = account
         me = account.profile
         show(account.horoscope)
         verification = account.verification
         myPostCount = account.posts
-        show(account.settings)
+        show(account.settings, language: !fromCopy) // the phone knows the language better
         matchPreferences = account.preferences
+    }
+
+    /// Like `apply`, but keeps what the person is changing right now.
+    private func update(_ new: AccountSnapshot) {
+        guard let old = saved else { return apply(new) }
+        let editsHoroscope = horoscope != form(for: old)
+        saved = new
+        verification = new.verification
+        myPostCount = new.posts
+        if me == old.profile { me = new.profile } else { me.photos = new.profile.photos }
+        if !editsHoroscope { show(new.horoscope) }
+        if matchPreferences == old.preferences { matchPreferences = new.preferences }
+        var shown = accountSettings
+        shown.language = old.settings.language
+        if shown == old.settings { show(new.settings) }
     }
 
     private func blankHoroscope(name: String, dateOfBirth: Date) -> Horoscope {
@@ -100,14 +160,18 @@ extension AppModel {
     }
 
     private func show(_ s: SavedHoroscope?) {
-        guard let saved else { return }
-        if let s {
-            horoscope = s.details
-            horoscope.systems = Self.savedSystems
-            myChart = s.chart
-        } else {
-            horoscope = blankHoroscope(name: saved.profile.name, dateOfBirth: saved.dateOfBirth)
+        guard var account = saved else { return }
+        account.horoscope = s
+        horoscope = form(for: account)
+        if let s { myChart = s.chart }
+    }
+
+    private func form(for account: AccountSnapshot) -> Horoscope {
+        guard var details = account.horoscope?.details else {
+            return blankHoroscope(name: account.profile.name, dateOfBirth: account.dateOfBirth)
         }
+        details.systems = Self.savedSystems
+        return details
     }
 
     // MARK: Horoscope
@@ -282,8 +346,10 @@ extension AppModel {
                         notifyInterests: prefs.notifyInterests, notifyMessages: prefs.notifyMessages)
     }
 
-    private func show(_ s: AccountSettings) {
-        if language != s.language, UserDefaults.standard.string(forKey: Self.languageKey) == s.language.rawValue {
+    private func show(_ s: AccountSettings, language showsLanguage: Bool = true) {
+        if !showsLanguage {
+            // stays as it is
+        } else if language != s.language, UserDefaults.standard.string(forKey: Self.languageKey) == s.language.rawValue {
             // Changed in iOS Settings since the last time, so the account follows.
             Task { await saveSettings() }
         } else {
@@ -303,7 +369,9 @@ extension AppModel {
             saved?.settings = chosen
         } catch is CancellationError { // a newer change is being saved
         } catch {
-            show(old)
+            show(old, language: false)
+            // A language chosen in iOS Settings stays; the next start sends it again.
+            if UserDefaults.standard.string(forKey: Self.languageKey) == chosen.language.rawValue { language = old.language }
             showError(error)
         }
     }
@@ -327,6 +395,7 @@ extension AppModel {
 
     private func leave(message: String?) {
         saved = nil
+        isFromCopy = false
         savingPreferences?.cancel()
         if isLive {
             feed.reset()
@@ -338,6 +407,7 @@ extension AppModel {
             (showsPlan, remindsOfPlan) = (false, false)
             UserDefaults.standard.removeObject(forKey: "planReminder")
             pendingChat = nil
+            URLCache.shared.removeAllCachedResponses() // photos
             follows = []
             me = .blank
             verification = Verification()

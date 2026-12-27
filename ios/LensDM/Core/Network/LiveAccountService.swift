@@ -24,8 +24,10 @@ final class LiveAccountService: AccountService {
         do {
             return .ready(try await load())
         } catch let error as APIError where error.code == "profile_required" {
+            api.copy.delete()
             return .needsProfile
         } catch let error as APIError where error.code == "plan_required" {
+            api.copy.delete()
             return .needsPlan
         } catch let error as APIError where error.code == "unauthenticated" {
             return .signedOut
@@ -86,16 +88,48 @@ final class LiveAccountService: AccountService {
     }
 
     private func load() async throws -> AccountSnapshot {
-        let profile: ProfileData = try await api.get("me/profile")
-        async let settings: SettingsData = api.get("me/settings")
-        async let preferences: PreferencesData = api.get("me/partner-preferences")
-        async let account: AccountData = api.get("me")
+        let token = api.token
+        let profile = try await api.send("GET", "me/profile")
+        async let settings = api.send("GET", "me/settings")
+        async let preferences = api.send("GET", "me/partner-preferences")
+        async let account = api.send("GET", "me")
         async let horoscope = loadHoroscope()
-        async let verification = verification()
-        var out = try await snapshot(profile, settings: settings, preferences: preferences,
-                                     logins: account.loginMethods.map(\.type.capitalized))
-        out.horoscope = try await horoscope
-        out.verification = try await verification
+        async let verification = api.send("GET", "me/verification")
+        let answers = try await ["me/profile": profile, "me/settings": settings, "me/partner-preferences": preferences,
+                                 "me": account, "me/horoscope": horoscope, "me/verification": verification]
+        let out = try snapshot { answers[$0] ?? nil }
+        if token == api.token { api.copy.keep(answers) } // unless the person signed out meanwhile
+        return out
+    }
+
+    func lastKnown() -> AccountSnapshot? {
+        guard api.token != nil else { return nil }
+        return try? snapshot { api.copy[$0] }
+    }
+
+    private func snapshot(_ answer: (String) -> Data?) throws -> AccountSnapshot {
+        func read<T: Decodable>(_ path: String) throws -> T {
+            guard let value = answer(path).flatMap({ APIClient.decoded(T.self, $0) }) else { throw APIError.unexpected }
+            return value
+        }
+        let account: AccountData = try read("me"), verification: VerificationData = try read("me/verification")
+        var out = try snapshot(read("me/profile"), settings: read("me/settings"), preferences: read("me/partner-preferences"),
+                               logins: account.loginMethods.map(\.type.capitalized))
+        if answer("me/horoscope") != nil {
+            let horoscope: HoroscopeData = try read("me/horoscope")
+            out.horoscope = try horoscope.saved()
+        }
+        out.verification = verification.state()
+        return out
+    }
+
+    /// Sends a change that the server answers with the new state, and keeps
+    /// that answer for the next start.
+    private func change<Out: Decodable>(_ path: String, json: Data) async throws -> Out {
+        let token = api.token
+        let data = try await api.send("PUT", path, json: json)
+        guard let out = APIClient.decoded(Out.self, data) else { throw APIError.unexpected }
+        if token == api.token { api.copy.keep([path: data]) }
         return out
     }
 
@@ -149,7 +183,7 @@ final class LiveAccountService: AccountService {
         guard var all = try JSONSerialization.jsonObject(with: await api.send("GET", "me/partner-preferences")) as? [String: Any]
         else { throw APIError.unexpected }
         all.merge(changes) { _, new in new }
-        try await api.send("PUT", "me/partner-preferences", json: JSONSerialization.data(withJSONObject: all))
+        let _: PreferencesData = try await change("me/partner-preferences", json: JSONSerialization.data(withJSONObject: all))
     }
 
     func save(_ s: AccountSettings) async throws {
@@ -158,9 +192,9 @@ final class LiveAccountService: AccountService {
         case .verified: "verified"
         case .matches: "matches"
         }
-        let _: SettingsData = try await api.send("PUT", "me/settings", SettingsData(
+        let _: SettingsData = try await change("me/settings", json: APIClient.encoded(SettingsData(
             language: s.language.rawValue, visibleTo: visibleTo, paused: s.paused,
-            notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages))
+            notifyInterests: s.notifyInterests, notifyMessages: s.notifyMessages)))
     }
 
     func exportData() async throws -> Data { try await api.send("GET", "me/export") }
@@ -170,37 +204,41 @@ final class LiveAccountService: AccountService {
     private nonisolated struct Photos: Decodable, Sendable { let photos: [ProfilePhoto] }
 
     func addPhoto(_ jpeg: Data) async throws -> [ProfilePhoto] {
-        struct Add: Encodable { let uploadId: String }
         let id = try await api.store(jpeg, for: "profile_photo", type: "image/jpeg")
-        let out: Photos = try await api.send("POST", "me/photos", Add(uploadId: id))
-        return out.photos
+        return try await photos("POST", "me/photos", ["upload_id": id])
     }
 
-    func removePhoto(_ id: String) async throws -> [ProfilePhoto] {
-        let data = try await api.send("DELETE", "me/photos/" + id)
-        guard let out = try? JSONDecoder().decode(Photos.self, from: data) else { throw APIError.unexpected }
-        return out.photos
-    }
+    func removePhoto(_ id: String) async throws -> [ProfilePhoto] { try await photos("DELETE", "me/photos/" + id) }
 
-    func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto] {
-        struct Order: Encodable { let photoIds: [String] }
-        let out: Photos = try await api.send("PUT", "me/photos/order", Order(photoIds: ids))
+    func orderPhotos(_ ids: [String]) async throws -> [ProfilePhoto] { try await photos("PUT", "me/photos/order", ["photo_ids": ids]) }
+
+    private func photos(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> [ProfilePhoto] {
+        let token = api.token
+        let data = try await api.send(method, path, json: body.map { try JSONSerialization.data(withJSONObject: $0) })
+        guard let out = APIClient.decoded(Photos.self, data) else { throw APIError.unexpected }
+        // The next start without the server shows the new photos too.
+        if token == api.token, let old = api.copy["me/profile"],
+           var profile = try? JSONSerialization.jsonObject(with: old) as? [String: Any],
+           let new = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            profile["photos"] = new["photos"]
+            if let changed = try? JSONSerialization.data(withJSONObject: profile) { api.copy.keep(["me/profile": changed]) }
+        }
         return out.photos
     }
 
     // MARK: Horoscope
 
-    private func loadHoroscope() async throws -> SavedHoroscope? {
+    /// Nil until birth details are saved.
+    private func loadHoroscope() async throws -> Data? {
         do {
-            let data: HoroscopeData = try await api.get("me/horoscope")
-            return try data.saved()
+            return try await api.send("GET", "me/horoscope")
         } catch let error as APIError where error.code == "not_found" {
             return nil
         }
     }
 
     func save(_ horoscope: Horoscope) async throws -> SavedHoroscope? {
-        let data: HoroscopeData = try await api.send("PUT", "me/horoscope", HoroscopeInput(horoscope))
+        let data: HoroscopeData = try await change("me/horoscope", json: APIClient.encoded(HoroscopeInput(horoscope)))
         return try data.saved()
     }
 
@@ -240,8 +278,11 @@ final class LiveAccountService: AccountService {
     }
 
     func verification() async throws -> Verification {
-        let data: VerificationData = try await api.get("me/verification")
-        return data.state()
+        let token = api.token
+        let data = try await api.send("GET", "me/verification")
+        guard let out = APIClient.decoded(VerificationData.self, data) else { throw APIError.unexpected }
+        if token == api.token { api.copy.keep(["me/verification": data]) }
+        return out.state()
     }
 
     func verificationCode() async throws -> String {

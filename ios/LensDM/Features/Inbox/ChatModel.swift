@@ -37,6 +37,7 @@ final class ChatModel {
     /// Set by AppModel.
     @ObservationIgnored var onError: (Error) -> Void = { _ in }
     @ObservationIgnored var onRequestsChanged: () async -> Void = {}
+    @ObservationIgnored var onConnected: () async -> Void = {}
 
     var unreadThreads: Int { threads.filter { $0.unread > 0 }.count }
     func thread(_ id: String) -> ChatThread? { threads.first { $0.id == id } }
@@ -97,7 +98,11 @@ final class ChatModel {
                     Task { @MainActor in live.close() }
                 }
             } catch {
-                if failures == 0, !Task.isCancelled { await loadThreads() } // maybe only this connection is refused
+                if failures == 0, !Task.isCancelled { // maybe only this connection is refused
+                    let requests = Task { await onRequestsChanged() }
+                    await loadThreads()
+                    await requests.value
+                }
             }
             heartbeat.cancel()
             live.close()
@@ -119,6 +124,7 @@ final class ChatModel {
 
     /// Loads what was missed while not connected.
     private func catchUp() async {
+        await onConnected()
         await loadThreads()
         await onRequestsChanged()
         if let openID { await loadNewest(openID) }

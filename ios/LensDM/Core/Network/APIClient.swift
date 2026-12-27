@@ -59,17 +59,22 @@ final class APIClient {
     private let keychain: Keychain
     private let session: URLSession
     private(set) var token: String?
+    /// Lives and ends with the token.
+    let copy: AccountCopy
 
     init(baseURL: URL) {
         self.baseURL = baseURL
         keychain = Keychain(service: "lensdm " + baseURL.absoluteString)
         token = keychain.read()
-        let config = URLSessionConfiguration.ephemeral // answers are private: no disk cache
+        copy = AccountCopy(baseURL: baseURL)
+        if token == nil { copy.delete() }
+        let config = URLSessionConfiguration.ephemeral // answers are private: only AccountCopy keeps some
         config.timeoutIntervalForRequest = 20
         session = URLSession(configuration: config)
     }
 
     func signIn(token: String) {
+        copy.delete()
         self.token = token
         keychain.save(token)
     }
@@ -77,6 +82,7 @@ final class APIClient {
     func forgetToken() {
         token = nil
         keychain.delete()
+        copy.delete()
     }
 
     /// A WebSocket. It has no time limit of its own, because it is quiet for long.
@@ -95,6 +101,8 @@ final class APIClient {
     }()
 
     static func decoded<T: Decodable>(_ type: T.Type, _ data: Data) -> T? { try? decoder.decode(type, from: data) }
+
+    static func encoded(_ body: some Encodable) throws -> Data { try encoder.encode(body) }
 
     // MARK: Requests
 
@@ -119,6 +127,7 @@ final class APIClient {
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        if method == "GET" { request.timeoutInterval = 10 } // nothing is lost by asking again
         request.httpBody = json
         if json != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let used = token
