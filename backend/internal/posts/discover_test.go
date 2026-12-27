@@ -62,7 +62,7 @@ func TestDiscoverAndSearch(t *testing.T) {
 
 	for q, want := range map[string][]string{
 		"kandy": {trip, spam, kandy}, "#KANDY": {trip, spam, kandy}, "#kandyan": {trip}, "#kand": nil, "#திருமணம்": {kandy},
-		"100%": {kandy}, "%": {kandy}, "_": nil, "Asha": {spam, kandy, old}, "@asha": {spam, kandy, old}, "rude": nil, "my own": {mine}, "#": nil,
+		"100%": {kandy}, "%": {kandy}, "_": nil, "Asha": {spam, kandy, old}, "@asha": {spam, kandy, old}, "@asha.lens": {spam, kandy, old}, "rude": nil, "my own": {mine}, "#": nil,
 	} {
 		var l posts.List
 		e.ok(t, me, "GET", "/posts?q="+url.QueryEscape(q), nil, &l)
@@ -86,7 +86,7 @@ func TestPeople(t *testing.T) {
 	me := e.person(t, "viewer")
 	man := func(name, first, city, community, born string) person {
 		p := e.person(t, name)
-		e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name, FirstName: first, LastName: "Hidden", DateOfBirth: born, Gender: "male", City: city, Community: community}, nil)
+		e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name + ".lens", FirstName: first, LastName: "Hidden", DateOfBirth: born, Gender: "male", City: city, Community: community}, nil)
 		return p
 	}
 	names := func(query string) (out []string) {
@@ -100,7 +100,7 @@ func TestPeople(t *testing.T) {
 			if p.LastName != nil {
 				t.Errorf("last name of %s before a match", p.Handle)
 			}
-			out = append(out, p.Handle)
+			out = append(out, strings.TrimSuffix(p.Handle, ".lens"))
 		}
 		return out
 	}
@@ -125,6 +125,9 @@ func TestPeople(t *testing.T) {
 	check("min_age=35", "sunil")
 	check("q=NUWAN", "nuwan", "declined")
 	check("q=@kas", "kasun")
+	check("q=kasun.lens", "kasun")
+	check("q=kasun.le", "kasun")
+	check("q=lens")   // the ending of everyone
 	check("q=hidden") // a last name
 	check("q=%25")
 	check("q=viewer")

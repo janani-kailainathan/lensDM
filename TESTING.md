@@ -4,7 +4,7 @@ What has not been tested yet, and how to test it. Tick a line when it works, and
 write what went wrong under it. Automated tests are described in `ios/README.md`
 and `backend/README.md`.
 
-Last updated: 27 December 2026.
+Last updated: 28 December 2026.
 
 ## 1. Buying a plan (before launch, not tested at all)
 
@@ -57,6 +57,11 @@ made-up people say hello; run it again and they answer.
 
 ## 4. Settings (works in the automated tests; try it yourself)
 
+- [ ] Sign up with a new test name: the username suggested from your first name (also
+      for a name in Tamil or Sinhala letters), the city list, Groom / Bride, the birthday
+- [ ] The names of towns, jobs and education in Tamil and Sinhala. The lists are in
+      `ios/LensDM/Core/Models/Suggestion.swift`
+- [ ] Horoscope › My chart › Non-believer: no scores anywhere, then take it back
 - [ ] Match preferences: "Fits your preferences" appears on the right posts
 - [ ] Settings: who can send me interests, activity status (in a chat, both ways), hidden
       words, quiet hours (needs real notifications), drafts, report history

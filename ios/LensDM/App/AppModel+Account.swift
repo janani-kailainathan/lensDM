@@ -86,7 +86,7 @@ extension AppModel {
             case .needsProfile:
                 me = .blank
                 choseGender = false
-                horoscope = blankHoroscope(name: "", dateOfBirth: .now) // so that nobody keeps a made-up birthday
+                horoscope = blankHoroscope(name: "", dateOfBirth: CalendarDay.firstBirthday)
                 withAnimation(.smooth(duration: 0.3)) {
                     onboardingStep = 1
                     phase = .onboarding
@@ -155,7 +155,7 @@ extension AppModel {
     private func blankHoroscope(name: String, dateOfBirth: Date) -> Horoscope {
         var h = Horoscope(nameAtBirth: name, dateOfBirth: dateOfBirth, timeOfBirth: dateOfBirth, placeOfBirth: "")
         h.timeIsSet = false
-        h.systems = Self.savedSystems
+        useSavedSystems(&h, otherwise: []) // nothing is chosen for them
         return h
     }
 
@@ -170,7 +170,7 @@ extension AppModel {
         guard var details = account.horoscope?.details else {
             return blankHoroscope(name: account.profile.name, dateOfBirth: account.dateOfBirth)
         }
-        details.systems = Self.savedSystems
+        useSavedSystems(&details, otherwise: Set(HoroscopeSystem.live)) // a chart from another phone
         return details
     }
 
@@ -183,21 +183,44 @@ extension AppModel {
     var offeredSystems: [HoroscopeSystem] { isLive ? HoroscopeSystem.live : HoroscopeSystem.sample }
     var chosenSystems: [HoroscopeSystem] { offeredSystems.filter(horoscope.systems.contains) }
 
-    /// At least one always stays chosen.
+    /// Doesn't want horoscopes: no systems, so no scores.
+    var isNonBeliever: Bool { isLive && horoscope.nonBeliever }
+    var hasPreference: Bool { isNonBeliever || !chosenSystems.isEmpty }
+    /// What the user chose, in one line.
+    var systemNames: [String] { isNonBeliever ? [tr("Non-believer")] : chosenSystems.map(\.name) }
+
+    func toggleNonBeliever() {
+        horoscope.nonBeliever.toggle()
+        horoscope.systems = hasChart && !horoscope.nonBeliever ? Set(offeredSystems) : []
+        keepSystems()
+    }
+
+    /// With a chart, at least one stays chosen: only `toggleNonBeliever` removes all.
     func toggle(_ system: HoroscopeSystem) {
         if !horoscope.systems.contains(system) {
             horoscope.systems.insert(system)
-        } else if chosenSystems.count > 1 {
+        } else if chosenSystems.count > 1 || !hasChart {
             horoscope.systems.remove(system)
         }
-        if isLive { UserDefaults.standard.set(horoscope.systems.map(\.rawValue), forKey: Self.systemsKey) }
+        horoscope.nonBeliever = false
+        keepSystems()
+    }
+
+    private func keepSystems() {
+        guard isLive else { return }
+        if horoscope.systems.isEmpty && !horoscope.nonBeliever {
+            UserDefaults.standard.removeObject(forKey: Self.systemsKey)
+        } else {
+            UserDefaults.standard.set(horoscope.systems.map(\.rawValue), forKey: Self.systemsKey) // none for a non-believer
+        }
     }
 
     /// The choice only changes what this phone shows, so it stays here.
     static let systemsKey = "horoscopeSystems"
-    private static var savedSystems: Set<HoroscopeSystem> {
-        let chosen = (UserDefaults.standard.stringArray(forKey: systemsKey) ?? []).compactMap(HoroscopeSystem.init)
-        return chosen.isEmpty ? Set(HoroscopeSystem.live) : Set(chosen)
+    private func useSavedSystems(_ h: inout Horoscope, otherwise: Set<HoroscopeSystem>) {
+        let saved = UserDefaults.standard.stringArray(forKey: Self.systemsKey)
+        h.systems = saved.map { Set($0.compactMap(HoroscopeSystem.init)) } ?? otherwise
+        h.nonBeliever = saved?.isEmpty == true
     }
 
     /// Saves birth details; the server works out the charts.
@@ -256,7 +279,6 @@ extension AppModel {
     /// Saves the profile. True when it worked; otherwise a toast says why.
     func saveProfile() async -> Bool {
         do {
-            me.handle = me.handle.trimmingCharacters(in: .whitespaces).lowercased()
             let account = try await services.account.save(me, dateOfBirth: horoscope.dateOfBirth)
             if isLive { apply(account) }
             return true
@@ -424,9 +446,10 @@ extension AppModel {
             muted = []
             me = .blank
             verification = Verification()
-            horoscope = blankHoroscope(name: "", dateOfBirth: .now)
-            myChart = MockData.myChart // for the sample people's scores
             UserDefaults.standard.removeObject(forKey: Self.systemsKey)
+            horoscope = blankHoroscope(name: "", dateOfBirth: CalendarDay.firstBirthday)
+            myChart = MockData.myChart // for the sample people's scores
+            LiveIDCheck.reopens = false
             prefs = SettingsPrefs()
             UserDefaults.standard.removeObject(forKey: Self.languageKey)
         }

@@ -980,17 +980,6 @@
         }
       }
     },
-    "We work out your star, rasi and life path from these.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "We work out your நட்சத்திரம், ராசி and life path from these."
-          }
-        }
-      }
-    },
     "Yoni": {
       "extractionState": "manual",
       "localizations": {

@@ -432,11 +432,11 @@ struct ProfileView: View {
                 }
             }
         } else {
-            let names = app.chosenSystems.map(\.name)
+            let names = app.systemNames
             GroupedSection(separatorInset: 58) {
                 Button { app.openMyChart() } label: {
                     infoRow(symbol: "cloud.moon.fill", tone: .gold, label: tr("My horoscope"),
-                            sub: names.joined(separator: " · "), value: app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
+                            sub: names.joined(separator: " · "), value: app.isNonBeliever ? "" : app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
                 }
                 .buttonStyle(.plain)
                 Button { onVerify?() } label: {
@@ -491,6 +491,11 @@ struct ProfileView: View {
 
     @ViewBuilder
     private var fitRow: some View {
+        if !app.isNonBeliever { knownFitRow }
+    }
+
+    @ViewBuilder
+    private var knownFitRow: some View {
         let symbol = "heart.text.square.fill", label = tr("Compatibility")
         switch fit {
         case .loading:

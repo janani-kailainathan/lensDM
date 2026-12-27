@@ -16,6 +16,7 @@ struct LiveChatView: View {
     @State private var choosing = false
     @State private var picked: PhotosPickerItem?
     @State private var camera: Capture?
+    @State private var refused: Access?
     @State private var viewing: UIImage?
     @State private var reporting: ChatEntry?
     @State private var loaded = false
@@ -85,6 +86,7 @@ struct LiveChatView: View {
         }
         }
         .scrollDismissesKeyboard(.interactively)
+        .tapClosesKeyboard()
         .safeAreaBar(edge: .bottom) { composer(chat) }
         .background(c.bg.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
@@ -163,6 +165,7 @@ struct LiveChatView: View {
                 }
             }
         }
+        .accessAlert($refused)
         .fullScreenCover(item: $camera) { capture in
             CameraCapture(capture: capture) { file in
                 camera = nil
@@ -247,7 +250,8 @@ struct LiveChatView: View {
 
     private func openCamera() {
         Task {
-            if await Capture.allowed(video: false) { camera = .photo } else { app.showToast(tr("Allow the camera in Settings › Apps › LensDM.")) }
+            refused = await Capture.refused(video: false)
+            if refused == nil { camera = .photo }
         }
     }
 

@@ -20,6 +20,7 @@ struct FormPage<Content: View>: View {
             .scrollContentBackground(.hidden)
             .background(theme.colors.bg.ignoresSafeArea())
             .scrollDismissesKeyboard(.interactively)
+            .tapClosesKeyboard()
             .environment(\.inNativeForm, true)
     }
 }

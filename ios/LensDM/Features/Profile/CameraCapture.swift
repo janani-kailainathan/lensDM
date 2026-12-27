@@ -22,10 +22,41 @@ enum Capture: Identifiable, Hashable {
             && UIImagePickerController.availableMediaTypes(for: .camera)?.contains(type.identifier) == true
     }
 
-    /// Asks for the camera, and the microphone for a video.
-    static func allowed(video: Bool) async -> Bool {
-        guard await AVCaptureDevice.requestAccess(for: .video) else { return false }
-        return video ? await AVCaptureDevice.requestAccess(for: .audio) : true
+    /// Asks for the camera, and the microphone for a video. Returns the one
+    /// that was refused, now or before.
+    static func refused(video: Bool) async -> Access? {
+        guard await AVCaptureDevice.requestAccess(for: .video) else { return .camera }
+        if video, await !AVCaptureDevice.requestAccess(for: .audio) { return .microphone }
+        return nil
+    }
+}
+
+/// What iOS asks about only once. After a no, it can only be turned on in Settings.
+enum Access { case camera, microphone }
+
+extension View {
+    /// Says what is off, and opens the app's page in Settings.
+    func accessAlert(_ refused: Binding<Access?>, onLeaving: @escaping () -> Void = {}) -> some View {
+        modifier(AccessAlert(refused: refused, onLeaving: onLeaving))
+    }
+}
+
+private struct AccessAlert: ViewModifier {
+    @Binding var refused: Access?
+    let onLeaving: () -> Void
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content.alert(refused == .microphone ? tr("The microphone is off for LensDM") : tr("The camera is off for LensDM"),
+                      isPresented: Binding { refused != nil } set: { if !$0 { refused = nil } }) {
+            Button("Not now", role: .cancel) {}
+            Button("Open Settings") {
+                onLeaving()
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+        } message: {
+            Text("iOS asks only once. Turn it on in Settings, then come back.")
+        }
     }
 }
 

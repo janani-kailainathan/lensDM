@@ -137,11 +137,22 @@ const statsSQL = `
        (SELECT count(*) FROM likes l JOIN posts po ON po.id = l.post_id WHERE po.profile_id = p.id AND po.hidden_at IS NULL)`
 
 var (
-	handleFormat = regexp.MustCompile(`^[a-z0-9_.]{3,30}$`)
+	handleFormat = regexp.MustCompile(`^[a-z0-9_.]{3,25}\.lens$`)
 	// Handles that could pass for us.
 	reservedHandles = []string{"admin", "administrator", "help", "lensdm", "moderator", "official", "support", "team", "verified"}
 	colombo         = mustLocation("Asia/Colombo")
 )
+
+func checkHandle(handle string) error {
+	if !handleFormat.MatchString(handle) {
+		return invalid("handle must be 3 to 25 letters, digits, dots or underscores, and then %s", usernameEnding)
+	}
+	return nil
+}
+
+func isReserved(handle string) bool {
+	return slices.Contains(reservedHandles, strings.Trim(strings.TrimSuffix(handle, usernameEnding), "._"))
+}
 
 func mustLocation(name string) *time.Location {
 	l, err := time.LoadLocation(name) // zones are built in: see internal/astrology
@@ -174,10 +185,7 @@ func ageOn(born, now time.Time) int {
 
 func (in *Input) normalize(now time.Time) (born time.Time, err error) {
 	in.Handle = strings.ToLower(strings.TrimSpace(in.Handle))
-	if !handleFormat.MatchString(in.Handle) {
-		return born, invalid("handle must be 3 to 30 letters, digits, dots or underscores")
-	}
-	if slices.Contains(reservedHandles, strings.Trim(in.Handle, "._")) {
+	if isReserved(in.Handle) {
 		return born, errHandleTaken
 	}
 	for _, f := range []struct {
@@ -256,6 +264,9 @@ func (s *Service) Save(ctx context.Context, accountID, personID string, in Input
 }
 
 func create(ctx context.Context, tx pgx.Tx, accountID, personID string, in Input, born time.Time) (id string, err error) {
+	if err := checkHandle(in.Handle); err != nil {
+		return "", err
+	}
 	if err := tx.QueryRow(ctx, `
 INSERT INTO profiles (person_id, handle, first_name, last_name, date_of_birth)
 VALUES ($1, $2, $3, $4, $5) RETURNING id::text`, personID, in.Handle, in.FirstName, in.LastName, born).Scan(&id); err != nil {
@@ -275,15 +286,20 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, id, in.Gender, in.HeightCM, in.Com
 }
 
 func update(ctx context.Context, tx pgx.Tx, id string, verified bool, in Input, born time.Time) error {
-	var first, last, gender string
+	var handle, first, last, gender string
 	var oldBorn time.Time
 	if err := tx.QueryRow(ctx, `
-SELECT p.first_name, p.last_name, p.date_of_birth, d.gender
-FROM profiles p JOIN profile_details d ON d.profile_id = p.id WHERE p.id = $1`, id).Scan(&first, &last, &oldBorn, &gender); err != nil {
+SELECT p.handle, p.first_name, p.last_name, p.date_of_birth, d.gender
+FROM profiles p JOIN profile_details d ON d.profile_id = p.id WHERE p.id = $1`, id).Scan(&handle, &first, &last, &oldBorn, &gender); err != nil {
 		return err
 	}
 	if verified && (first != in.FirstName || last != in.LastName || !oldBorn.Equal(born) || gender != in.Gender) {
 		return errLocked
+	}
+	if in.Handle != handle { // the first accounts have usernames without the ending
+		if err := checkHandle(in.Handle); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE profiles SET handle = $2, first_name = $3, last_name = $4, date_of_birth = $5 WHERE id = $1`,
 		id, in.Handle, in.FirstName, in.LastName, born); err != nil {

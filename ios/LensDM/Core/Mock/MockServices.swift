@@ -127,6 +127,7 @@ struct MockAccountService: AccountService {
     /// Any six digits sign in.
     func verifyCode(_ code: String, phone: String) async throws -> Bool { code.count == 6 }
     func currentUser() async throws -> MyProfile { MockData.me }
+    func freeUsername(_ name: String) async throws -> String { name + ".lens" }
     func save(_ profile: MyProfile, dateOfBirth: Date) async throws -> AccountSnapshot {
         AccountSnapshot(profile: profile, dateOfBirth: dateOfBirth, verified: false, posts: 0,
                         settings: AccountSettings(language: .english, visibility: .everyone, paused: false,

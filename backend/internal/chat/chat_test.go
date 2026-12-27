@@ -204,7 +204,7 @@ func (e *env) person(t *testing.T, name string) person {
 	sum := sha256.Sum256([]byte(p.token))
 	e.exec(t, `INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 day')`, p.account, sum[:])
 	var mine profile.Mine
-	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: strings.ToLower(name), FirstName: name, LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female"}, &mine)
+	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: strings.ToLower(name) + ".lens", FirstName: name, LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female"}, &mine)
 	p.id = mine.ID
 	return p
 }

@@ -434,7 +434,7 @@ func (s *server) accounts(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.Pool.Query(r.Context(), `
 SELECT a.id::text, a.status, COALESCE(p.first_name, ''), COALESCE(pe.legal_name, ''), COALESCE(p.handle, ''), pe.verified_at IS NOT NULL, a.created_at
 FROM accounts a JOIN people pe ON pe.id = a.person_id LEFT JOIN profiles p ON p.person_id = pe.id
-WHERE $1 = '' OR a.id::text = lower($1) OR p.handle = lower(ltrim($1, '@'))
+WHERE $1 = '' OR a.id::text = lower($1) OR p.handle IN (lower(ltrim($1, '@')), lower(ltrim($1, '@')) || '.lens')
    OR strpos(lower(COALESCE(pe.legal_name, '')), lower($1)) > 0
    OR strpos(lower(COALESCE(p.first_name || ' ' || p.last_name, '')), lower($1)) > 0
    OR EXISTS (SELECT 1 FROM login_methods l WHERE l.account_id = a.id AND lower(l.email) = lower($1))

@@ -115,7 +115,7 @@ func (e *env) wantErr(t *testing.T, p person, method, path string, body any, sta
 }
 
 func input(handle string) Input {
-	return Input{Handle: handle, FirstName: "Amaya", LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female", City: "Galle"}
+	return Input{Handle: handle + ".lens", FirstName: "Amaya", LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female", City: "Galle"}
 }
 
 func (e *env) withProfile(t *testing.T, name string) (person, Mine) {
@@ -143,11 +143,12 @@ func TestCreateAndUpdateProfile(t *testing.T) {
 	p := e.person(t, "amaya")
 	e.wantErr(t, p, "GET", "/me/profile", nil, 409, CodeProfileRequired)
 
-	in := input(" Amaya.P ")
+	in := input("")
+	in.Handle = " Amaya.P.lens "
 	in.FirstName = "  Amaya   Nethmi "
 	var m Mine
 	e.ok(t, p, "PUT", "/me/profile", in, &m)
-	if m.Handle != "amaya.p" || m.FirstName != "Amaya Nethmi" || m.DateOfBirth != "1996-10-26" || m.Status != "active" || m.Photos == nil {
+	if m.Handle != "amaya.p.lens" || m.FirstName != "Amaya Nethmi" || m.DateOfBirth != "1996-10-26" || m.Status != "active" || m.Photos == nil {
 		t.Errorf("created %+v", m)
 	}
 	var prefs Preferences
@@ -180,6 +181,39 @@ func TestSimultaneousProfileCreation(t *testing.T) {
 	wg.Wait()
 }
 
+func TestFreeUsername(t *testing.T) {
+	e := newEnv(t)
+	p := e.person(t, "new") // without a profile, as in sign-up
+	want := func(name, username string) {
+		t.Helper()
+		var got FreeUsername
+		e.ok(t, p, "GET", "/usernames/free?name="+name, nil, &got)
+		if got.Username != username || !handleFormat.MatchString(got.Username) {
+			t.Errorf("%s: got %q, want %q", name, got.Username, username)
+		}
+	}
+	want("amaya", "amaya.lens")
+	want("support", "support2.lens")
+	want("al", "al2.lens") // al alone is too short
+	want("a", "a10.lens")
+	want(strings.Repeat("a", 20), strings.Repeat("a", 20)+".lens")
+	_, m := e.withProfile(t, "amaya")
+	e.exec(t, `UPDATE profiles SET handle = 'amaya.lens' WHERE id = $1`, m.ID)
+	want("amaya", "amaya2.lens")
+
+	// The first accounts keep a username without the ending, but can't choose another one.
+	old, o := e.withProfile(t, "old")
+	e.exec(t, `UPDATE profiles SET handle = 'old' WHERE id = $1`, o.ID)
+	in := input("x")
+	in.Handle = "old"
+	e.ok(t, old, "PUT", "/me/profile", in, nil)
+	in.Handle = "older"
+	e.wantErr(t, old, "PUT", "/me/profile", in, 400, httpx.CodeInvalidRequest)
+	for _, bad := range []string{"", "Amaya", "a.b", "a%20b", strings.Repeat("a", 21)} {
+		e.wantErr(t, p, "GET", "/usernames/free?name="+bad, nil, 400, httpx.CodeInvalidRequest)
+	}
+}
+
 func TestProfileValidation(t *testing.T) {
 	e := newEnv(t)
 	e.svc.now = func() time.Time { return time.Date(2026, 12, 25, 19, 0, 0, 0, time.UTC) } // already the 26th in Sri Lanka
@@ -193,7 +227,10 @@ func TestProfileValidation(t *testing.T) {
 		"born tomorrow":    {func(in *Input) { in.DateOfBirth = "2026-12-27" }, 400, httpx.CodeInvalidRequest},
 		"not a date":       {func(in *Input) { in.DateOfBirth = "1996-02-30" }, 400, httpx.CodeInvalidRequest},
 		"reserved handle":  {func(in *Input) { in.Handle = "lensdm_" }, 409, CodeHandleTaken},
-		"bad handle":       {func(in *Input) { in.Handle = "a b" }, 400, httpx.CodeInvalidRequest},
+		"reserved, .lens":  {func(in *Input) { in.Handle = "admin.lens" }, 409, CodeHandleTaken},
+		"bad handle":       {func(in *Input) { in.Handle = "a b.lens" }, 400, httpx.CodeInvalidRequest},
+		"without .lens":    {func(in *Input) { in.Handle = "amaya" }, 400, httpx.CodeInvalidRequest},
+		"only .lens":       {func(in *Input) { in.Handle = ".lens" }, 400, httpx.CodeInvalidRequest},
 		"no first name":    {func(in *Input) { in.FirstName = " " }, 400, httpx.CodeInvalidRequest},
 		"unknown gender":   {func(in *Input) { in.Gender = "x" }, 400, httpx.CodeInvalidRequest},
 		"long bio":         {func(in *Input) { in.Bio = strings.Repeat("අ", 501) }, 400, httpx.CodeInvalidRequest},

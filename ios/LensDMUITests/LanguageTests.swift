@@ -33,7 +33,7 @@ extension LiveAccountTests {
             let label = String(match.1)
             if let other = t.all[label], other != label { english.insert(label) }
         }
-        if page == "language" { english.subtract(["Tamil", "Sinhala", "English"]) }
+        if page == "language" { english.remove("English") }
         // iOS's own buttons follow the phone's language until the app starts again.
         continueAfterFailure = true // to find them all at once
         defer { continueAfterFailure = false }
@@ -44,24 +44,46 @@ extension LiveAccountTests {
     /// language after a restart, also while signed out.
     @MainActor
     func testSignUpInTamil() throws {
-        let ta = try Texts("ta"), si = try Texts("si"), name = "uitest\(Int(Date().timeIntervalSince1970))"
+        let ta = try Texts("ta"), si = try Texts("si"), name = "uitest\(Int(Date().timeIntervalSince1970))ta"
         let app = launch(signedOut: true)
         signIn(app, name)
-        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'தமிழ்'")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts[ta["Choose your language"]].waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(app.staticTexts[ta["Your language"]].waitForExistence(timeout: 3), app.debugDescription)
         assertNoEnglish(app, ta, "language")
         let next = app.buttons[ta["Continue"]]
         next.tap()
         XCTAssertTrue(app.textFields[ta["First name"]].waitForExistence(timeout: 5), app.debugDescription)
         assertNoEnglish(app, ta, "about-empty")
-        setBirthYear(app, "1998")
         replace(app.textFields[ta["First name"]], with: "அமலா")
         app.typeText("\n")
         app.typeText("Perera\n\n")
-        replace(app.textFields[ta["Username"]], with: name + "\n")
+        app.staticTexts[".lens"].tap() // a name in Tamil letters has a suggestion too
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        let suggested = (app.textFields[ta["Username"]].value as? String) ?? ""
+        XCTAssertTrue(suggested.hasPrefix("amala"), suggested)
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: suggested.count) + name)
+        XCTAssertEqual(app.textFields[ta["Username"]].value as? String, name)
+        app.typeText("\n")
         choose(ta["Bride"], for: ta["I am a"], in: app)
+        choose("தமிழ் இந்து", for: ta["Community"], in: app)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ta["City"])).firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        assertNoEnglish(app, ta, "cities")
+        pick("கண்டி", for: ta["City"], typing: "Kandy", in: app)
         assertNoEnglish(app, ta, "about")
+        // The picker's own date, 1 January, is asked about.
+        let year = String(Calendar(identifier: .gregorian).component(.year, from: .now) - 18)
+        XCTAssertTrue((app.datePickers.firstMatch.buttons.firstMatch.value as? String ?? "").contains(year), app.debugDescription)
+        next.tap()
+        let question = app.alerts.firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(question.label.contains(year), question.label)
+        assertNoEnglish(app, ta, "birthday")
+        question.buttons[ta["Change"]].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5))
+        setBirthYear(app, "1998")
         next.tap()
         XCTAssertTrue(app.staticTexts[ta["Add your photos"]].waitForExistence(timeout: 10), app.debugDescription)
         assertNoEnglish(app, ta, "photos")

@@ -139,16 +139,6 @@ enum HoroscopeSystem: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var name: String { tr(word: rawValue.capitalized) }
-
-    var detail: String {
-        switch self {
-        case .porondam: tr("Sinhala")
-        case .vakya: tr("Tamil, traditional tables")
-        case .thirukanitham: tr("Tamil")
-        case .astrology: tr("English")
-        case .numerology: tr("Life path")
-        }
-    }
 }
 
 /// Compatibility between the current user and another person.

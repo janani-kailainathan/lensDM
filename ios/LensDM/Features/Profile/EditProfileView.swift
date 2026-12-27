@@ -22,10 +22,10 @@ struct EditProfileView: View {
                 NameRows()
                 FormPickerRow(title: tr("I am"), selection: $app.me.gender, options: MyProfile.Gender.allCases) { tr(word: $0.rawValue) }
                     .disabled(app.isLocked)
-                FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
+                FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...CalendarDay.latestBirthday)
                     .disabled(app.isLocked)
-                TextRow(title: tr("Height"), text: $app.me.height, prompt: "5' 6\"")
-                FormPickerRow(title: tr("Religion"), selection: $app.me.community, options: communities) { $0.isEmpty ? tr("Not set") : tr(word: $0) }
+                HeightRow()
+                CommunityRow()
                 FormPickerRow(title: tr("Mother tongue"), selection: $app.me.tongue, options: [nil] + MyProfile.Tongue.allCases) { t in
                     guard let t else { return tr("Not set") }
                     let name = tr(word: t.rawValue)
@@ -34,9 +34,9 @@ struct EditProfileView: View {
             }
 
             GroupedSection(header: tr("Work and education"), uppercaseHeader: false) {
-                TextRow(title: tr("Education"), text: $app.me.education, prompt: tr("Degree, school"))
-                TextRow(title: tr("Profession"), text: $app.me.job, prompt: tr("What you do"), content: .jobTitle)
-                TextRow(title: tr("Lives in"), text: $app.me.city, prompt: tr("City"), content: .addressCity)
+                SuggestionRow(title: tr("Education"), list: Suggestion.education, text: $app.me.education, limit: 100)
+                SuggestionRow(title: tr("Profession"), list: Suggestion.professions, text: $app.me.job, limit: 100)
+                SuggestionRow(title: tr("Lives in"), list: Suggestion.towns, text: $app.me.city)
             }
 
             GroupedSection(header: tr("About me"), footer: tr("Shown on your profile to people who fit what they're looking for."),
@@ -64,12 +64,6 @@ struct EditProfileView: View {
         })
         .onChange(of: app.me.seeking) { Task { await app.refreshChart() } }
         .tint(c.pri)
-    }
-
-    /// The list to choose from, and what was typed at sign-up.
-    private var communities: [String] {
-        let mine = app.me.community
-        return MyProfile.communities.contains(mine) ? MyProfile.communities : [mine] + MyProfile.communities
     }
 
     private var verificationRow: some View {

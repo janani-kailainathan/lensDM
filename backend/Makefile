@@ -35,7 +35,7 @@ people: ## Add made-up people to a running dev server; TO=<username> also sends 
 	go run ./cmd/people -to "$(TO)"
 
 end-trial: ## End the free month of TO=<username> on the dev database, to try paying
-	@echo "UPDATE accounts SET trial_ends_at = NOW() WHERE person_id = (SELECT person_id FROM profiles WHERE handle = :'handle')" \
+	@echo "UPDATE accounts SET trial_ends_at = NOW() WHERE person_id = (SELECT person_id FROM profiles WHERE handle IN (:'handle', :'handle' || '.lens') ORDER BY handle = :'handle' DESC LIMIT 1)" \
 		| $(COMPOSE) exec -T postgres psql -U lensdm -d lensdm -v handle="$(TO)"
 
 docs: up ## Run the API with docs at http://localhost:8080/docs

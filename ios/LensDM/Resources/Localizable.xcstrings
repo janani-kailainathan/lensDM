@@ -818,7 +818,7 @@
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "உங்கள் புகைப்படங்களைச் சேருங்கள்"
+            "value" : "உங்கள் புகைப்படங்கள்"
           }
         }
       }
@@ -912,54 +912,6 @@
         }
       }
     },
-    "Allow the camera and microphone in Settings › Apps › LensDM." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone හි Settings › Apps › LensDM තුළ කැමරාවට සහ මයික්‍රෆෝනයට අවසර දෙන්න."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone-இன் Settings › Apps › LensDM இல் கேமராவையும் ஒலிவாங்கியையும் அனுமதிக்கவும்."
-          }
-        }
-      }
-    },
-    "Allow the camera in Settings › Apps › LensDM." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone හි Settings › Apps › LensDM තුළ කැමරාවට අවසර දෙන්න."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone-இன் Settings › Apps › LensDM இல் கேமராவை அனுமதிக்கவும்."
-          }
-        }
-      }
-    },
-    "Allow the microphone in Settings › Apps › LensDM." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "සැකසීම් › යෙදුම් › LensDM තුළ මයික්‍රෆෝනයට අවසර දෙන්න."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "அமைப்புகள் › செயலிகள் › LensDM இல் மைக்ரோஃபோனை அனுமதிக்கவும்."
-          }
-        }
-      }
-    },
     "An NIC number has 12 digits, or 9 digits and V or X." : {
       "localizations" : {
         "si" : {
@@ -1039,22 +991,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "தோற்றம்"
-          }
-        }
-      }
-    },
-    "As on your ID" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "හැඳුනුම්පතේ ඇති පරිදි"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "அடையாள ஆவணத்தில் உள்ளபடி"
           }
         }
       }
@@ -1506,6 +1442,22 @@
     "Capture mode" : {
       "shouldTranslate" : false
     },
+    "Change" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "වෙනස් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "மாற்றவும்"
+          }
+        }
+      }
+    },
     "Chats" : {
       "localizations" : {
         "si" : {
@@ -1617,22 +1569,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "புகைப்படங்களைத் தேர்ந்தெடு"
-          }
-        }
-      }
-    },
-    "Choose your language" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබගේ භාෂාව තෝරන්න"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்"
           }
         }
       }
@@ -1895,18 +1831,18 @@
         }
       }
     },
-    "Degree, school" : {
+    "Default" : {
       "localizations" : {
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "උපාධිය, පාසල"
+            "value" : "පෙරනිමිය"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "பட்டம், பாடசாலை"
+            "value" : "இயல்புநிலை"
           }
         }
       }
@@ -2253,18 +2189,66 @@
         }
       }
     },
-    "e.g. Sinhala Buddhist" : {
+    "e.g. %@" : {
       "localizations" : {
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "උදා. සිංහල බෞද්ධ"
+            "value" : "උදා. %@"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "எ.கா. தமிழ் இந்து"
+            "value" : "எ.கா. %@"
+          }
+        }
+      }
+    },
+    "e.g. Amaya" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "උදා. අමායා"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எ.கா. அமலா"
+          }
+        }
+      }
+    },
+    "e.g. amaya" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "උදා. amaya"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எ.கா. amala"
+          }
+        }
+      }
+    },
+    "e.g. Perera" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "උදා. පෙරේරා"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "எ.கா. பெரேரா"
           }
         }
       }
@@ -3284,6 +3268,22 @@
         }
       }
     },
+    "iOS asks only once. Turn it on in Settings, then come back." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS අසන්නේ එක් වරක් පමණි. සැකසීම් තුළ එය සක්‍රිය කර ආපසු එන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ஒரு முறை மட்டுமே கேட்கும். அமைப்புகளில் அதை இயக்கிவிட்டுத் திரும்பி வாருங்கள்."
+          }
+        }
+      }
+    },
     "Keep private things private" : {
       "localizations" : {
         "si" : {
@@ -3753,22 +3753,6 @@
         }
       }
     },
-    "Match using" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ගැළපීම බලන ක්‍රම"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பொருத்தம் பார்க்கும் முறைகள்"
-          }
-        }
-      }
-    },
     "Match, %@" : {
       "localizations" : {
         "si" : {
@@ -3870,22 +3854,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்கள் துணையைச் சந்தியுங்கள்,\nபின் குடும்பத்தைச் சந்தியுங்கள்."
-          }
-        }
-      }
-    },
-    "Menus, captions and suggestions will use this." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "යෙදුම මෙම භාෂාවෙන් පෙන්වනු ඇත."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "செயலி இந்த மொழியில் இருக்கும்."
           }
         }
       }
@@ -4451,6 +4419,22 @@
     "Nobody here yet" : {
       "shouldTranslate" : false
     },
+    "Non-believer" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "විශ්වාසයක් නැත"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நம்பிக்கை இல்லை"
+          }
+        }
+      }
+    },
     "Not Interested" : {
       "shouldTranslate" : false
     },
@@ -4710,6 +4694,182 @@
         }
       }
     },
+    "Open Settings" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සැකසීම් විවෘත කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "அமைப்புகளைத் திற"
+          }
+        }
+      }
+    },
+    "Photos of your ID" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ හැඳුනුම්පතේ ඡායාරූප"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் அடையாள ஆவணத்தின் படங்கள்"
+          }
+        }
+      }
+    },
+    "Preference" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කැමැත්ත"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "விருப்பம்"
+          }
+        }
+      }
+    },
+    "Profile photo" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පැතිකඩ ඡායාරූපය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "சுயவிவரப் புகைப்படம்"
+          }
+        }
+      }
+    },
+    "Still needed: %@" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තව අවශ්‍යයි: %@"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இன்னும் தேவை: %@"
+          }
+        }
+      }
+    },
+    "The camera is off for LensDM" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LensDM සඳහා කැමරාව අක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LensDM-க்கு கேமரா முடக்கப்பட்டுள்ளது"
+          }
+        }
+      }
+    },
+    "The microphone is off for LensDM" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LensDM සඳහා මයික්‍රෆෝනය අක්‍රියයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LensDM-க்கு மைக்ரோஃபோன் முடக்கப்பட்டுள்ளது"
+          }
+        }
+      }
+    },
+    "Were you born on %@?" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ ඉපදුණේ %@ දිනද?"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் பிறந்த திகதி %@ சரியா?"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔව්"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஆம்"
+          }
+        }
+      }
+    },
+    "You chose Non-believer, so there are no horoscope matches." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ “විශ්වාසයක් නැත” තෝරා ඇති නිසා කේන්දර ගැළපීම් නොපෙන්වයි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் “நம்பிக்கை இல்லை” என்று தேர்ந்தெடுத்ததால் ஜாதகப் பொருத்தங்கள் காட்டப்படவில்லை."
+          }
+        }
+      }
+    },
+    "Your language" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ භාෂාව"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் மொழி"
+          }
+        }
+      }
+    },
     "online" : {
       "shouldTranslate" : false
     },
@@ -4773,22 +4933,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ஒருவரின் சுயவிவரத்தைத் திறந்து விருப்பக் கோரிக்கை அனுப்புங்கள். அவர் ஏற்றால் நீங்கள் இணைந்துவிட்டீர்கள்: ஒருவரின் முழுப் பெயரை மற்றவர் பார்க்கலாம், உரையாடலாம். 24 மணி நேரத்தில் 10 கோரிக்கைகள் அனுப்பலாம்."
-          }
-        }
-      }
-    },
-    "Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අත්‍යවශ්‍ය නොවේ. එය එක් කළහොත් ඔබ තෝරන ක්‍රමවලින් ගැළපීම පෙන්වයි. ඔබ පිළිගත් අයට පමණක් ඔබගේ කේන්දරය දැකිය හැක."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "கட்டாயமில்லை. சேர்த்தால், நீங்கள் தேர்ந்தெடுக்கும் முறைகளில் பொருத்தம் காட்டப்படும். நீங்கள் ஏற்றுக்கொண்டவர்கள் மட்டுமே உங்கள் ஜாதகத்தைப் பார்க்கலாம்."
           }
         }
       }
@@ -5894,22 +6038,6 @@
     "Refresh" : {
       "shouldTranslate" : false
     },
-    "Religion" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ආගම"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "மதம்"
-          }
-        }
-      }
-    },
     "Remix" : {
       "shouldTranslate" : false
     },
@@ -6136,22 +6264,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "புகார்களும் தடைகளும் இங்கு மட்டுமே செயல்படும். உடனே வேறு செயலிக்கு மாற விரும்புபவரிடம் கவனமாக இருங்கள்."
-          }
-        }
-      }
-    },
-    "Required" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අත්‍යවශ්‍යයි"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "கட்டாயம்"
           }
         }
       }
@@ -6407,6 +6519,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "மோசடி அல்லது பணம் கேட்பது"
+          }
+        }
+      }
+    },
+    "Search or type your own" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සොයන්න, නැතහොත් ඔබම ලියන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "தேடுங்கள் அல்லது நீங்களே எழுதுங்கள்"
           }
         }
       }
@@ -6908,22 +7036,6 @@
     "Start recording" : {
       "shouldTranslate" : false
     },
-    "Start with a clear photo of your face. You need one to get verified and match." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබගේ මුහුණ පැහැදිලිව පෙනෙන ඡායාරූපයකින් අරඹන්න. තහවුරු වීමට සහ ගැළපීමට එකක් අවශ්‍යයි."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "உங்கள் முகம் தெளிவாகத் தெரியும் புகைப்படத்துடன் தொடங்குங்கள். சரிபார்ப்புக்கும் இணைப்புக்கும் இது தேவை."
-          }
-        }
-      }
-    },
     "Started following you" : {
       "localizations" : {
         "si" : {
@@ -7105,22 +7217,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "தமிழ்"
-          }
-        }
-      }
-    },
-    "Tamil, traditional tables" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "දෙමළ, සාම්ප්‍රදායික වගු"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "தமிழ், பாரம்பரிய வாக்கியம்"
           }
         }
       }
@@ -7545,22 +7641,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "இது இப்போது கிடைக்கவில்லை."
-          }
-        }
-      }
-    },
-    "This is what matches see first. You can edit it anytime." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අන් අය මුලින්ම දකින්නේ මෙයයි. ඔබට එය ඕනෑම විටක වෙනස් කළ හැක."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "மற்றவர்கள் முதலில் பார்ப்பது இதைத்தான். எப்போது வேண்டுமானாலும் மாற்றலாம்."
           }
         }
       }
@@ -8200,6 +8280,22 @@
     "Uploaded · tap to remove" : {
       "shouldTranslate" : false
     },
+    "Use “%@”" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” යොදන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” என்பதைப் பயன்படுத்து"
+          }
+        }
+      }
+    },
     "Use sound" : {
       "localizations" : {
         "si" : {
@@ -8481,22 +8577,6 @@
         }
       }
     },
-    "We work out your star, rasi and life path from these." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "මේවායින් අපි ඔබගේ නැකත, රාශිය සහ ජීවන මාර්ග අංකය ගණනය කරමු."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "இவற்றிலிருந்து உங்கள் நட்சத்திரம், ராசி, வாழ்க்கை எண் ஆகியவற்றைக் கணிக்கிறோம்."
-          }
-        }
-      }
-    },
     "We'll let you know within 24 hours." : {
       "localizations" : {
         "si" : {
@@ -8625,22 +8705,6 @@
         }
       }
     },
-    "What you do" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබ කරන රැකියාව"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "நீங்கள் செய்யும் தொழில்"
-          }
-        }
-      }
-    },
     "Whatever the reason: a hospital bill, a visa, a gift stuck at customs, an investment. Report anyone who asks." : {
       "localizations" : {
         "si" : {
@@ -8694,22 +8758,6 @@
     },
     "When you match with someone, your chat appears here." : {
       "shouldTranslate" : false
-    },
-    "Where you live" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබ ජීවත් වන තැන"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "நீங்கள் வசிக்கும் இடம்"
-          }
-        }
-      }
     },
     "Who can see my chart" : {
       "localizations" : {
@@ -9142,22 +9190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்."
-          }
-        }
-      }
-    },
-    "You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබගේ වයස 18 හෝ ඊට වැඩි විය යුතුය. වාසගම පෙනෙන්නේ ඔබ සමඟ ගැළපුණු අයට පමණි. පරිශීලක නාමයේ ඉංග්‍රීසි අකුරු, ඉලක්කම්, තිත් සහ යටි ඉරි තිබිය හැක."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும். குடும்பப் பெயரை உங்களுடன் இணைந்தவர்கள் மட்டுமே பார்ப்பார்கள். பயனர்பெயரில் ஆங்கில எழுத்துகள், இலக்கங்கள், புள்ளி, அடிக்கோடு இருக்கலாம்."
           }
         }
       }

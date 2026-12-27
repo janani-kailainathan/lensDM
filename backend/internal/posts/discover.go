@@ -65,7 +65,7 @@ func (s *Service) Search(ctx context.Context, viewerID, q string, after httpx.Cu
 	if q == "" || utf8.RuneCountInString(q) > maxQuery || !utf8.ValidString(q) || strings.ContainsRune(q, 0) {
 		return List{}, invalid("q must have 1 to %d characters", maxQuery)
 	}
-	where, args := ` AND (strpos(lower(po.caption), lower($5)) > 0 OR p.handle = lower($5))`, []any{viewerID, after.Time, after.ID, limit + 1, strings.TrimPrefix(q, "@")}
+	where, args := ` AND (strpos(lower(po.caption), lower($5)) > 0 OR p.handle IN (lower($5), lower($5) || '.lens'))`, []any{viewerID, after.Time, after.ID, limit + 1, strings.TrimPrefix(q, "@")}
 	if tag, ok := strings.CutPrefix(q, "#"); ok {
 		where = ` AND EXISTS (SELECT 1 FROM regexp_matches(po.caption, $6, 'g') t(m) WHERE lower(t.m[1]) = lower($5))`
 		args[4] = tag

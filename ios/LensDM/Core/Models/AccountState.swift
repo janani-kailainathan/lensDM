@@ -73,6 +73,14 @@ enum CalendarDay {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
     }
 
+    /// Nobody younger may join.
+    static var latestBirthday: Date { calendar.date(byAdding: .year, value: -18, to: .now) ?? .now }
+
+    /// Where the date picker starts: 1 January, 18 years ago.
+    static var firstBirthday: Date {
+        date(from: "\(calendar.component(.year, from: .now) - 18)-1-1") ?? latestBirthday
+    }
+
     static func age(_ born: Date) -> Int { calendar.dateComponents([.year], from: born, to: .now).year ?? 0 }
 }
 

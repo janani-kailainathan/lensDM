@@ -113,7 +113,7 @@ struct PeopleListView: View {
 
     private var filtered: [Row] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return rows.filter { q.isEmpty || "\($0.person.name) \($0.person.handle)".lowercased().contains(q) }
+        return rows.filter { q.isEmpty || "\($0.person.name) \(Username.typed($0.person.handle))".lowercased().contains(q) }
     }
 
     private var rows: [Row] {

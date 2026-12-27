@@ -134,7 +134,7 @@ func (s *Service) ReportPublicly(ctx context.Context, in PublicReport) error {
 	var today int
 	err = s.pool.QueryRow(ctx, `
 SELECT id::text, (SELECT count(*) FROM reports WHERE reporter_email IS NOT NULL AND created_at > NOW() - INTERVAL '1 day')
-FROM profiles WHERE handle = $1`, in.Handle).Scan(&profileID, &today)
+FROM profiles WHERE handle IN ($1, $1 || '.lens') ORDER BY handle = $1 DESC LIMIT 1`, in.Handle).Scan(&profileID, &today)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Problem("There is no profile with this username. Check the spelling.")
 	}

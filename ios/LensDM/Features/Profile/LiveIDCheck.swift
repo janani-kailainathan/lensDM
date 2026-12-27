@@ -10,6 +10,7 @@ struct LiveIDCheck: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
     @State private var passport = false
     @State private var country = "LK"
     @State private var number = ""
@@ -17,6 +18,7 @@ struct LiveIDCheck: View {
     @State private var back: Data?
     @State private var video: Data?
     @State private var capture: Capture?
+    @State private var refused: Access?
     @State private var busy = false
     @State private var sending = false
     #if DEBUG
@@ -24,10 +26,28 @@ struct LiveIDCheck: View {
     @State private var picked: PhotosPickerItem?
     #endif
 
-    private var ready: Bool {
-        !number.trimmingCharacters(in: .whitespaces).isEmpty && front != nil && (passport || back != nil) && video != nil
-            && !app.me.photos.isEmpty
+    /// iOS closes an app when its camera or microphone is switched in Settings.
+    /// The next start, if soon, opens this page again.
+    static var reopens: Bool {
+        get { UserDefaults.standard.double(forKey: "idCheckReopens") > Date.now.timeIntervalSince1970 - 3600 }
+        set { UserDefaults.standard.set(newValue ? Date.now.timeIntervalSince1970 : 0, forKey: "idCheckReopens") }
     }
+
+    private var ready: Bool {
+        missing.isEmpty
+    }
+
+    /// What is still to add, from the top of the page.
+    private var missing: [String] {
+        var list: [String] = []
+        if app.me.photos.isEmpty { list.append(tr("Profile photo")) }
+        if number.trimmingCharacters(in: .whitespaces).isEmpty { list.append(passport ? tr("Passport number") : tr("NIC number")) }
+        if front == nil { list.append(passport ? tr("Passport photo page") : tr("Front of NIC")) }
+        if !passport && back == nil { list.append(tr("Back of NIC")) }
+        if video == nil { list.append(tr("Selfie video")) }
+        return list
+    }
+    private var hasStarted: Bool { !number.isEmpty || front != nil || back != nil || video != nil }
 
     var body: some View {
         Group {
@@ -36,6 +56,10 @@ struct LiveIDCheck: View {
             case .pending: result("hourglass", tr("We're checking your ID"), tr("This usually takes up to 24 hours. You can use the app in the meantime."))
             case .none, .rejected: form
             }
+        }
+        .accessAlert($refused) { Self.reopens = true }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Self.reopens = false } // iOS let the app live
         }
         .fullScreenCover(item: $capture) { capture in
             CameraCapture(capture: capture) { file in
@@ -81,25 +105,21 @@ struct LiveIDCheck: View {
                         .textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
                 }
             }
-            if app.me.photos.isEmpty { PhotosSection(note: tr("Add a photo of yourself first. We compare it with your video.")) }
+            if app.me.photos.isEmpty { PhotosSection(title: tr("Profile photo"), note: tr("Add a photo of yourself first. We compare it with your video.")) }
             GroupedSection(header: tr("Your ID"), footer: tr("Your name and birthday in LensDM must be the ones on your ID.")) {
-                Picker("ID type", selection: $passport) {
-                    Text("NIC").tag(false)
-                    Text("Passport").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                FormPickerRow(title: tr("ID type"), selection: $passport, options: [false, true]) { $0 ? tr("Passport") : tr("NIC") }
                 if passport {
                     Picker("Country", selection: $country) {
                         ForEach(Self.countries, id: \.code) { Text($0.name).tag($0.code) }
                     }
                     .textStyle(theme.type.body)
                 }
-                TextRow(title: passport ? tr("Passport number") : tr("NIC number"), text: $number, prompt: tr("Required"))
+                TextRow(title: passport ? tr("Passport number") : tr("NIC number"), text: $number,
+                        prompt: tr("e.g. \(passport ? "N1234567" : "199812345678")"))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
             }
-            GroupedSection(header: tr("Photos"), separatorInset: 58) {
+            GroupedSection(header: tr("Photos of your ID"), separatorInset: 58) {
                 row(passport ? tr("Passport photo page") : tr("Front of NIC"), symbol: Icon.idCard.rawValue, isOn: front != nil) { start(.front) }
                 if !passport { row(tr("Back of NIC"), symbol: Icon.flip.rawValue, isOn: back != nil) { start(.back) } }
             }
@@ -116,11 +136,16 @@ struct LiveIDCheck: View {
             back = nil
         }
         .stepButtons {
+            if hasStarted, !missing.isEmpty {
+                Text("Still needed: \(missing.formatted(.list(type: .and, width: .narrow).locale(Language.locale)))")
+                    .textStyle(theme.type.footnote).foregroundStyle(theme.colors.mut)
+                    .multilineTextAlignment(.center)
+            }
             Button(sending ? "Sending…" : busy ? "Please wait…" : "Send for review", action: send)
                 .buttonStyle(.ld(.primary, size: .large, enabled: ready && !busy && !sending))
                 .disabled(!ready || busy || sending)
             Button(inSheet ? "Not now" : "Do this later", action: done)
-                .buttonStyle(.ld(.link, size: .compact))
+                .buttonStyle(.stepSecondary)
                 .disabled(sending)
         }
         .tint(theme.colors.pri)
@@ -172,11 +197,9 @@ struct LiveIDCheck: View {
             return
         }
         Task {
-            if await Capture.allowed(video: what.isVideo) {
-                capture = what
-            } else {
-                app.showToast(tr("Allow the camera and microphone in Settings › Apps › LensDM."))
-            }
+            // Both at once: a trip to Settings later would lose the photos.
+            refused = await Capture.refused(video: true)
+            if refused == nil { capture = what }
         }
     }
 

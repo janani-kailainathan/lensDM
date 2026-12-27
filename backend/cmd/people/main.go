@@ -50,7 +50,8 @@ var everyone = []made{
 	{"Fathima", "Rizwan", "female", "1999-10-17", "Kattankudy", "Pharmacist", "BPharm", "Muslim", "Tamil", "", 155, false, "", [2]string{"First post here", "Hello from the east coast"}},
 }
 
-func (m made) handle() string { return prefix + strings.ToLower(m.first) }
+func (m made) login() string  { return prefix + strings.ToLower(m.first) }
+func (m made) handle() string { return m.login() + ".lens" }
 
 type client struct{ token string }
 
@@ -141,7 +142,7 @@ func main() {
 }
 
 func run(ctx context.Context, to string) error {
-	if _, err := signIn(everyone[0].handle()); err != nil {
+	if _, err := signIn(everyone[0].login()); err != nil {
 		return fmt.Errorf("the server does not answer; start it with `make run` in another window (%w)", err)
 	}
 	pool, err := pgxpool.New(ctx, database)
@@ -153,7 +154,7 @@ func run(ctx context.Context, to string) error {
 	clients := make([]client, len(everyone))
 	fresh := make([]bool, len(everyone))
 	for i, m := range everyone {
-		if clients[i], err = signIn(m.handle()); err != nil {
+		if clients[i], err = signIn(m.login()); err != nil {
 			return err
 		}
 		if fresh[i], err = add(ctx, pool, clients[i], m, i); err != nil {
@@ -273,7 +274,7 @@ WHERE id = (SELECT person_id FROM profiles WHERE handle = $1)`, m.handle(), m.fi
 // meet sends interests to one person and accepts that person's own.
 func meet(ctx context.Context, pool *pgxpool.Pool, clients []client, to string) error {
 	var id, gender string
-	if err := pool.QueryRow(ctx, `SELECT p.id::text, d.gender FROM profiles p JOIN profile_details d ON d.profile_id = p.id WHERE p.handle = $1`, to).Scan(&id, &gender); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT p.id::text, d.gender FROM profiles p JOIN profile_details d ON d.profile_id = p.id WHERE p.handle IN ($1, $1 || '.lens') ORDER BY p.handle = $1 DESC LIMIT 1`, to).Scan(&id, &gender); err != nil {
 		return fmt.Errorf("nobody has the username %q; sign up in the app first (%w)", to, err)
 	}
 	sent := 0

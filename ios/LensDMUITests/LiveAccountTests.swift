@@ -58,6 +58,24 @@ final class LiveAccountTests: XCTestCase {
         app.buttons[option].tap()
     }
 
+    /// Opens a row's list, searches it and picks from it.
+    @MainActor
+    func pick(_ option: String, for title: String, typing text: String, in app: XCUIApplication) {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        let search = app.searchFields.firstMatch
+        if !search.exists { // not open yet
+            for _ in 0..<4 where !row.isInClear { app.swipeUp(velocity: .slow) }
+            row.tap()
+        }
+        XCTAssertTrue(search.waitForExistence(timeout: 5), app.debugDescription)
+        search.tap()
+        search.typeText(text)
+        XCTAssertTrue(app.buttons[option].waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "pick-" + text)
+        app.buttons[option].tap()
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func setBirthYear(_ app: XCUIApplication, _ year: String) {
         app.datePickers.firstMatch.buttons.firstMatch.tap()
@@ -73,7 +91,7 @@ final class LiveAccountTests: XCTestCase {
     /// The first two steps: language and "About you".
     @MainActor
     private func signUp(_ app: XCUIApplication, username: String, bride: Bool = false) {
-        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10))
         app.buttons["Continue"].tap()
         let next = app.buttons["Continue"]
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 5))
@@ -83,10 +101,28 @@ final class LiveAccountTests: XCTestCase {
         app.typeText("Perera\n") // then to the username
         let atUsername = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Username"])
         XCTAssertEqual(XCTWaiter().wait(for: [atUsername], timeout: 5), .completed)
-        app.typeText("\n") // and past it, still empty
+        let suggested = app.textFields["Username"]
+        let ending = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value MATCHES 'amaya[0-9]*'"), object: suggested)
+        XCTAssertEqual(XCTWaiter().wait(for: [ending], timeout: 5), .completed, "no username was suggested")
+        sleep(1)
+        app.typeText("Nila K") // instead of the suggestion
+        XCTAssertEqual(suggested.value as? String, "nila.k")
+        XCTAssertTrue(app.staticTexts[".lens"].exists)
+        snap(app, "username")
+        app.staticTexts["About you"].tap() // outside the field
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "a tap outside left the keyboard open")
         XCTAssertTrue(next.waitForExistence(timeout: 5))
-        XCTAssertFalse(next.isEnabled, "went on without a username")
-        replace(app.textFields["Username"], with: username + "\n")
+        app.textFields["Last name"].tap() // from one field to another it stays
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.textFields["First name"].tap()
+        sleep(1)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard closed between two fields")
+        app.staticTexts[".lens"].tap() // the cursor goes to the end of the name
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + username)
+        XCTAssertEqual(suggested.value as? String, username)
+        app.typeText("\n")
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(next.isEnabled, "went on without choosing bride or groom")
         choose(bride ? "Bride" : "Groom", for: "I am a", in: app)
@@ -99,7 +135,7 @@ final class LiveAccountTests: XCTestCase {
     @MainActor
     func testCameraForIDCheck() {
         let name = "uitest\(Int(Date().timeIntervalSince1970))c"
-        let app = launch(signedOut: true)
+        var app = launch(signedOut: true)
         signIn(app, name)
         signUp(app, username: name)
         for title in ["Add your photos", "Your horoscope"] {
@@ -126,6 +162,44 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         open("Selfie video")
         XCTAssertTrue(app.scrollViews.images.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+
+        // After a no to the camera, the app leads to Settings.
+        app.terminate()
+        app.resetAuthorizationStatus(for: .camera)
+        app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Me"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Verification'")).firstMatch.tap()
+        choose("Passport", for: "ID type", in: app)
+        XCTAssertTrue(app.staticTexts["Country"].waitForExistence(timeout: 5), app.debugDescription)
+        // Says why it can't be sent: this account has no profile photo.
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Still needed'")).firstMatch.exists)
+        snap(app, "passport")
+        for _ in 0..<3 where app.textFields["Passport number"].frame.maxY > send.frame.minY - 20 { app.swipeUp(velocity: .slow) }
+        replace(app.textFields["Passport number"], with: "N1234567\n")
+        let needed = app.staticTexts["Still needed: Profile photo, Passport photo page, Selfie video"]
+        XCTAssertTrue(needed.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(send.isEnabled)
+        snap(app, "needed")
+        let page = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Passport photo page'")).firstMatch
+        for _ in 0..<4 where !page.isHittable || page.frame.maxY > send.frame.minY { app.swipeUp() }
+        page.tap()
+        XCTAssertTrue(alerts.firstMatch.waitForExistence(timeout: 5))
+        alerts.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don'")).firstMatch.tap()
+        let off = app.alerts["The camera is off for LensDM"]
+        XCTAssertTrue(off.waitForExistence(timeout: 5), app.debugDescription)
+        snap(app, "camera-off")
+        off.buttons["Open Settings"].tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.Preferences").wait(for: .runningForeground, timeout: 10))
+        app.terminate() // as iOS does when the camera is switched on
+        app = launch()
+        XCTAssertTrue(app.staticTexts["Get verified"].waitForExistence(timeout: 15), "the ID check did not open again")
+        app.terminate()
+        app = launch()
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Get verified"].waitForExistence(timeout: 3), "it opens every time")
+        app.terminate()
+        app.resetAuthorizationStatus(for: .camera) // for the other tests
     }
 
     // MARK: Feed
@@ -133,8 +207,9 @@ final class LiveAccountTests: XCTestCase {
     /// Talks to the server as someone else.
     struct Other {
         let api: String
-        let name: String
+        let name: String // for signing in
         var token = ""
+        var handle: String { name + ".lens" }
 
         @discardableResult
         func call(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
@@ -154,7 +229,7 @@ final class LiveAccountTests: XCTestCase {
         static func signUp(_ api: String, _ name: String, firstName: String = "Kavin", gender: String = "male") async throws -> Other {
             var o = Other(api: api, name: name)
             o.token = try await o.call("POST", "auth/dev", ["name": name])["token"] as! String
-            try await o.call("PUT", "me/profile", ["handle": name, "first_name": firstName, "last_name": "Secret", "gender": gender,
+            try await o.call("PUT", "me/profile", ["handle": o.handle, "first_name": firstName, "last_name": "Secret", "gender": gender,
                                                   "date_of_birth": "1996-02-03", "city": "Kandy", "job": "Doctor", "community": "Tamil Hindu"])
             return o
         }
@@ -206,7 +281,7 @@ final class LiveAccountTests: XCTestCase {
     /// Four people with three posts each: more than one page of the feed.
     @MainActor
     func testFeedPostsAndSafety() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n1"
         for p in 0..<4 {
             let other = try await Other.signUp(api, base + "p\(p)")
             for n in 0..<3 { try await other.post("Post \(p)\(n)", photos: p == 3 && n == 2 ? 2 : 1) }
@@ -214,7 +289,7 @@ final class LiveAccountTests: XCTestCase {
         let name = base + "f"
         var app = newAccount(name)
 
-        let handle = { (p: Int) in app.buttons["@\(base)p\(p)"].firstMatch }
+        let handle = { (p: Int) in app.buttons["@\(base)p\(p).lens"].firstMatch }
         let top = { (label: String) in // the visible one; the feed keeps its neighbours too
             app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { $0.isHittable }
         }
@@ -271,7 +346,7 @@ final class LiveAccountTests: XCTestCase {
                 .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.15)))
             usleep(700_000)
         }
-        app.buttons.matching(NSPredicate(format: "label == %@", "@\(base)p0")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
+        app.buttons.matching(NSPredicate(format: "label == %@", "@\(base)p0.lens")).allElementsBoundByIndex.first { $0.isHittable }?.tap()
         XCTAssertTrue(app.staticTexts["Post 00"].waitForExistence(timeout: 5), "the second page is missing")
 
         // Unblocking
@@ -300,7 +375,7 @@ final class LiveAccountTests: XCTestCase {
 
     @MainActor
     func testMoreSettings() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n2"
         let (me, man, chat) = try await matched(base)
         try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Hello"])
         let other = try await Other.signUp(api, base + "z", firstName: "Lahiru")
@@ -309,7 +384,7 @@ final class LiveAccountTests: XCTestCase {
 
         let app = launch(signedOut: true)
         signIn(app, me.name)
-        let post = app.buttons["@\(other.name)"].firstMatch
+        let post = app.buttons["@\(other.handle)"].firstMatch
         XCTAssertTrue(post.waitForExistence(timeout: 15), app.debugDescription)
 
         // Who was active, in a chat
@@ -400,7 +475,7 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 5), app.debugDescription)
         snap(app, "draftopen")
         app.buttons["Post"].tap()
-        XCTAssertTrue(app.buttons["@" + me.name].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.buttons["@" + me.handle].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
         app.tabBars.buttons["Me"].tap()
         app.buttons["Settings"].tap()
         XCTAssertTrue(row("Match preferences").waitForExistence(timeout: 5))
@@ -415,7 +490,7 @@ final class LiveAccountTests: XCTestCase {
         let man = try await Other.signUp(api, name + "man", firstName: "Kasun")
         try await man.post("Worth keeping", photos: 1)
         let app = newAccount(name, bride: true)
-        let author = app.buttons["@" + name + "man"].firstMatch
+        let author = app.buttons["@" + name + "man.lens"].firstMatch
         let more = { app.buttons.matching(NSPredicate(format: "label == 'More'")).allElementsBoundByIndex.first { $0.isHittable } }
         XCTAssertTrue(author.waitForExistence(timeout: 15), app.debugDescription)
         sleep(1)
@@ -642,7 +717,7 @@ final class LiveAccountTests: XCTestCase {
         app.tabBars.buttons["Me"].tap()
         XCTAssertTrue(app.buttons["Post 1"].waitForExistence(timeout: 10), app.debugDescription)
         app.buttons["Post 1"].tap()
-        XCTAssertTrue(app.navigationBars["@" + name].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["@" + name + ".lens"].waitForExistence(timeout: 5))
         let sound = app.buttons["Turn sound on"].firstMatch
         XCTAssertTrue(sound.waitForExistence(timeout: 5))
         sound.tap()
@@ -693,13 +768,13 @@ final class LiveAccountTests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("#trip\(time)")
-        let post = found("Post by @\(men["Mahesh"]!.name)")
+        let post = found("Post by @\(men["Mahesh"]!.handle)")
         XCTAssertTrue(post.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(found("Post by @\(men["Suresh"]!.name)").exists)
+        XCTAssertTrue(found("Post by @\(men["Suresh"]!.handle)").exists)
         XCTAssertFalse(found("Mahesh").exists)
         snap(app, "discover-tag")
         post.tap()
-        XCTAssertTrue(app.navigationBars["@\(men["Mahesh"]!.name)"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["@\(men["Mahesh"]!.handle)"].waitForExistence(timeout: 5), app.debugDescription)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(post.waitForExistence(timeout: 5))
         search.tap()
@@ -717,7 +792,7 @@ final class LiveAccountTests: XCTestCase {
 
     @MainActor
     func testBestFits() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n3"
         // Names no other test uses, because the list shows everyone who fits.
         for name in ["Kumaran", "Lakshan", "Devan"] {
             let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)
@@ -736,12 +811,26 @@ final class LiveAccountTests: XCTestCase {
         snap(app, "nochart")
         app.buttons["Add birth details"].tap()
         XCTAssertTrue(app.buttons["My chart"].isSelected)
+        let nonBeliever = app.buttons["Non-believer"]
+        for _ in 0..<3 where !nonBeliever.isInClear { app.swipeUp(velocity: .slow) }
+        nonBeliever.tap()
+        XCTAssertTrue(nonBeliever.isSelected)
 
         try await me.addBirth()
         app.terminate()
         app = launch()
         XCTAssertTrue(app.tabBars.buttons["Horoscope"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Horoscope"].tap()
+        // Still a non-believer after a restart, though there is a chart now.
+        XCTAssertTrue(app.staticTexts["You chose Non-believer, so there are no horoscope matches."].waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "nonbeliever")
+        app.buttons["Change"].tap()
+        let believes = app.buttons["Non-believer"]
+        for _ in 0..<3 where !believes.isInClear { app.swipeUp(velocity: .slow) }
+        believes.tap()
+        XCTAssertFalse(believes.isSelected)
+        for _ in 0..<4 where !app.buttons["Matches"].isHittable { app.swipeDown() }
+        app.buttons["Matches"].tap()
         let row = { (name: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS '/10'", name)).firstMatch }
         XCTAssertTrue(row("Kumaran").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(row("Lakshan").exists)
@@ -779,7 +868,7 @@ final class LiveAccountTests: XCTestCase {
     @MainActor
     func testRequestsAndMatches() async throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n4"
         var men: [String: Other] = [:]
         for name in ["Arun", "Bala", "Chandran", "Dev"] {
             let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)
@@ -922,7 +1011,7 @@ final class LiveAccountTests: XCTestCase {
     @MainActor
     func testNotifications() async throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_PUSH"] == nil, "nobody to send notifications")
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n5"
         let (me, man, chat) = try await matched(base)
         try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Hello from Arun"])
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -1062,7 +1151,7 @@ final class LiveAccountTests: XCTestCase {
 
     @MainActor
     func testChat() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n6"
         let (me, man, chat) = try await matched(base)
         func say(_ text: String) async throws {
             try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": text])
@@ -1157,7 +1246,7 @@ final class LiveAccountTests: XCTestCase {
     /// someone who restarts it when a post says "restart server".
     @MainActor
     func testChatAfterOutage() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n7"
         let (me, man, chat) = try await matched(base)
         for n in 1...45 {
             try await man.call("POST", "conversations/\(chat)/messages", ["client_id": UUID().uuidString, "body": "Message number \(n)."])
@@ -1223,7 +1312,7 @@ final class LiveAccountTests: XCTestCase {
         caption.typeText("Hello from Negombo")
         snap(app, "newpost")
         app.buttons["Post"].tap()
-        let mine = app.buttons["@" + name].firstMatch
+        let mine = app.buttons["@" + name + ".lens"].firstMatch
         XCTAssertTrue(mine.waitForExistence(timeout: 20), app.debugDescription)
         sleep(1)
         snap(app, "mine")
@@ -1296,13 +1385,37 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your horoscope"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Porondam"].exists, "porondam comes after launch")
         XCTAssertFalse(app.buttons["Continue"].isEnabled, "went on without birth details")
+        for option in ["Vakya", "Thirukanitham", "Astrology", "Numerology", "Non-believer"] {
+            XCTAssertFalse(app.buttons[option].isSelected, "\(option) was chosen already")
+        }
+        app.buttons["Vakya"].tap()
+        XCTAssertTrue(app.buttons["Vakya"].isSelected)
+        XCTAssertFalse(app.buttons["Astrology"].isSelected)
+        app.buttons["Non-believer"].tap() // needs no birth details
+        XCTAssertTrue(app.staticTexts["Time of birth"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Continue"].isEnabled)
+        XCTAssertFalse(app.buttons["Vakya"].isSelected)
+        XCTAssertFalse(app.buttons["Add later"].exists)
+        snap(app, "nonbeliever")
+        app.buttons["Non-believer"].tap() // nothing again
+        XCTAssertFalse(app.buttons["Non-believer"].isSelected)
+        XCTAssertFalse(app.buttons["Vakya"].isSelected)
+        app.buttons["Vakya"].tap()
+        app.buttons["Astrology"].tap()
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
+        snap(app, "systems")
         app.swipeUp()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Time of birth'")).firstMatch.tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Place of birth'")).firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("Negombo")
+        sleep(1)
+        app.navigationBars.buttons["Close"].firstMatch.tap() // one tap, though the search is open
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5), app.debugDescription)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Place of birth'")).firstMatch.tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        sleep(1)
+        app.typeText("Negombo") // the keyboard is open
         let town = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Negombo'")).firstMatch
         XCTAssertTrue(town.waitForExistence(timeout: 15), app.debugDescription)
         snap(app, "place")
@@ -1375,7 +1488,7 @@ final class LiveAccountTests: XCTestCase {
     /// one's data. And nothing in Settings that isn't real.
     @MainActor
     func testPreferencesAndHelp() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n8"
         let man = try await Other.signUp(api, base + "m") // Tamil Hindu, born in 1996
         try await man.post("Hello", photos: 1)
         let me = try await Other.signUp(api, base + "w", firstName: "Amaya", gender: "female")
@@ -1384,7 +1497,7 @@ final class LiveAccountTests: XCTestCase {
 
         let app = launch(signedOut: true)
         signIn(app, me.name)
-        let handle = app.buttons["@\(man.name)"].firstMatch
+        let handle = app.buttons["@\(man.handle)"].firstMatch
         XCTAssertTrue(handle.waitForExistence(timeout: 15), app.debugDescription)
         let mark = app.staticTexts["Fits your preferences"].firstMatch
         XCTAssertTrue(mark.exists, app.debugDescription)
@@ -1471,7 +1584,7 @@ final class LiveAccountTests: XCTestCase {
 
     @MainActor
     func testAccountFromSignUpToDeletion() {
-        let name = "uitest\(Int(Date().timeIntervalSince1970))"
+        let name = "uitest\(Int(Date().timeIntervalSince1970))n9"
         var app = launch(signedOut: true)
         signIn(app, name)
 
@@ -1490,7 +1603,7 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 10), "signed out after a restart")
         app.tabBars.buttons["Me"].tap()
         XCTAssertTrue(app.staticTexts["Amaya Perera"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["@" + name].exists)
+        XCTAssertTrue(app.staticTexts["@" + name + ".lens"].exists)
 
         // A photo, and changes to the profile
         app.buttons["Edit profile"].tap()
@@ -1501,8 +1614,21 @@ final class LiveAccountTests: XCTestCase {
         photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["Main photo"].waitForExistence(timeout: 20), "the photo was not added")
         app.swipeUp()
-        replace(app.textFields["Height"], with: "168 cm")
-        replace(app.textFields["Profession"], with: "Teacher")
+        choose("4' 6\" · 137 cm", for: "Height", in: app)
+        choose("Tamil Hindu", for: "Community", in: app)
+        pick("Teacher", for: "Profession", typing: "teac", in: app)
+        pick("Use “Toronto”", for: "Lives in", typing: "Toronto", in: app)
+        let city = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lives in'")).firstMatch
+        city.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Close"].firstMatch.tap() // one tap, though the search is open
+        XCTAssertTrue(app.searchFields.firstMatch.waitForNonExistence(timeout: 5), app.debugDescription)
+        city.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("kandy\n") // the keyboard is open, and Return takes the town with that name
+        XCTAssertTrue(app.searchFields.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(city.label.contains("Kandy"), city.label)
+        snap(app, "chosen")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Teacher'")).firstMatch.waitForExistence(timeout: 10))
         snap(app, "me")
@@ -1534,7 +1660,7 @@ final class LiveAccountTests: XCTestCase {
         app.alerts.buttons["Delete account"].tap()
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
         signIn(app, name)
-        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 10), "the old account still exists")
+        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10), "the old account still exists")
         app.buttons["Back"].tap()
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
     }
@@ -1544,7 +1670,7 @@ final class LiveAccountTests: XCTestCase {
     /// Whoever runs the tests stops the server when a post says "long outage".
     @MainActor
     func testStartWithoutServer() async throws {
-        let base = "uitest\(Int(Date().timeIntervalSince1970))"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))n10"
         let (me, man, _) = try await matched(base)
         let first = launch(signedOut: true)
         signIn(first, me.name)
@@ -1562,7 +1688,7 @@ final class LiveAccountTests: XCTestCase {
         app.buttons["Try again"].tap()
         XCTAssertTrue(app.staticTexts["Can't load posts"].waitForExistence(timeout: 12))
         app.tabBars.buttons["Me"].tap()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@" + me.name)).firstMatch
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "@" + me.handle)).firstMatch
             .waitForExistence(timeout: 5), app.debugDescription)
         snap(app, "offline-me")
         app.tabBars.buttons["Horoscope"].tap()

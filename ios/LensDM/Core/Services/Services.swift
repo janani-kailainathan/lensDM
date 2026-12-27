@@ -68,6 +68,8 @@ protocol AccountService {
     func deleteAccount() async throws
 
     func currentUser() async throws -> MyProfile
+    /// A username nobody has yet, like amaya.lens.
+    func freeUsername(_ name: String) async throws -> String
     /// Creates or changes the profile.
     func save(_ profile: MyProfile, dateOfBirth: Date) async throws -> AccountSnapshot
     func save(seeking: PartnerRole) async throws

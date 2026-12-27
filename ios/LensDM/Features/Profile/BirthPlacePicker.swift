@@ -55,6 +55,7 @@ struct BirthPlacePicker: View {
     @State private var search = PlaceSearch()
     @State private var text = ""
     @State private var opening = false
+    @State private var searching = false
 
     var body: some View {
         NavigationStack {
@@ -82,9 +83,13 @@ struct BirthPlacePicker: View {
                 }
             }
             .disabled(opening)
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Town or city")
+            .searchable(text: $text, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Town or city")
             .autocorrectionDisabled()
             .onChange(of: text) { search.search(text) }
+            .onAppear { searching = true }
+            .onChange(of: searching) { _, still in
+                if !still { dismiss() } // the search's own close button closes the page too
+            }
             .navigationTitle("Place of birth")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }

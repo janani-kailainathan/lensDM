@@ -6,6 +6,7 @@ struct PhotosSection: View {
     static let limit = 6
 
     /// Shown under the photos instead of the usual text.
+    var title: String? = nil
     var note: String?
 
     @Environment(AppModel.self) private var app
@@ -15,7 +16,7 @@ struct PhotosSection: View {
     @State private var choosing = false
 
     var body: some View {
-        GroupedSection(header: tr("Photos"), footer: footer, uppercaseHeader: false) {
+        GroupedSection(header: title ?? tr("Photos"), footer: footer, uppercaseHeader: false) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(Array(app.me.photos.enumerated()), id: \.element.id) { i, photo in
                     tile(photo, isMain: i == 0, number: i + 1)

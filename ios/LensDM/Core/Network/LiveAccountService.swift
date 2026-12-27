@@ -182,6 +182,12 @@ final class LiveAccountService: AccountService {
         return try await load()
     }
 
+    func freeUsername(_ name: String) async throws -> String {
+        struct Free: Decodable { let username: String }
+        let free: Free = try await api.get("usernames/free", query: [URLQueryItem(name: "name", value: name)])
+        return free.username
+    }
+
     func save(seeking: PartnerRole) async throws {
         try await changePreferences(["seeking": seeking == .bride ? "bride" : "groom"])
     }

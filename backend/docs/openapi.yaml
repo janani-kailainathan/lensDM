@@ -1761,6 +1761,42 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
 
+  /v1/usernames/free:
+    get:
+      tags: [Profile]
+      operationId: getFreeUsername
+      summary: A username nobody has yet
+      description: |
+        For sign-up: `amaya.lens`, or `amaya2.lens` and so on if that is taken. It is
+        only a suggestion and is not held; people may choose another one that ends with .lens.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: What it starts with, usually the first name in English letters.
+          schema: { type: string, pattern: "^[a-z0-9]{1,20}$" }
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FreeUsername" }
+        "400":
+          description: "`invalid_request`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: "`unauthenticated`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: "`account_not_active`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /v1/best-fits:
     get:
       tags: [Profile]
@@ -2875,7 +2911,7 @@ components:
       type: object
       required: [handle, first_name, date_of_birth, gender]
       properties:
-        handle: { type: string, pattern: "^[a-z0-9_.]{3,30}$" }
+        handle: { type: string, pattern: "^[a-z0-9_.]{3,25}\\.lens$", description: "Ends with .lens. One that doesn't can stay, but not be chosen." }
         first_name: { type: string, maxLength: 50 }
         last_name: { type: string, maxLength: 80 }
         date_of_birth: { type: string, format: date }
@@ -3290,6 +3326,11 @@ components:
           type: array
           description: "Every failed dealbreaker of mine, as `ENGINE: rule`"
           items: { type: string }
+    FreeUsername:
+      type: object
+      required: [username]
+      properties:
+        username: { type: string, example: amaya.lens }
     BestFits:
       type: object
       properties:

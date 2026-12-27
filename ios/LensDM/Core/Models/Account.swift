@@ -35,9 +35,8 @@ struct MyProfile: Hashable, Sendable {
     var name: String { [firstName, lastName].filter { !$0.isEmpty }.joined(separator: " ") }
     var initial: String { String(name.prefix(1)) }
 
-    /// The same rule as the server's: 3 to 30 letters, digits, dots or
-    /// underscores.
-    var handleIsValid: Bool { handle.lowercased().wholeMatch(of: /[a-z0-9_.]{3,30}/) != nil }
+    /// The same rule as the server's.
+    var handleIsValid: Bool { handle.wholeMatch(of: /[a-z0-9_.]{3,25}\.lens/) != nil }
 
     static let blank = MyProfile(
         handle: "", firstName: "", lastName: "", gender: .male, height: "", community: "", tongue: nil,
@@ -52,8 +51,11 @@ struct Horoscope: Hashable, Sendable {
         case verified = "All verified"
     }
 
-    /// Systems shown in Me › Horoscope and on matches. Never empty.
+    /// Systems shown in Me › Horoscope and on matches. Empty until the person
+    /// chooses, and for a non-believer.
     var systems: Set<HoroscopeSystem> = Set(HoroscopeSystem.sample)
+    /// Wants no horoscopes.
+    var nonBeliever = false
     var nameAtBirth: String
     var dateOfBirth: Date
     var timeOfBirth: Date
@@ -151,14 +153,6 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
         case .english: "English"
         case .tamil: "தமிழ்"
         case .sinhala: "සිංහල"
-        }
-    }
-    var english: String {
-        switch self {
-        case .multilingual: "English, with horoscope words in தமிழ் and සිංහල"
-        case .english: "English"
-        case .tamil: "Tamil"
-        case .sinhala: "Sinhala"
         }
     }
 }

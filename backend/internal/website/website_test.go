@@ -189,7 +189,7 @@ func TestLegalPages(t *testing.T) {
 
 func TestReportWithoutAccount(t *testing.T) {
 	e := newEnv(t)
-	e.account(t, "fake.amaya")
+	e.account(t, "fake.amaya.lens") // people may leave out the ending
 	form := func(change ...string) url.Values {
 		f := url.Values{"handle": {" @Fake.Amaya "}, "reason": {"impersonation"}, "details": {"These are my photos"}, "email": {"real@example.com"}}
 		for i := 0; i < len(change); i += 2 {
@@ -225,7 +225,7 @@ func TestReportWithoutAccount(t *testing.T) {
 		e.want(t, resp, body, 200, "Report received")
 	}
 	list, err := e.links.OpenReports(ctx)
-	if err != nil || len(list) != 1 || list[0].ReporterEmail != "real@example.com" || list[0].Handle != "fake.amaya" || list[0].ReporterAccountID != "" {
+	if err != nil || len(list) != 1 || list[0].ReporterEmail != "real@example.com" || list[0].Handle != "fake.amaya.lens" || list[0].ReporterAccountID != "" {
 		t.Fatalf("%+v %v", list, err)
 	}
 

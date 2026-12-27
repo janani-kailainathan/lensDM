@@ -22,6 +22,8 @@ enum Icon: String {
     case verified = "checkmark.seal.fill"
     case add = "plus"
     case check = "checkmark"
+    case groom = "figure.stand"
+    case bride = "figure.stand.dress"
     case notifications = "bell"
     case search = "magnifyingglass"
     case cancel = "xmark.circle.fill"

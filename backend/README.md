@@ -170,8 +170,12 @@ conversation are created together. Only verified people can ask or accept.
 Reports appear on the admin website, with possible children first, then impersonation
 by people who are not verified.
 
+Every username ends with `.lens`, which the app shows as a fixed part of the field.
+`GET /v1/usernames/free` suggests one that is free. Accounts from before this rule
+keep theirs.
+
 `GET /v1/discover`, `GET /v1/people` and `GET /v1/posts?q=…` are the Discover page. A
-search covers usernames, first names, captions and `#tags`, never last names. It reads
+search covers usernames (with or without `.lens`), first names, captions and `#tags`, never last names. It reads
 every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`) later.
 
 `GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push

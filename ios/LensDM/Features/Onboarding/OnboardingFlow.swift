@@ -84,7 +84,7 @@ extension AppModel {
 /// Large title and subtitle at the top of a step.
 struct StepTitle: View {
     let title: String
-    let subtitle: String
+    var subtitle: String? = nil
     @Environment(\.theme) private var theme
     @Environment(\.inNativeForm) private var inForm
 
@@ -106,9 +106,11 @@ struct StepTitle: View {
                 .textStyle(theme.type.h1)
                 .foregroundStyle(theme.colors.fg)
                 .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .textStyle(theme.type.body)
-                .foregroundStyle(theme.colors.mut)
+            if let subtitle {
+                Text(subtitle)
+                    .textStyle(theme.type.body)
+                    .foregroundStyle(theme.colors.mut)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,6 +127,26 @@ extension View {
     }
 }
 
+/// The second button of a step, as in Apple's own setup: only text, but as tall
+/// as the main button.
+struct StepSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body) // the system's, as in the main button
+            .foregroundStyle(theme.colors.pri)
+            .opacity(!isEnabled || configuration.isPressed ? 0.4 : 1)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .contentShape(Rectangle())
+    }
+}
+
+extension ButtonStyle where Self == StepSecondaryButtonStyle {
+    static var stepSecondary: Self { Self() }
+}
+
 private struct StepButtonBar<Buttons: View>: View {
     let buttons: Buttons
     @Environment(\.theme) private var theme
@@ -134,11 +156,13 @@ private struct StepButtonBar<Buttons: View>: View {
     var body: some View {
         VStack(spacing: 4) {
             if !typing {
-                VStack(spacing: 4) { buttons }
+                VStack(spacing: 8) { buttons }
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
             }
         }
+        .frame(maxWidth: .infinity)
+        .background { if !typing { theme.colors.bg.ignoresSafeArea(edges: .bottom) } } // or the page shows behind the text button
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
     }
@@ -148,8 +172,6 @@ private struct StepButtonBar<Buttons: View>: View {
 struct CheckRow: View {
     let title: String
     var subtitle: String? = nil
-    /// 15pt subtitles (My chart) rather than 13pt (onboarding, settings).
-    var largeSubtitle = false
     var language: AppLanguage? = nil
     let isOn: Bool
     let action: () -> Void
@@ -165,7 +187,7 @@ struct CheckRow: View {
                         .environment(\.scriptLanguage, language ?? .english)
                         .foregroundStyle(theme.colors.fg)
                     if let subtitle {
-                        Text(subtitle).textStyle(largeSubtitle ? theme.type.label : theme.type.footnote)
+                        Text(subtitle).textStyle(theme.type.footnote)
                             .foregroundStyle(theme.colors.mut)
                     }
                 }
@@ -772,10 +794,10 @@ private struct LanguageStep: View {
 
     var body: some View {
         FormPage {
-            StepTitle(title: tr("Choose your language"), subtitle: tr("Menus, captions and suggestions will use this."))
+            StepTitle(title: tr("Your language"))
             GroupedSection {
                 ForEach(AppLanguage.allCases) { lang in
-                    CheckRow(title: lang.native, subtitle: lang.english, language: lang, isOn: app.language == lang) {
+                    CheckRow(title: lang.native, subtitle: lang == .multilingual ? tr("Default") : nil, language: lang, isOn: app.language == lang) {
                         app.language = lang
                     }
                 }
@@ -791,6 +813,7 @@ private struct LanguageStep: View {
 
 private struct AboutYouStep: View {
     @State private var saving = false
+    @State private var asksBirthday = false
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
@@ -799,28 +822,35 @@ private struct AboutYouStep: View {
         let ready = iAmA.wrappedValue != nil && !app.me.firstName.trimmingCharacters(in: .whitespaces).isEmpty
             && app.me.handleIsValid && CalendarDay.age(app.horoscope.dateOfBirth) >= 18
         FormPage {
-            StepTitle(title: tr("About you"), subtitle: tr("This is what matches see first. You can edit it anytime."))
-            GroupedSection(header: tr("Details"),
-                           footer: tr("Your name, birthday and gender can't change once you're verified.") + " "
-                               + tr("You must be 18 or over. Only your matches see your last name. Usernames can have letters, digits, dots and underscores.")) {
+            StepTitle(title: tr("About you"))
+            GroupedSection(header: tr("Details"), footer: tr("You must be 18 or over.")) {
                 iAmARow
                 NameRows()
-                FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
-                TextRow(title: tr("City"), text: $app.me.city, prompt: tr("Where you live"), content: .addressCity)
-                TextRow(title: tr("Community"), text: $app.me.community, prompt: tr("e.g. Sinhala Buddhist"))
+                FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...CalendarDay.latestBirthday)
+                SuggestionRow(title: tr("City"), list: Suggestion.towns, text: $app.me.city)
+                CommunityRow()
             }
         }
         .stepButtons {
             Button(saving ? "Saving…" : "Continue") {
                 guard app.isLive else { return app.nextOnboardingStep() }
-                saving = true
-                Task {
-                    await app.finishSignUp()
-                    saving = false
-                }
+                // Horoscopes depend on it, so nobody should keep the picker's date by mistake.
+                if CalendarDay.text(app.horoscope.dateOfBirth) == CalendarDay.text(CalendarDay.firstBirthday) { asksBirthday = true } else { finish() }
             }
             .buttonStyle(.ld(.primary, size: .large, enabled: ready && !saving))
             .disabled(!ready || saving)
+        }
+        .alert(tr("Were you born on \(app.horoscope.dateOfBirth.text(date: .long))?"), isPresented: $asksBirthday) {
+            Button("Change", role: .cancel) {}
+            Button("Yes") { finish() }
+        }
+    }
+
+    private func finish() {
+        saving = true
+        Task {
+            await app.finishSignUp()
+            saving = false
         }
     }
 
@@ -828,16 +858,24 @@ private struct AboutYouStep: View {
     private var iAmARow: some View {
         let gender = iAmA.wrappedValue
         return Menu {
-            Toggle("Groom", isOn: Binding { gender == .male } set: { _ in iAmA.wrappedValue = .male })
-            Toggle("Bride", isOn: Binding { gender == .female } set: { _ in iAmA.wrappedValue = .female })
+            Toggle(isOn: Binding { gender == .male } set: { _ in iAmA.wrappedValue = .male }) {
+                Label { Text("Groom") } icon: { Image(.groom) }
+            }
+            Toggle(isOn: Binding { gender == .female } set: { _ in iAmA.wrappedValue = .female }) {
+                Label { Text("Bride") } icon: { Image(.bride) }
+            }
         } label: {
             HStack(spacing: 4) {
                 Text("I am a").foregroundStyle(theme.colors.fg)
                 Spacer(minLength: 8)
                 Group {
                     switch gender {
-                    case .male: Text("Groom")
-                    case .female: Text("Bride")
+                    case .male:
+                        Image(.groom).accessibilityHidden(true)
+                        Text("Groom")
+                    case .female:
+                        Image(.bride).accessibilityHidden(true)
+                        Text("Bride")
                     case nil: Text("Choose")
                     }
                     Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
@@ -863,30 +901,78 @@ private struct AboutYouStep: View {
     }
 }
 
-/// First name, last name and username.
+/// First name, last name and username. Without a username, one is suggested
+/// from the first name.
 struct NameRows: View {
     @Environment(AppModel.self) private var app
     @FocusState private var focus: Field?
+    @State private var username = "" // without .lens
+    @State private var suggested = ""
+    @State private var selection: TextSelection?
 
-    private enum Field { case first, last, handle }
+    private enum Field { case first, last, username }
+
+    /// The first accounts have a username without the ending.
+    private var hasEnding: Bool { app.me.handle.isEmpty || app.me.handle.hasSuffix(Username.ending) }
 
     var body: some View {
         @Bindable var app = app
-        TextRow(title: tr("First name"), text: $app.me.firstName, prompt: tr("Required"), content: .givenName)
+        TextRow(title: tr("First name"), text: $app.me.firstName, prompt: tr("e.g. Amaya"), content: .givenName)
             .disabled(app.isLocked)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
             .focused($focus, equals: .first)
             .submitLabel(.next)
             .onSubmit { focus = .last }
-        TextRow(title: tr("Last name"), text: $app.me.lastName, prompt: tr("As on your ID"), content: .familyName)
+            .task(id: app.me.firstName) { await suggest() }
+        TextRow(title: tr("Last name"), text: $app.me.lastName, prompt: tr("e.g. Perera"), content: .familyName)
             .disabled(app.isLocked)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
             .focused($focus, equals: .last)
             .submitLabel(.next)
-            .onSubmit { focus = .handle }
-        TextRow(title: tr("Username"), text: $app.me.handle, prompt: "e.g. amaya.p", content: .username)
+            .onSubmit { goToUsername() }
+        TextRow(title: tr("Username"), text: $username, prompt: tr("e.g. amaya"), selection: $selection, ending: hasEnding ? Username.ending : nil) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(50)) // the tap closes the keyboard of another field first
+                focus = .username
+                selection = TextSelection(insertionPoint: username.endIndex)
+            }
+        }
+            .keyboardType(.asciiCapable) // also for those who write their name in Tamil or Sinhala
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .focused($focus, equals: .handle)
+            .focused($focus, equals: .username)
             .submitLabel(.done)
+            .onChange(of: app.me.handle, initial: true) { _, new in
+                if new != Username.full(username) { username = Username.typed(new) }
+            }
+            .onChange(of: username) { _, new in
+                let clean = Username.cleaned(new)
+                if clean != new { username = clean }
+                if clean != Username.typed(app.me.handle) { app.me.handle = Username.full(clean) }
+            }
+    }
+
+    private var canSuggest: Bool { username.isEmpty || app.me.handle == suggested }
+
+    /// Follows the first name until the person writes a username.
+    private func suggest() async {
+        guard canSuggest, let start = Username.start(from: app.me.firstName) else { return }
+        try? await Task.sleep(for: .milliseconds(400)) // still typing
+        guard !Task.isCancelled, let free = try? await app.services.account.freeUsername(start),
+              !Task.isCancelled, canSuggest, focus != .username else { return }
+        (suggested, app.me.handle) = (free, free)
+    }
+
+    /// Selects a suggestion, so that typing replaces it.
+    private func goToUsername() {
+        focus = .username
+        guard !username.isEmpty, app.me.handle == suggested else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(100)) // iOS puts the cursor at the end first
+            if focus == .username, app.me.handle == suggested { selection = TextSelection(range: username.startIndex..<username.endIndex) }
+        }
     }
 }
 
@@ -896,22 +982,40 @@ struct TextRow: View {
     @Binding var text: String
     var prompt = ""
     var content: UITextContentType? = nil
+    var selection: Binding<TextSelection?>? = nil
+    /// Fixed text after what is typed.
+    var ending: String? = nil
+    var onEndingTap: () -> Void = {}
     @Environment(\.theme) private var theme
     @Environment(\.inNativeForm) private var inForm
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 0) {
             Text(title).textStyle(theme.type.body).foregroundStyle(theme.colors.fg).lineLimit(1)
                 .fixedSize()
+                .padding(.trailing, 12)
                 .accessibilityHidden(true)
-            TextField(title, text: $text, prompt: Text(prompt))
+            field
                 .textStyle(theme.type.body)
                 .multilineTextAlignment(.trailing)
                 .textContentType(content)
                 .foregroundStyle(theme.colors.mut)
                 .accessibilityLabel(title) // the prompt would hide the title from VoiceOver
+            if let ending {
+                Text(verbatim: ending).textStyle(theme.type.body).foregroundStyle(theme.colors.mut)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onEndingTap)
+            }
         }
         .frame(minHeight: inForm ? nil : 44)
+    }
+
+    @ViewBuilder private var field: some View {
+        if let selection {
+            TextField(title, text: $text, selection: selection, prompt: Text(prompt))
+        } else {
+            TextField(title, text: $text, prompt: Text(prompt))
+        }
     }
 }
 
@@ -923,7 +1027,7 @@ private struct PhotosStep: View {
     var body: some View {
         let ready = !app.me.photos.isEmpty
         FormPage {
-            StepTitle(title: tr("Add your photos"), subtitle: tr("Start with a clear photo of your face. You need one to get verified and match."))
+            StepTitle(title: tr("Add your photos"))
             PhotosSection()
         }
         .stepButtons {
@@ -932,7 +1036,7 @@ private struct PhotosStep: View {
                 .disabled(!ready)
             if !ready {
                 Button("Add later") { app.nextOnboardingStep() }
-                    .buttonStyle(.ld(.link, size: .compact))
+                    .buttonStyle(.stepSecondary)
             }
         }
     }
@@ -947,22 +1051,18 @@ private struct HoroscopeStep: View {
 
     var body: some View {
         @Bindable var app = app
-        let ready = !app.isLive || app.horoscope.isComplete
+        let ready = !app.isLive || app.isNonBeliever || (app.horoscope.isComplete && app.hasPreference)
         FormPage {
-            StepTitle(title: tr("Your horoscope"), subtitle: tr("Optional. Add it and your matches show compatibility in the systems you pick. Only people you accept can see your chart."))
-            GroupedSection(header: tr("Match using")) {
-                ForEach(app.offeredSystems) { system in
-                    CheckRow(title: system.name, subtitle: system.detail, isOn: app.horoscope.systems.contains(system)) {
-                        app.toggle(system)
+            StepTitle(title: tr("Your horoscope"))
+            GroupedSection(header: tr("Preference")) { SystemRows() }
+            if !app.isNonBeliever {
+                GroupedSection(header: tr("Birth details")) {
+                    if app.isLive {
+                        BirthRows()
+                    } else {
+                        FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
+                        TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
                     }
-                }
-            }
-            GroupedSection(header: tr("Birth details"), footer: tr("We work out your star, rasi and life path from these.")) {
-                if app.isLive {
-                    BirthRows()
-                } else {
-                    FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
-                    TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
                 }
             }
             if !app.isLive { // the server has no place for written charts
@@ -977,6 +1077,7 @@ private struct HoroscopeStep: View {
                     Task { await app.refreshChart() }
                     return app.nextOnboardingStep()
                 }
+                if app.isNonBeliever { return app.nextOnboardingStep() }
                 saving = true
                 Task {
                     if await app.saveHoroscope() { app.nextOnboardingStep() }
@@ -985,8 +1086,24 @@ private struct HoroscopeStep: View {
             }
             .buttonStyle(.ld(.primary, size: .large, enabled: ready && !saving))
             .disabled(!ready || saving)
-            Button("Add later") { app.nextOnboardingStep() }
-                .buttonStyle(.ld(.link, size: .compact))
+            if !app.isNonBeliever {
+                Button("Add later") { app.nextOnboardingStep() }
+                    .buttonStyle(.stepSecondary)
+            }
+        }
+    }
+}
+
+/// The horoscope systems to compare people with, or none.
+struct SystemRows: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ForEach(app.offeredSystems) { system in
+            CheckRow(title: system.name, isOn: app.horoscope.systems.contains(system)) { app.toggle(system) }
+        }
+        if app.isLive {
+            CheckRow(title: tr("Non-believer"), isOn: app.isNonBeliever) { app.toggleNonBeliever() }
         }
     }
 }
@@ -1062,7 +1179,7 @@ struct IDCheckStep: View {
             .buttonStyle(.ld(.primary, size: .large, enabled: v.isReady))
             .disabled(!v.isReady)
             Button(inSheet ? "Not now" : "Do this later") { done() }
-                .buttonStyle(.ld(.link, size: .compact))
+                .buttonStyle(.stepSecondary)
         }
         .tint(c.pri)
     }

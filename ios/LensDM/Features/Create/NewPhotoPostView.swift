@@ -25,6 +25,7 @@ struct NewPhotoPostView: View {
     @State private var choosing = false
     @State private var choosingSource = false
     @State private var camera: Capture?
+    @State private var refused: Access?
     @State private var busy = false
     @State private var posting = false
     @State private var confirmsClose = false
@@ -112,6 +113,7 @@ struct NewPhotoPostView: View {
         .onAppear { if let draft, current == nil { open(draft) } }
         .sheet(isPresented: $recording) { SoundRecorderSheet(recorder: recorder).sheetThemed(theme).toastHost() }
         .onDisappear { recorder.clear() }
+        .accessAlert($refused)
         .fullScreenCover(item: $camera) { capture in
             CameraCapture(capture: capture) { file in
                 camera = nil
@@ -164,7 +166,7 @@ struct NewPhotoPostView: View {
         } else {
             Button("Record a sound", systemImage: "mic") {
                 Task {
-                    if await SoundRecorder.allowed() { recording = true } else { app.showToast(tr("Allow the microphone in Settings › Apps › LensDM.")) }
+                    if await SoundRecorder.allowed() { recording = true } else { refused = .microphone }
                 }
             }
         }
@@ -222,11 +224,8 @@ struct NewPhotoPostView: View {
 
     private func openCamera() {
         Task {
-            if await Capture.allowed(video: false) {
-                camera = .photo
-            } else {
-                app.showToast(tr("Allow the camera in Settings › Apps › LensDM."))
-            }
+            refused = await Capture.refused(video: false)
+            if refused == nil { camera = .photo }
         }
     }
 

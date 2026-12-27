@@ -269,7 +269,7 @@ final class FeedGestureTests: XCTestCase {
         let code = app.textFields["6-digit code"]
         XCTAssertTrue(code.waitForExistence(timeout: 2))
         code.typeText("123456")
-        XCTAssertTrue(app.staticTexts["Choose your language"].waitForExistence(timeout: 3), "code did not sign in")
+        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 3), "code did not sign in")
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.staticTexts["About you"].waitForExistence(timeout: 2))
         app.buttons["Continue"].tap()

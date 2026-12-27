@@ -97,7 +97,7 @@ func (e *env) person(t *testing.T, name, gender string, verified bool) person {
 	sum := sha256.Sum256([]byte(p.token))
 	e.exec(t, `INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 day')`, p.account, sum[:])
 	var mine profile.Mine
-	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name, FirstName: strings.ToUpper(name), LastName: "Perera", DateOfBirth: "1996-10-26", Gender: gender, City: "Galle"}, &mine)
+	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name + ".lens", FirstName: strings.ToUpper(name), LastName: "Perera", DateOfBirth: "1996-10-26", Gender: gender, City: "Galle"}, &mine)
 	p.id = mine.ID
 	if verified {
 		e.exec(t, `UPDATE people SET verified_at = NOW(), legal_name = 'x', date_of_birth = '1996-10-26' WHERE id = $1`, p.human)
@@ -606,7 +606,7 @@ func TestReports(t *testing.T) {
 	if err != nil || len(list) != 3 {
 		t.Fatalf("%d open reports, %v", len(list), err)
 	}
-	if list[0].Reason != "underage" || list[1].Reason != "impersonation" || list[1].Caption != "stolen" || list[1].Others != 1 || list[1].ReporterHandle != "ruwan" || list[2].Reason != "harassment" {
+	if list[0].Reason != "underage" || list[1].Reason != "impersonation" || list[1].Caption != "stolen" || list[1].Others != 1 || list[1].ReporterHandle != "ruwan.lens" || list[2].Reason != "harassment" {
 		t.Errorf("order or contents: %+v", list)
 	}
 	for range 2 {

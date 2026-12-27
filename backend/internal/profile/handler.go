@@ -47,6 +47,10 @@ func (s *Service) Routes(r chi.Router) {
 		session := auth.CurrentSession(r.Context())
 		return s.Save(r.Context(), session.AccountID, session.PersonID, in)
 	}))
+	// For sign-up, so without a profile.
+	r.Get("/usernames/free", func(w http.ResponseWriter, r *http.Request) {
+		s.answer(w, r)(s.FreeUsername(r.Context(), r.URL.Query().Get("name")))
+	})
 	r.Group(func(g chi.Router) {
 		g.Use(s.RequireProfile)
 		g.Get("/me/profile", s.get(func(r *http.Request, me string) (any, error) { return s.loadMine(r.Context(), s.pool, me) }))

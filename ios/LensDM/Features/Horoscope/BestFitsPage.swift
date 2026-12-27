@@ -35,7 +35,9 @@ struct BestFitsPage: View {
 
     var body: some View {
         Group {
-            if !app.hasChart {
+            if app.isNonBeliever {
+                message(tr("You chose Non-believer, so there are no horoscope matches."), button: tr("Change"), action: addBirthDetails)
+            } else if !app.hasChart {
                 message(tr("Add your birth details to see match scores."), button: tr("Add birth details"), action: addBirthDetails)
             } else if let people = model.people, !people.isEmpty {
                 list(people)

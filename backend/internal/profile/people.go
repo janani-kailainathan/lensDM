@@ -61,9 +61,11 @@ func (s *Service) People(ctx context.Context, viewerID string, f PeopleFilter, a
   AND NOT EXISTS (SELECT 1 FROM interests i WHERE i.from_profile_id = p.id AND i.to_profile_id = $1 AND i.status = 'declined')
   AND $6 = ''`, `p.created_at DESC, p.id DESC`
 	if f.Query != "" {
+		// Without the ending, or a search for lens would find everyone.
+		const name = `regexp_replace(p.handle, '[.]lens$', '')`
 		where = `p.id <> $1 AND $7::timestamptz IS NOT NULL AND $8::uuid IS NOT NULL
-  AND (strpos(p.handle, lower($6)) > 0 OR strpos(lower(p.first_name), lower($6)) > 0)`
-		order = `p.handle = lower($6) DESC, starts_with(p.handle, lower($6)) OR starts_with(lower(p.first_name), lower($6)) DESC, p.created_at DESC, p.id DESC`
+  AND (strpos(` + name + `, lower($6)) > 0 OR starts_with(p.handle, lower($6)) OR strpos(lower(p.first_name), lower($6)) > 0)`
+		order = `lower($6) IN (p.handle, ` + name + `) DESC, starts_with(p.handle, lower($6)) OR starts_with(lower(p.first_name), lower($6)) DESC, p.created_at DESC, p.id DESC`
 	}
 	type found struct {
 		id string

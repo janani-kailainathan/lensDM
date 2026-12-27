@@ -11,35 +11,36 @@ struct MyHoroscopeForm: View {
     var body: some View {
         @Bindable var app = app
         let c = theme.colors
-        let ready = !app.isLive || app.horoscope.isComplete
+        let ready = !app.isLive || (app.horoscope.isComplete && app.hasPreference)
+        // A chart that was saved before stays, with who can see it.
+        let hasDetails = !app.isNonBeliever || app.hasChart
         VStack(alignment: .leading, spacing: 28) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text("Birth details").textStyle(theme.type.footnote).foregroundStyle(c.mut)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 4)
-                    autoBadge
-                }
-                .padding(.horizontal, 16)
-                if app.isLive {
-                    GroupedSection(footer: tr("Your date of birth is in Edit Profile. Even a few minutes can change a chart, so use the time on your birth certificate.")) {
-                        FormRow(title: tr("Date of birth"), value: app.horoscope.dateOfBirth.text(date: .abbreviated))
-                        BirthRows()
+            if hasDetails {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text("Birth details").textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer(minLength: 4)
+                        autoBadge
                     }
-                } else {
-                GroupedSection {
-                    FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
-                    FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
-                    TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
-                    TextRow(title: tr("Name at birth"), text: $app.horoscope.nameAtBirth)
-                }
+                    .padding(.horizontal, 16)
+                    if app.isLive {
+                        GroupedSection(footer: tr("Your date of birth is in Edit Profile. Even a few minutes can change a chart, so use the time on your birth certificate.")) {
+                            FormRow(title: tr("Date of birth"), value: app.horoscope.dateOfBirth.text(date: .abbreviated))
+                            BirthRows()
+                        }
+                    } else {
+                    GroupedSection {
+                        FormDateRow(title: tr("Date of birth"), selection: $app.horoscope.dateOfBirth, range: ...Date.now)
+                        FormDateRow(title: tr("Time of birth"), selection: $app.horoscope.timeOfBirth, mode: .time)
+                        TextRow(title: tr("Place of birth"), text: $app.horoscope.placeOfBirth, prompt: tr("Town or city"))
+                        TextRow(title: tr("Name at birth"), text: $app.horoscope.nameAtBirth)
+                    }
+                    }
                 }
             }
             GroupedSection(header: tr("Preferred horoscope"), uppercaseHeader: false) {
-                ForEach(app.offeredSystems) { system in
-                    CheckRow(title: system.name, subtitle: system.detail, largeSubtitle: true,
-                             isOn: app.horoscope.systems.contains(system)) { app.toggle(system) }
-                }
+                SystemRows()
             }
             if app.hasChart {
                 // The saved details, not what is being typed above.
@@ -49,22 +50,24 @@ struct MyHoroscopeForm: View {
                 }
             }
             if !app.isLive { ChartUploadButton(fileName: $app.horoscope.uploadedChart) }
-            GroupedSection(header: tr("Who can see my chart"), uppercaseHeader: false) {
-                ForEach(Horoscope.Visibility.allCases, id: \.self) { v in
-                    CheckRow(title: tr(word: v.rawValue), isOn: app.horoscope.visibility == v) { app.horoscope.visibility = v }
-                }
-            }
-            Button(saving ? "Working out your charts…" : "Save horoscope") {
-                saving = true
-                Task {
-                    if await app.saveHoroscope() {
-                        app.showToast(app.isLive ? tr("Horoscope saved") : "Horoscope saved. Match scores updated.")
+            if hasDetails {
+                GroupedSection(header: tr("Who can see my chart"), uppercaseHeader: false) {
+                    ForEach(Horoscope.Visibility.allCases, id: \.self) { v in
+                        CheckRow(title: tr(word: v.rawValue), isOn: app.horoscope.visibility == v) { app.horoscope.visibility = v }
                     }
-                    saving = false
                 }
+                Button(saving ? "Working out your charts…" : "Save horoscope") {
+                    saving = true
+                    Task {
+                        if await app.saveHoroscope() {
+                            app.showToast(app.isLive ? tr("Horoscope saved") : "Horoscope saved. Match scores updated.")
+                        }
+                        saving = false
+                    }
+                }
+                .buttonStyle(.ld(.primary, enabled: ready && !saving))
+                .disabled(!ready || saving)
             }
-            .buttonStyle(.ld(.primary, enabled: ready && !saving))
-            .disabled(!ready || saving)
         }
         .animation(.smooth(duration: 0.24), value: app.horoscope.systems)
         .onChange(of: app.horoscope.dateOfBirth) { Task { await app.refreshChart() } }

@@ -173,7 +173,7 @@ func (e *env) addPhoto(t *testing.T, p person) {
 func (e *env) withProfile(t *testing.T, name string) person {
 	t.Helper()
 	p := e.person(t, name)
-	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name, FirstName: "Amaya", LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female"}, nil)
+	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: name + ".lens", FirstName: "Amaya", LastName: "Perera", DateOfBirth: "1996-10-26", Gender: "female"}, nil)
 	e.addPhoto(t, p)
 	return p
 }
@@ -439,7 +439,7 @@ func TestSubmissionRules(t *testing.T) {
 		}
 	}
 	want("no profile", in, 409, profile.CodeProfileRequired)
-	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: "new", FirstName: "A", DateOfBirth: "1996-10-26", Gender: "female"}, nil)
+	e.ok(t, p, "PUT", "/me/profile", profile.Input{Handle: "new.lens", FirstName: "A", DateOfBirth: "1996-10-26", Gender: "female"}, nil)
 	want("no photo", in, 409, verification.CodePhotoRequired)
 	e.addPhoto(t, p)
 	bad := in
@@ -488,7 +488,7 @@ func TestBans(t *testing.T) {
 	e := newEnv(t)
 	p := e.verified(t, e.withProfile(t, "amaya"), amayaIC)
 	other := e.withProfile(t, "other")
-	a, b := e.one(t, `SELECT id::text FROM profiles WHERE handle = 'amaya'`), e.one(t, `SELECT id::text FROM profiles WHERE handle = 'other'`)
+	a, b := e.one(t, `SELECT id::text FROM profiles WHERE handle = 'amaya.lens'`), e.one(t, `SELECT id::text FROM profiles WHERE handle = 'other.lens'`)
 	e.exec(t, `WITH i AS (INSERT INTO interests (from_profile_id, to_profile_id, status) VALUES ($1, $2, 'accepted') RETURNING id)
 		INSERT INTO matches (profile_a_id, profile_b_id, interest_id) SELECT LEAST($1::uuid, $2::uuid), GREATEST($1::uuid, $2::uuid), id FROM i`, a, b)
 	path := "/accounts/" + p.account
@@ -538,16 +538,16 @@ func TestAccountSearch(t *testing.T) {
 	e := newEnv(t)
 	p := e.withProfile(t, "amaya")
 	e.withProfile(t, "zoe")
-	for q, found := range map[string]bool{"": true, "@amaya": true, "AMAYA@example.com": true, "perera": true, p.account: true, "zoe": false, "%": false, "'": false} {
+	for q, found := range map[string]bool{"": true, "@amaya": true, "amaya.lens": true, "lens": false, "AMAYA@example.com": true, "perera": true, p.account: true, "zoe": false, "%": false, "'": false} {
 		if got := strings.Contains(e.page(t, "/accounts?q="+url.QueryEscape(q)), "/accounts/"+p.account); got != found {
 			t.Errorf("search %q found = %v, want %v", q, got, found)
 		}
 	}
-	e.exec(t, `UPDATE profiles SET first_name = '<script>alert(1)</script>' WHERE handle = 'amaya'`)
+	e.exec(t, `UPDATE profiles SET first_name = '<script>alert(1)</script>' WHERE handle = 'amaya.lens'`)
 	if strings.Contains(e.page(t, "/accounts/"+p.account), "<script>") {
 		t.Error("a name can put code into the page")
 	}
-	e.exec(t, `INSERT INTO posts (profile_id, caption) SELECT id, 'my trip' FROM profiles WHERE handle = 'amaya'`)
+	e.exec(t, `INSERT INTO posts (profile_id, caption) SELECT id, 'my trip' FROM profiles WHERE handle = 'amaya.lens'`)
 	post := e.one(t, `SELECT id::text FROM posts`)
 	if !strings.Contains(e.page(t, "/posts"), "my trip") || !strings.Contains(e.page(t, "/posts?account="+p.account), "my trip") {
 		t.Error("the post is not on the posts page")
