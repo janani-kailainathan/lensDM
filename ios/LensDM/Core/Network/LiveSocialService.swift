@@ -84,16 +84,18 @@ final class LiveSocialService {
         return out.followers
     }
 
-    func publish(caption: String, photos: [Data]) async throws -> Post {
+    func publish(caption: String, photos: [Data], sound: Data?) async throws -> Post {
         struct Photo: Encodable { let uploadId: String; let width, height: Int }
-        struct Input: Encodable { let caption: String; let photos: [Photo] }
+        struct Input: Encodable { let caption: String; let photos: [Photo]; let audioUploadId: String? }
         var ready: [Photo] = []
         for jpeg in photos { // one at a time: kinder to slow connections
             guard let size = PhotoPreparer.size(of: jpeg) else { throw APIError.unexpected }
             let id = try await api.store(jpeg, for: "post_photo", type: "image/jpeg")
             ready.append(Photo(uploadId: id, width: size.width, height: size.height))
         }
-        let data: PostData = try await api.send("POST", "posts", Input(caption: caption, photos: ready))
+        var audio: String?
+        if let sound { audio = try await api.store(sound, for: "post_audio", type: "audio/mp4") }
+        let data: PostData = try await api.send("POST", "posts", Input(caption: caption, photos: ready, audioUploadId: audio))
         return data.post()
     }
 
@@ -240,6 +242,7 @@ final class LiveSocialService {
         let id, caption: String
         let author: Author
         let photos: [Photo]
+        let audioUrl: URL?
         let reactionCount: Int
         let myReaction: String?
         let hidden: Bool
@@ -270,7 +273,7 @@ private extension LiveSocialService.PostData {
                               profileID: author.id, photo: author.photoUrl, fits: author.fits)
         return Post(id: id, creator: creator, media: .photos(photos.map { .remote($0.url) }), caption: caption, tags: "", sound: "",
                     likeCount: reactionCount - (myReaction == nil ? 0 : 1), commentCount: 0, shareCount: 0,
-                    myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden)
+                    myReaction: myReaction.flatMap(Reaction.init), isHidden: hidden, audio: audioUrl)
     }
 }
 

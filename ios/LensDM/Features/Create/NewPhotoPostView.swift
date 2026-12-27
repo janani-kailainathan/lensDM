@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// A new post on the server: 1 to 10 photos and a caption.
+/// A new post on the server: 1 to 10 photos, a caption and a recorded sound.
 struct NewPhotoPostView: View {
     static let limit = 10
     static let captionLimit = 500
@@ -25,6 +25,8 @@ struct NewPhotoPostView: View {
     @State private var busy = false
     @State private var posting = false
     @State private var confirmsClose = false
+    @State private var recorder = SoundRecorder()
+    @State private var recording = false
 
     var body: some View {
         let c = theme.colors
@@ -52,13 +54,15 @@ struct NewPhotoPostView: View {
                         .textStyle(theme.type.body).foregroundStyle(c.fg)
                         .lineLimit(3...8)
                 }
+                GroupedSection(header: tr("Sound"), footer: tr("People hear it while they look at your photos."), uppercaseHeader: false) { sound }
             }
             .disabled(posting)
             .safeAreaBar(edge: .bottom) {
                 Button(posting ? "Posting…" : "Post") {
                     posting = true
+                    recorder.stopPlaying()
                     Task {
-                        _ = await app.publish(caption: caption, photos: photos.map(\.jpeg))
+                        _ = await app.publish(caption: caption, photos: photos.map(\.jpeg), sound: recorder.data())
                         posting = false
                     }
                 }
@@ -71,7 +75,7 @@ struct NewPhotoPostView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(role: .close) {
-                        if photos.isEmpty && caption.isEmpty { dismiss() } else { confirmsClose = true }
+                        if photos.isEmpty && caption.isEmpty && recorder.state == .empty { dismiss() } else { confirmsClose = true }
                     }
                     .disabled(posting)
                     .confirmationDialog("Discard this post?", isPresented: $confirmsClose, titleVisibility: .visible) {
@@ -81,6 +85,8 @@ struct NewPhotoPostView: View {
             }
         }
         .tint(c.pri)
+        .sheet(isPresented: $recording) { SoundRecorderSheet(recorder: recorder).sheetThemed(theme).toastHost() }
+        .onDisappear { recorder.clear() }
         .fullScreenCover(item: $camera) { capture in
             CameraCapture(capture: capture) { file in
                 camera = nil
@@ -90,6 +96,28 @@ struct NewPhotoPostView: View {
                 }
             }
             .ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private var sound: some View {
+        if recorder.state == .recorded && !recording {
+            HStack(spacing: 12) {
+                Button { recorder.togglePlaying() } label: {
+                    Label(recorder.seconds.clock, systemImage: recorder.isPlaying ? "stop.fill" : "play.fill").monospacedDigit()
+                }
+                .accessibilityLabel(recorder.isPlaying ? "Stop" : "Play")
+                Spacer()
+                Button("Remove sound", systemImage: "trash", role: .destructive) { recorder.clear() }
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless) // two buttons in one row
+        } else {
+            Button("Record a sound", systemImage: "mic") {
+                Task {
+                    if await SoundRecorder.allowed() { recording = true } else { app.showToast(tr("Allow the microphone in Settings › Apps › LensDM.")) }
+                }
+            }
         }
     }
 

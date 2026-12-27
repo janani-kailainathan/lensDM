@@ -867,6 +867,22 @@
         }
       }
     },
+    "Allow the microphone in Settings › Apps › LensDM." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "සැකසීම් › යෙදුම් › LensDM තුළ මයික්‍රෆෝනයට අවසර දෙන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "அமைப்புகள் › செயலிகள் › LensDM இல் மைக்ரோஃபோனை அனுமதிக்கவும்."
+          }
+        }
+      }
+    },
     "An NIC number has 12 digits, or 9 digits and V or X." : {
       "localizations" : {
         "si" : {
@@ -3181,6 +3197,22 @@
     "LDM is typing" : {
       "shouldTranslate" : false
     },
+    "Length" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "දිග"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீளம்"
+          }
+        }
+      }
+    },
     "LensDM" : {
       "shouldTranslate" : false
     },
@@ -3256,6 +3288,22 @@
     },
     "List" : {
       "shouldTranslate" : false
+    },
+    "Listen before you use it." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "භාවිත කිරීමට පෙර අසා බලන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பயன்படுத்தும் முன் கேட்டுப் பாருங்கள்."
+          }
+        }
+      }
     },
     "Lives in" : {
       "localizations" : {
@@ -4619,6 +4667,22 @@
         }
       }
     },
+    "People hear it while they look at your photos." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේ ඡායාරූප බලන විට අන් අයට මෙය ඇසේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "மக்கள் உங்கள் புகைப்படங்களைப் பார்க்கும்போது இதைக் கேட்பார்கள்."
+          }
+        }
+      }
+    },
     "People see the badge on your profile." : {
       "localizations" : {
         "si" : {
@@ -4800,6 +4864,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "திட்டம்"
+          }
+        }
+      }
+    },
+    "Play" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "වාදනය කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இயக்கு"
           }
         }
       }
@@ -5276,6 +5356,102 @@
     "Readings are for guidance only. Times are for Colombo and shift a little by location." : {
       "shouldTranslate" : false
     },
+    "Record" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පටිගත කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பதிவுசெய்"
+          }
+        }
+      }
+    },
+    "Record a sound" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "හඬක් පටිගත කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒலியைப் பதிவுசெய்"
+          }
+        }
+      }
+    },
+    "Record again" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නැවත පටිගත කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "மீண்டும் பதிவுசெய்"
+          }
+        }
+      }
+    },
+    "Record up to 1 minute of your own sound: your voice, or music you made." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබගේම හඬක් විනාඩි 1ක් දක්වා පටිගත කරන්න: ඔබගේ කටහඬ හෝ ඔබ නිර්මාණය කළ සංගීතය."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்கள் சொந்த ஒலியை 1 நிமிடம் வரை பதிவுசெய்யுங்கள்: உங்கள் குரல் அல்லது நீங்கள் உருவாக்கிய இசை."
+          }
+        }
+      }
+    },
+    "Recording didn't start. Try again." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පටිගත කිරීම ආරම්භ නොවීය. නැවත උත්සාහ කරන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பதிவு தொடங்கவில்லை. மீண்டும் முயலவும்."
+          }
+        }
+      }
+    },
+    "Recording…" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පටිගත වෙමින්…"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பதிவாகிறது…"
+          }
+        }
+      }
+    },
     "Refresh" : {
       "shouldTranslate" : false
     },
@@ -5337,7 +5513,20 @@
       }
     },
     "Remove sound" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "හඬ ඉවත් කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒலியை நீக்கு"
+          }
+        }
+      }
     },
     "Renews on %@." : {
       "localizations" : {
@@ -6047,6 +6236,22 @@
         }
       }
     },
+    "Sound" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "හඬ"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒலி"
+          }
+        }
+      }
+    },
     "Sounds" : {
       "shouldTranslate" : false
     },
@@ -6122,6 +6327,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "படி %lld / %lld"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නවත්වන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நிறுத்து"
           }
         }
       }
@@ -7042,6 +7263,38 @@
         }
       }
     },
+    "Turn sound off" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "හඬ අක්‍රිය කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒலியை நிறுத்து"
+          }
+        }
+      }
+    },
+    "Turn sound on" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "හඬ සක්‍රිය කරන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒலியை இயக்கு"
+          }
+        }
+      }
+    },
     "Type or hold to talk" : {
       "shouldTranslate" : false
     },
@@ -7273,6 +7526,22 @@
     },
     "Uploaded · tap to remove" : {
       "shouldTranslate" : false
+    },
+    "Use sound" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "මෙය යොදන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இதைப் பயன்படுத்து"
+          }
+        }
+      }
     },
     "Use the ⋯ menu on a post, profile or chat. We never tell the person who reported them." : {
       "localizations" : {

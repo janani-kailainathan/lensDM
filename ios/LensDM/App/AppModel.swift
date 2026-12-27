@@ -254,6 +254,9 @@ final class AppModel {
         self.tab = .me
     }
 
+    /// The sound of the post on screen.
+    let sound = SoundPlayer()
+
     /// How often someone was blocked, for lists that must load again.
     var blocks = 0
 

@@ -23,8 +23,9 @@ Suggested first:
 
 Suggested next, because it was planned for launch:
 
-- [ ] **Sound on photo posts.** Mock: the sound's name and a spinning disc. Now: the
-      server supports people's own audio, but the app can't add or play it
+- [x] **Sound on photo posts.** Mock: the sound's name and a spinning disc. Now: record
+      up to 1 minute of your own; it plays in the feed, with a button to turn it off.
+      Music files can't be added, because popular songs need licences
 
 Then:
 

@@ -30,19 +30,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To hear the code you say in your verification video."
+            "value" : "To hear the code you say in your verification video, and to record sounds for your posts."
           }
         },
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "තහවුරු කිරීමේ වීඩියෝවේ ඔබ කියන කේතය ඇසීමට."
+            "value" : "තහවුරු කිරීමේ වීඩියෝවේ ඔබ කියන කේතය ඇසීමට සහ ඔබගේ පළ කිරීම් සඳහා හඬ පටිගත කිරීමට."
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "சரிபார்ப்பு வீடியோவில் நீங்கள் சொல்லும் குறியீட்டைக் கேட்க."
+            "value" : "சரிபார்ப்பு வீடியோவில் நீங்கள் சொல்லும் குறியீட்டைக் கேட்கவும், உங்கள் பதிவுகளுக்கு ஒலியைப் பதிவுசெய்யவும்."
           }
         }
       }

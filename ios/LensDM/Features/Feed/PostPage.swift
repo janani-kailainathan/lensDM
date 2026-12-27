@@ -24,6 +24,7 @@ struct PostPage: View {
                 .accessibilityLabel(photos.count == 1 ? "Photo" : "\(photos.count) photos")
 
                 VStack(alignment: .leading, spacing: 10) {
+                    HStack {
                     Button { Haptics.tap(); app.feed.toggleLove(post) } label: {
                         Label("\(app.feed.likeCount(post))", systemImage: reaction == nil ? "heart" : "heart.fill")
                             .textStyle(theme.type.bodyStrong).monospacedDigit()
@@ -33,6 +34,9 @@ struct PostPage: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(reaction == nil ? "Like" : "Unlike")
                     .accessibilityValue("\(app.feed.likeCount(post))")
+                    Spacer()
+                    if post.audio != nil { soundButton }
+                    }
                     if post.isHidden {
                         Label("We hid this post from others because it broke our rules.", systemImage: "eye.slash")
                             .textStyle(theme.type.label).foregroundStyle(c.mut)
@@ -46,6 +50,7 @@ struct PostPage: View {
             .padding(.bottom, 24)
         }
         .background(c.bg.ignoresSafeArea())
+        .playsSound(post.audio)
         .navigationTitle("@\(post.creator.handle)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -54,6 +59,19 @@ struct PostPage: View {
             }
         }
         .modifier(SafetyActions(creator: post.creator, post: post, action: $action) { dismiss() })
+    }
+
+    private var soundButton: some View {
+        let muted = app.sound.isMuted
+        return Button { Haptics.tap(); app.sound.isMuted.toggle() } label: {
+            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: 18)).foregroundStyle(theme.colors.fg)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(muted ? "Turn sound on" : "Turn sound off")
+        .accessibilityIdentifier(app.sound.isPlaying ? "playing" : "silent")
     }
 
     private var photos: [MediaSource] { if case let .photos(p) = post.media { p } else { [] } }

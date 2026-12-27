@@ -100,6 +100,7 @@ struct HomeView: View {
                 .toastHost()
         }
         .task(id: tickerKey) { await runTicker() }
+        .playsSound(currentSound, while: tickerKey && !app.feed.paused)
         .task { await app.feed.start() }
         .onChange(of: overlayOpen, initial: true) { _, open in app.homeOverlayOpen = open }
         .onChange(of: path.isEmpty) { _, empty in
@@ -118,6 +119,11 @@ struct HomeView: View {
     private var tickerKey: Bool {
         app.tab == .home && app.feed.tab == .forYou && sheet == nil
             && !pickerOpen && path.isEmpty && app.createRequest == nil
+    }
+
+    private var currentSound: URL? {
+        let feed = app.feed, posts = feed.list(follows: app.follows)
+        return posts.indices.contains(feed.index) ? posts[feed.index].audio : nil
     }
 
     private func runTicker() async {

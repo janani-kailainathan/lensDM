@@ -242,6 +242,15 @@ struct FeedPostView: View {
             }
             }
             if isLive { fitButton } else { matchButton }
+            if post.audio != nil {
+                let muted = app.sound.isMuted
+                railButton(glyph: AnyView(Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.system(size: 24))),
+                           text: tr("Sound"), label: muted ? tr("Turn sound on") : tr("Turn sound off")) {
+                    Haptics.tap()
+                    app.sound.isMuted.toggle()
+                }
+                .accessibilityIdentifier(isCurrent && app.sound.isPlaying ? "playing" : "silent")
+            }
             if !isLive {
             railButton(icon: .share, text: Format.compact(post.shareCount), label: "Share") { onSheet(.share(post)) }
             }

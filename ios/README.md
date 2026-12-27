@@ -12,13 +12,15 @@ compatibility and chat; and the free month and the paid plan.
 The server marks who fits the match preferences (bride or groom, age, community);
 the feed and profiles show the mark and hide nobody.
 
-With a real account the app hides what the server doesn't have: video, sounds,
+With a real account the app hides what the server doesn't have: video, a sound library,
 comments, sharing links, Blind date, the LDM tab, daily readings
 (Horoscope has Matches and My chart) and the settings that would do nothing. All of that
 is still there with sample data (`-ldMock YES`). Compatibility is shown system
 by system, because the server gives no overall score; a post has room for one, so it
 shows the first system the person chose. `FeedModel` asks for the scores of a whole
-page of authors at once, and the server ranks the people on Matches (`BestFitsPage`). Discover is `LiveDiscoverView`. The Inbox
+page of authors at once, and the server ranks the people on Matches (`BestFitsPage`). Discover is `LiveDiscoverView`.
+`SoundRecorder` records the sound of a post, and `SoundPlayer` plays it for the screen on
+top (`.playsSound`). `-ldSilence YES` records silence instead of using the microphone. The Inbox
 of a real account is `RequestsView`: requests and chats.
 
 `ChatModel` holds the chats. While the app is open it keeps one WebSocket, and

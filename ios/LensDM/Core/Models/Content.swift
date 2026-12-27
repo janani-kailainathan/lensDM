@@ -69,6 +69,8 @@ struct Post: Identifiable, Hashable, Sendable {
     var myReaction: Reaction? = nil
     /// By a moderator. Only the author still sees it.
     var isHidden = false
+    /// A sound someone recorded, on the server.
+    var audio: URL? = nil
 
     /// "#galle #photography" as ["#galle", "#photography"].
     var tagList: [String] { tags.split(separator: " ").map(String.init) }

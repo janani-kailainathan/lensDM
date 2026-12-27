@@ -58,6 +58,8 @@ made-up people say hello; run it again and they answer.
 ## 4. Settings (works in the automated tests; try it yourself)
 
 - [ ] Match preferences: "Fits your preferences" appears on the right posts
+- [ ] Record a sound for a post, on a real phone: is it loud and clear? Does the silent
+      switch mute posts? Does your own music keep playing while you scroll?
 - [ ] Discover (the magnifier on Home): filters, a #tag, a name
 - [ ] Horoscope › Matches: the people who fit, best first
 - [ ] The match score on a post: tap it for all your systems, and change them under

@@ -67,7 +67,10 @@ final class LiveAccountTests: XCTestCase {
         setBirthYear(app, "1998")
         replace(app.textFields["First name"], with: "Amaya")
         app.typeText("\n") // Next: goes to the last name
-        app.typeText("Perera\n\n") // and past an empty username
+        app.typeText("Perera\n") // then to the username
+        let atUsername = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Username"])
+        XCTAssertEqual(XCTWaiter().wait(for: [atUsername], timeout: 5), .completed)
+        app.typeText("\n") // and past it, still empty
         XCTAssertTrue(next.waitForExistence(timeout: 5))
         XCTAssertFalse(next.isEnabled, "went on without a username")
         replace(app.textFields["Username"], with: username + "\n")
@@ -288,6 +291,61 @@ final class LiveAccountTests: XCTestCase {
     /// Four men and the user, who starts unverified. Verifying needs someone
     /// who does so in the database for everyone posting "verify me"
     /// (TEST_RUNNER_LD_REVIEWER=1).
+    @MainActor
+    func testSound() async throws {
+        let name = "uitest\(Int(Date().timeIntervalSince1970))s"
+        let app = newAccount(name)
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-chosenLanguage", "en", "-ldAPI", api,
+                               "-ldLibrary", "YES", "-ldSilence", "YES"] // silence needs no microphone
+        app.launch()
+        XCTAssertTrue(app.buttons["Create a post"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["Create a post"].firstMatch.tap()
+
+        // A recording that isn't used, then one that is.
+        app.buttons["Record a sound"].tap()
+        XCTAssertTrue(app.buttons["Record"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Record"].tap()
+        sleep(2)
+        snap(app, "recording")
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.buttons["Record again"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Record again"].tap()
+        app.buttons["Record"].tap()
+        sleep(2)
+        app.buttons["Stop"].tap()
+        XCTAssertTrue(app.buttons["Use sound"].waitForExistence(timeout: 5))
+        snap(app, "recorded")
+        app.buttons["Use sound"].tap()
+        XCTAssertTrue(app.buttons["Remove sound"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Add photos"].tap()
+        pickPhoto(app)
+        XCTAssertTrue(app.buttons["Photo 1"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["Remove sound"].exists, "choosing a photo lost the sound")
+        snap(app, "newpostsound")
+        app.buttons["Post"].tap()
+
+        // It plays in the feed until it is turned off, on every page.
+        let playing = app.buttons["playing"], silent = app.buttons["silent"]
+        XCTAssertTrue(playing.waitForExistence(timeout: 25), app.debugDescription)
+        snap(app, "feedsound")
+        playing.tap()
+        XCTAssertTrue(silent.waitForExistence(timeout: 5))
+        XCTAssertEqual(silent.label, "Turn sound on")
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["Post 1"].waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Post 1"].tap()
+        XCTAssertTrue(app.navigationBars["@" + name].waitForExistence(timeout: 5))
+        let sound = app.buttons["Turn sound on"].firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5))
+        sound.tap()
+        XCTAssertTrue(playing.waitForExistence(timeout: 10), app.debugDescription)
+        snap(app, "postsound")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(playing.waitForExistence(timeout: 10), "the feed stayed silent after coming back")
+    }
+
     @MainActor
     func testDiscover() async throws {
         let time = Int(Date().timeIntervalSince1970), base = "uitest\(time)"

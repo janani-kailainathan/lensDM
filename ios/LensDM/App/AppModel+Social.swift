@@ -19,11 +19,11 @@ extension AppModel {
         }
     }
 
-    /// Publishes photos. True when it worked.
-    func publish(caption: String, photos: [Data]) async -> Bool {
+    /// Publishes photos, with or without a sound. True when it worked.
+    func publish(caption: String, photos: [Data], sound: Data? = nil) async -> Bool {
         guard let social = services.social else { return false }
         do {
-            let post = try await social.publish(caption: caption.trimmingCharacters(in: .whitespacesAndNewlines), photos: photos)
+            let post = try await social.publish(caption: caption.trimmingCharacters(in: .whitespacesAndNewlines), photos: photos, sound: sound)
             feed.insert(post)
             myPostCount += 1
             saved?.posts = myPostCount
