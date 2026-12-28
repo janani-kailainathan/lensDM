@@ -102,7 +102,9 @@ struct ProfileView: View {
         guard isLive, let social = app.services.social, let id = profileID else { return }
         do {
             async let page = social.posts(by: id)
-            if !isMe {
+            if isMe {
+                if let mine = try? await social.person(id).creator { app.showFollows(followers: mine.followers, following: mine.following) }
+            } else {
                 let p = try await social.person(id)
                 person = p
                 loadedMatched = isMatched
@@ -345,8 +347,8 @@ struct ProfileView: View {
             let (posts, followers, following) = isMe
                 ? (app.myPostCount, app.me.followers, app.me.following)
                 : (person?.postCount ?? 0, creator?.followers ?? 0, creator?.following ?? 0)
-            return [(Format.compact(posts), tr("Posts"), nil), (Format.compact(followers), tr("Followers"), nil),
-                    (Format.compact(following), tr("Following"), nil)]
+            return [(Format.compact(posts), tr("Posts"), nil), (Format.compact(followers), tr("Followers"), isMe ? .followers : nil),
+                    (Format.compact(following), tr("Following"), isMe ? .following : nil)] // only their owner sees who
         }
         if creator != nil {
             return [("12", "Posts", nil),
@@ -707,7 +709,12 @@ struct MeView: View {
                     switch route {
                     case .edit: EditProfileView(onVerify: { showVerify = true })
                     case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
-                    case let .people(kind): PeopleListView(owner: nil, kind: kind)
+                    case let .people(kind):
+                        if app.isLive {
+                            FollowListView(list: kind == .followers ? .followers : .following) { path.append(.profile($0)) }
+                        } else {
+                            PeopleListView(owner: nil, kind: kind)
+                        }
                     case let .post(post):
                         PostPage(post: post, openPerson: path.contains(.profile(post.creator)) ? nil : { path.append(.profile($0)) }).hidesTabBar()
                     case let .profile(creator):

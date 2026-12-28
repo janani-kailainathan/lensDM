@@ -113,6 +113,15 @@ final class LiveSocialService {
         }, next: data.nextCursor)
     }
 
+    /// Who follows the user, or whom the user follows. Only they can see it.
+    enum FollowList: String { case followers, following }
+    func people(in list: FollowList, matching query: String, after cursor: String? = nil) async throws -> (people: [Creator], next: String?, followed: Set<String>) {
+        struct Output: Decodable { let people: [PostData.Author]; let nextCursor: String? }
+        let values = [("q", query.isEmpty ? nil : query), ("cursor", cursor)]
+        let data: Output = try await api.get(list.rawValue, query: values.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } })
+        return (data.people.map { $0.creator() }, data.nextCursor, Set(data.people.filter(\.followed).map(\.handle)))
+    }
+
     func person(_ profileID: String) async throws -> Person {
         let data: PersonData = try await api.get("profiles/\(profileID)")
         return data.person()

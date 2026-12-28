@@ -4101,6 +4101,22 @@
         }
       }
     },
+    "Name or username" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "නම හෝ පරිශීලක නාමය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "பெயர் அல்லது பயனர்பெயர்"
+          }
+        }
+      }
+    },
     "Natal houses" : {
       "localizations" : {
         "si" : {
@@ -4415,6 +4431,38 @@
     },
     "No videos for “%@”. Try one of the tags above." : {
       "shouldTranslate" : false
+    },
+    "Nobody follows you yet." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තවම කිසිවෙකු ඔබව අනුගමනය නොකරයි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இன்னும் யாரும் உங்களைப் பின்தொடரவில்லை."
+          }
+        }
+      }
+    },
+    "Nobody found." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කිසිවෙකු හමු නොවීය."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "யாரும் கிடைக்கவில்லை."
+          }
+        }
+      }
     },
     "Nobody here yet" : {
       "shouldTranslate" : false
@@ -4850,6 +4898,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "நீங்கள் “நம்பிக்கை இல்லை” என்று தேர்ந்தெடுத்ததால் ஜாதகப் பொருத்தங்கள் காட்டப்படவில்லை."
+          }
+        }
+      }
+    },
+    "You don't follow anyone yet." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ තවම කිසිවෙකු අනුගමනය නොකරයි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் இன்னும் யாரையும் பின்தொடரவில்லை."
           }
         }
       }

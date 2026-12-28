@@ -69,6 +69,7 @@ made-up people say hello; run it again and they answer.
 - [ ] Me › Likes: like a post, open it from there, take the like back
 - [ ] Share a post and your profile to another phone, and open the links
 - [ ] Inbox › Activity: a new follower, a reaction, Follow back
+- [ ] Me › Followers and Following: search, follow back, open someone, unfollow
 - [ ] Record a sound for a post, on a real phone: is it loud and clear? Does the silent
       switch mute posts? Does your own music keep playing while you scroll?
 - [ ] Discover (the magnifier on Home): filters, a #tag, a name

@@ -671,6 +671,38 @@ final class LiveAccountTests: XCTestCase {
         let mine = try await me.call("GET", "activity")
         XCTAssertEqual(mine["new"] as? Int, 0)
         XCTAssertEqual(((mine["activity"] as! [[String: Any]]).last { $0["type"] as? String == "follow" }?["person"] as? [String: Any])?["followed"] as? Bool, true)
+
+        // The lists behind the numbers on Me.
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["1, Followers"].waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["1, Following"].tap()
+        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Following"].tap()
+        XCTAssertTrue(app.buttons["Follow"].waitForExistence(timeout: 5))
+        XCTAssertTrue(row("Gihan").exists, "gone before it could be undone")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["0, Following"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["1, Followers"].tap()
+        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(row("Hasitha").exists)
+        app.buttons["Follow back"].tap()
+        XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 5))
+        snap(app, "followers")
+        app.searchFields.firstMatch.tap()
+        app.typeText("zz")
+        XCTAssertTrue(app.staticTexts["Nobody found."].waitForExistence(timeout: 5), app.debugDescription)
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "@" + name + "gih")
+        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 5), app.debugDescription)
+        app.typeText("\n")
+        row("Gihan").tap()
+        // On someone else's profile the numbers open nothing.
+        let theirs = app.buttons["1, Followers"]
+        XCTAssertTrue(theirs.waitForExistence(timeout: 10), app.debugDescription)
+        theirs.tap()
+        sleep(1)
+        XCTAssertFalse(app.navigationBars["Followers"].exists, "someone else's followers are private")
+        let list = try await me.call("GET", "following")
+        XCTAssertEqual((list["people"] as! [[String: Any]]).map { $0["first_name"] as? String }, ["Gihan"])
     }
 
     @MainActor

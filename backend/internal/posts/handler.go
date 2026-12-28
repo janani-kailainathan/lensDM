@@ -60,6 +60,17 @@ func (s *Service) Routes(r chi.Router) {
 		out, err := s.Activity(r.Context(), profile.Current(r.Context()), after, limit)
 		s.answer(w, r, out, err)
 	})
+	for path, list := range map[string]func(context.Context, string, string, httpx.Cursor, int) (FollowList, error){"/followers": s.Followers, "/following": s.Followed} {
+		r.Get(path, func(w http.ResponseWriter, r *http.Request) {
+			after, limit, ok := httpx.Page(r, 30, 50)
+			if !ok {
+				s.fail(w, r, invalid("cursor or limit is not valid; limit is at most 50"))
+				return
+			}
+			out, err := list(r.Context(), profile.Current(r.Context()), r.URL.Query().Get("q"), after, limit)
+			s.answer(w, r, out, err)
+		})
+	}
 	r.Put("/activity/seen", func(w http.ResponseWriter, r *http.Request) {
 		var in SeenRequest
 		if err := httpx.DecodeJSON(w, r, &in); err != nil {

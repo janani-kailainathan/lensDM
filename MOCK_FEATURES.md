@@ -34,6 +34,8 @@ Then:
 - [x] **Sharing.** Mock: share a post or a profile link. Now: the same. The link's page
       on the website names nobody; it only opens the app
 - [x] **Liked posts.** Mock: a tab on your profile. Now: the same; only you see it
+- [x] **Followers and Following.** Mock: lists behind the numbers on a profile. Now: the
+      same for your own profile, with a search. Other people see only the numbers
 - [x] **Post menu.** Mock: save, favourites, not interested. Now: Save post, with a private
       list on Me, and Not interested, which keeps that person's posts out of the feed.
       Saving other people's photos to the phone is left out on purpose

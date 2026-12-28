@@ -181,6 +181,9 @@ every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`)
 `GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push
 notification.
 
+`GET /v1/followers` and `GET /v1/following` list the people behind the numbers on my
+profile. Everyone sees the numbers, but only their owner sees the names.
+
 `GET /v1/likes` lists the posts I reacted to, `GET /v1/saved` the ones I saved. Nobody
 else can see those lists. `PUT /v1/profiles/{id}/mute` keeps someone's posts out of my
 feed and popular posts; their profile, search and matching stay as they are.

@@ -8,12 +8,15 @@ extension AppModel {
     /// back if that fails.
     func setFollowing(_ creator: Creator, _ on: Bool) {
         guard let social = services.social, let id = creator.profileID else { return }
+        guard on != isFollowing(creator) else { return }
         if on { follows.insert(creator.handle) } else { follows.remove(creator.handle) }
+        showFollows(followers: me.followers, following: max(0, me.following + (on ? 1 : -1)))
         Task {
             do {
                 _ = try await social.follow(on, id)
             } catch {
                 if on { follows.remove(creator.handle) } else { follows.insert(creator.handle) }
+                showFollows(followers: me.followers, following: max(0, me.following + (on ? -1 : 1)))
                 showError(error)
             }
         }
