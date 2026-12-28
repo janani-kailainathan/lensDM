@@ -215,6 +215,8 @@ struct ProfileView: View {
             if case let .known(all) = fit, let creator {
                 CompatibilityView(creator: creator, compatibility: app.chosen(all), summary: person?.summary)
                     .sheetThemed(theme).toastHost()
+            } else if let creator {
+                AddBirthDetailsSheet(creator: creator).sheetThemed(theme)
             }
         }
         .alert("Unmatch \(creator?.firstName ?? "")?", isPresented: $confirmsUnmatch) {
@@ -503,7 +505,7 @@ struct ProfileView: View {
         case .loading:
             infoRow(symbol: symbol, tone: .gold, label: label, value: "…")
         case .needsMine:
-            Button { app.openMyChart() } label: {
+            Button { showsFit = true } label: {
                 infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Needs your birth details"), value: tr("Add"), chevron: true)
             }
             .buttonStyle(.plain)

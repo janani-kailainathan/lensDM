@@ -934,12 +934,20 @@ final class LiveAccountTests: XCTestCase {
         app.tabBars.buttons["Inbox"].tap()
         row("Arun").tap()
         XCTAssertTrue(row("Compatibility, Needs your birth details").waitForExistence(timeout: 10), app.debugDescription)
+        row("Compatibility, Needs your birth details").tap()
+        XCTAssertTrue(app.staticTexts["You & Arun"].waitForExistence(timeout: 5) || row("You & Arun").exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["See profile"].exists, "his profile is open already")
+        app.buttons["Close"].firstMatch.tap()
 
         // Without birth details there are no scores, but a way to add them.
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.buttons["Match"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         app.buttons["Match"].firstMatch.tap()
-        // Not the message about it, which can be gone before a slow test looks.
+        XCTAssertTrue(app.buttons["Add birth details"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["See profile"].exists)
+        sleep(1)
+        snap(app, "nobirth")
+        app.buttons["Add birth details"].tap()
         XCTAssertTrue(app.navigationBars["Horoscope"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["My chart"].isSelected)
 

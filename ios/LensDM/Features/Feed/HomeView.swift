@@ -186,6 +186,11 @@ struct HomeView: View {
                     self.sheet = nil
                     openProfile(creator)
                 }
+            } else {
+                AddBirthDetailsSheet(creator: creator) {
+                    self.sheet = nil
+                    openProfile(creator)
+                }
             }
         }
     }

@@ -154,6 +154,75 @@ struct CompatibilityView: View {
     }
 }
 
+/// In place of the scores while the user hasn't given their birth details.
+struct AddBirthDetailsSheet: View {
+    let creator: Creator
+    /// Set where the profile isn't open already.
+    var onProfile: (() -> Void)? = nil
+    @Environment(AppModel.self) private var app
+    @Environment(\.theme) private var theme
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let c = theme.colors
+        NavigationStack {
+            ScrollView {
+                Button(action: add) {
+                    HStack(spacing: 14) {
+                        ZStack {
+                            Circle().stroke(c.fill, style: StrokeStyle(lineWidth: 8, lineCap: .round, dash: [1, 14]))
+                            Image(systemName: "plus").font(.system(size: 26, weight: .bold)).foregroundStyle(c.pri)
+                        }
+                        .frame(width: 80, height: 80)
+                        .padding(4)
+                        .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                HStack(spacing: -6) {
+                                    Avatar(initial: app.me.initial, tint: Color(hex: app.me.tint.a), size: 24, photo: app.me.photos.first?.url)
+                                        .overlay(Circle().stroke(c.card, lineWidth: 2))
+                                    Avatar(initial: creator.initial, tint: Color(hex: creator.tint.a), size: 24, photo: creator.photo)
+                                        .overlay(Circle().stroke(c.card, lineWidth: 2))
+                                }
+                                .accessibilityHidden(true)
+                                Text("You & \(creator.firstName)").textStyle(theme.type.h3).foregroundStyle(c.fg).lineLimit(1)
+                            }
+                            Text("Add your birth details to see match scores.")
+                                .textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.card))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16).padding(.top, 4)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaBar(edge: .bottom) {
+                HStack(spacing: 10) {
+                    if let onProfile {
+                        Button("See profile", action: onProfile).buttonStyle(.ld(.tonal, fullWidth: false))
+                    }
+                    Button("Add birth details", action: add).buttonStyle(.ld(.primary))
+                }
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
+            }
+            .navigationTitle("Compatibility")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
+        }
+        .presentationDetents([.height(290)])
+    }
+
+    /// The form is on the Horoscope tab.
+    private func add() {
+        dismiss()
+        app.openMyChart()
+    }
+}
+
 /// One system: the score, both people's side of it, and every factor.
 private struct SystemFitDetail: View {
     let result: Compatibility.Result
