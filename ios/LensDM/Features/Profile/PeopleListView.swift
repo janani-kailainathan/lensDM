@@ -57,7 +57,7 @@ struct PeopleListView: View {
                                 Avatar(initial: row.person.initial, tint: row.person.tint, size: 44)
                                 VStack(alignment: .leading, spacing: 1) {
                                     HStack(spacing: 4) {
-                                        Text(row.person.handle).font(.system(size: 15, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
+                                        Text("@\(row.person.handle)").font(.system(size: 15, weight: .semibold)).foregroundStyle(c.fg).lineLimit(1)
                                         if row.person.verified {
                                             Image(.verified).font(.system(size: 14)).foregroundStyle(c.pri).accessibilityLabel("Verified")
                                         }
@@ -113,7 +113,7 @@ struct PeopleListView: View {
 
     private var filtered: [Row] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return rows.filter { q.isEmpty || "\($0.person.name) \(Username.typed($0.person.handle))".lowercased().contains(q) }
+        return rows.filter { q.isEmpty || "\($0.person.name) @\(Username.typed($0.person.handle))".lowercased().contains(q) }
     }
 
     private var rows: [Row] {

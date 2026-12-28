@@ -227,6 +227,16 @@ final class FeedGestureTests: XCTestCase {
         XCTAssertTrue(stat.waitForExistence(timeout: 3))
         stat.tap()
         XCTAssertTrue(app.buttons["Accept"].firstMatch.waitForExistence(timeout: 2), "interests list did not open")
+        let people = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@'"))
+        XCTAssertTrue(people.firstMatch.exists, "usernames have no @")
+        snap(app, "people")
+        let count = people.count
+        app.searchFields.firstMatch.tap()
+        app.typeText("@")
+        XCTAssertEqual(people.count, count, "a typed @ finds nobody")
+        app.typeText("zz")
+        XCTAssertTrue(people.firstMatch.waitForNonExistence(timeout: 2))
+        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "\n")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'My interests'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Send an interest from someone's profile or the feed."].waitForExistence(timeout: 2))
     }
