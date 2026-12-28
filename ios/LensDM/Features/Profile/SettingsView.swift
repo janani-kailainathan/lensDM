@@ -66,7 +66,7 @@ struct SettingsView: View {
 
             GroupedSection(header: tr("Matching"), footer: app.isLive ? tr("You see how well your horoscopes fit on the profiles of these people.") : "Only people who fit these show match scores in your feed.",
                            separatorInset: 58) {
-                FormLinkRow(icon: "heart.fill", tone: .brand, title: tr("Looking for"), value: tr(word: app.me.seeking.rawValue)) {
+                FormLinkRow(icon: "person.2.fill", tone: .brand, title: tr("Looking for"), value: tr(word: app.me.seeking.rawValue)) {
                     ChoicePage(title: tr("Looking for"), options: PartnerRole.allCases, label: { tr(word: $0.rawValue) }, selection: $app.me.seeking)
                         .onChange(of: app.me.seeking) {
                             Task {
@@ -146,7 +146,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                FormToggleRow(icon: "heart.fill", tone: .brand, title: tr("Interests and matches"), isOn: $app.prefs.notifyInterests)
+                FormToggleRow(icon: Icon.interest.rawValue, tone: .brand, title: tr("Interests and matches"), isOn: $app.prefs.notifyInterests)
                 FormToggleRow(icon: "message.fill", tone: .verified, title: tr("Messages"), isOn: $app.prefs.notifyMessages)
                 if !app.isLive {
                     FormToggleRow(icon: "cloud.moon.fill", tone: .gold, title: "Daily horoscope", isOn: $app.prefs.notifyHoroscope)

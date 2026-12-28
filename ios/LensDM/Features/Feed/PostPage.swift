@@ -29,7 +29,7 @@ struct PostPage: View {
                     if let openPerson, !app.isMe(post.creator) {
                         Button { openPerson(post.creator) } label: { author }.buttonStyle(.plain)
                     }
-                    HStack {
+                    HStack(spacing: 24) {
                     Button { Haptics.tap(); app.feed.toggleLove(post) } label: {
                         Label("\(app.feed.likeCount(post))", systemImage: reaction == nil ? "heart" : "heart.fill")
                             .textStyle(theme.type.bodyStrong).monospacedDigit()
@@ -39,6 +39,9 @@ struct PostPage: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(reaction == nil ? "Like" : "Unlike")
                     .accessibilityValue("\(app.feed.likeCount(post))")
+                    if !app.isMe(post.creator), post.creator.fits || app.interestState(with: post.creator) != .none {
+                        RequestButton(creator: post.creator, style: .inline)
+                    }
                     Spacer()
                     if post.audio != nil { soundButton }
                     }

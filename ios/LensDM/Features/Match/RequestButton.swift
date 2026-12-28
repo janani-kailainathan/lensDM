@@ -5,6 +5,7 @@ import SwiftUI
 struct RequestButton: View {
     let creator: Creator
     var size: LDButtonStyle.Size = .compact
+    var style = InterestFace.Style.button
     /// Set inside a sheet. What comes next is on the page behind it, so the
     /// sheet has to close first.
     var closeSheet: (() -> Void)? = nil
@@ -13,14 +14,7 @@ struct RequestButton: View {
     @State private var confirmsWithdraw = false
 
     var body: some View {
-        let (label, icon, prominent): (String, Icon, Bool) = switch app.interestState(with: creator) {
-        case .none: (tr("Send interest"), .favorite, true)
-        case .sent: (tr("Interest sent"), .check, false)
-        case .received: (tr("Accept interest"), .favorite, true)
-        case .accepted: (tr("Message"), .chatBubble, true)
-        }
-        Button { act() } label: { Label(label, systemImage: icon.rawValue) }
-            .buttonStyle(.ld(prominent ? .primary : .tonal, size: size))
+        InterestFace(state: app.interestState(with: creator), style: style, size: size, action: act)
             .allowsHitTesting(!busy)
             .confirmationDialog("Take back your interest?", isPresented: $confirmsWithdraw, titleVisibility: .visible) {
                 Button("Take back", role: .destructive) { run { await app.withdrawRequest(to: creator) } }

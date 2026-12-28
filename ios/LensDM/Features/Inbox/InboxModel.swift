@@ -11,8 +11,6 @@ final class InboxModel {
     /// True until activity and chats first arrive.
     private(set) var isLoading = true
     var activitySeen = false
-    /// Activity rows whose Follow back button was tapped.
-    var accepted: Set<String> = []
     /// Conversation currently waiting for a reply.
     private(set) var typingIn: String?
 

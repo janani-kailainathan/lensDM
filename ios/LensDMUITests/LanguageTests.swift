@@ -175,7 +175,7 @@ extension LiveAccountTests {
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Me"].waitForExistence(timeout: 15))
         app.tabBars.buttons["Me"].tap()
-        XCTAssertTrue(has("திருக்கணிதம்").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["My horoscope, புனர்பூசம்"].waitForExistence(timeout: 5), app.debugDescription)
         app.buttons["Settings"].tap()
         for _ in 0..<4 where !row("Language").isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row("Language").label.contains("Multilingual"), row("Language").label)
@@ -185,7 +185,7 @@ extension LiveAccountTests {
         app.buttons["English"].tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(has("Thirukanitham").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["My horoscope, Punarpoosam"].waitForExistence(timeout: 5), app.debugDescription)
     }
 
     /// Every page of the app, for someone with a match and a chat.

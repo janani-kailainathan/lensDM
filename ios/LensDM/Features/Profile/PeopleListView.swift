@@ -1,19 +1,25 @@
 import SwiftUI
 
-/// Opened from the stats on a profile: Interested in me / My interests on the
-/// user's own profile; Followers / Following on someone else's.
+/// Opened from the numbers on the user's own profile: Interested in me, My
+/// interests and Matches.
 struct PeopleListView: View {
-    enum Kind: Hashable { case interestedInMe, myInterests, followers, following }
+    enum Kind: Hashable, CaseIterable {
+        case interestedInMe, myInterests, matches
+        var title: String {
+            switch self {
+            case .interestedInMe: tr("Interested in me")
+            case .myInterests: tr("My interests")
+            case .matches: tr("Matches")
+            }
+        }
+    }
 
-    /// Whose list it is; nil for the user's own.
-    let owner: Creator?
     @State var kind: Kind
     var openProfile: ((Creator) -> Void)? = nil
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @State private var query = ""
-    @State private var followed: [String: Bool] = [:]
 
     private struct Person: Identifiable {
         var id: String { handle }
@@ -80,7 +86,7 @@ struct PeopleListView: View {
         .scrollContentBackground(.hidden)
         .background(c.bg.ignoresSafeArea())
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-        .pageHeader("@\(owner?.handle ?? app.me.handle)")
+        .pageHeader("@\(app.me.handle)")
         .hidesTabBar()
         .animation(.easeOut(duration: 0.2), value: app.inbox.interests)
     }
@@ -88,21 +94,7 @@ struct PeopleListView: View {
     // MARK: Data
 
     private var tabs: [(Kind, String)] {
-        if let owner {
-            return [(.followers, "\(Format.compact(owner.followers)) Followers"),
-                    (.following, "\(Format.compact(owner.following)) Following")]
-        }
-        let inMe = interestedInMe.count, mine = myInterests.count
-        return [(.interestedInMe, inMe > 0 ? "Interested in me \(inMe)" : "Interested in me"),
-                (.myInterests, mine > 0 ? "My interests \(mine)" : "My interests")]
-    }
-
-    private var interestedInMe: [Interest] {
-        app.inbox.interests.filter { $0.direction == .received && $0.status != .declined }
-    }
-
-    private var myInterests: [Interest] {
-        app.inbox.interests.filter { $0.direction == .sent && $0.status != .declined }
+        Kind.allCases.map { ($0, $0.title) }
     }
 
     private struct Row {
@@ -119,12 +111,8 @@ struct PeopleListView: View {
     private var rows: [Row] {
         switch kind {
         case .interestedInMe:
-            return interestedInMe.map { i in
+            return app.inbox.pendingInterests.map { i in
                 let p = person(i.person)
-                if i.status == .accepted {
-                    return Row(person: p, sub: "You accepted · matched" + percent(i.person),
-                               trailing: AnyView(pill("Message", prominent: true) { app.openChat(with: i.person) }))
-                }
                 return Row(person: p, sub: "Sent you an interest" + percent(i.person), trailing: AnyView(HStack(spacing: 8) {
                     Button {
                         Task { await app.inbox.respond(to: i, accept: false) }
@@ -139,41 +127,17 @@ struct PeopleListView: View {
                 }))
             }
         case .myInterests:
-            return myInterests.map { i in
+            return app.inbox.sentPending.map { i in
                 let p = person(i.person)
-                if i.status == .accepted {
-                    return Row(person: p, sub: "Accepted your interest" + percent(i.person),
-                               trailing: AnyView(pill("Message", prominent: true) { app.openChat(with: i.person) }))
-                }
                 return Row(person: p, sub: "You sent an interest" + percent(i.person),
                            trailing: AnyView(pill("Sent", prominent: false) { app.showToast("Waiting for \(i.person.firstName)") }))
             }
-        case .followers, .following:
-            return followPeople.map { p in
-                let on = isFollowing(p)
-                let label = on ? "Following" : (owner == nil && kind == .followers ? "Follow back" : "Follow")
-                return Row(person: p, sub: p.name, trailing: AnyView(pill(label, prominent: !on) { toggleFollow(p) }))
+        case .matches:
+            return app.inbox.acceptedInterests.map { i in
+                Row(person: person(i.person), sub: "Matched" + percent(i.person),
+                    trailing: AnyView(pill("Message", prominent: true) { app.openChat(with: i.person) }))
             }
         }
-    }
-
-    /// Everyone on the app the mock knows about, split between the two lists.
-    private var followPeople: [Person] {
-        var seen = Set<String>()
-        let creators = app.feed.posts.map(\.creator).filter { seen.insert($0.handle).inserted && $0.handle != owner?.handle }
-        let others: [(String, String, UInt32, Bool)] = [
-            ("ishara.p", "Ishara Perera", 0x1F3A4D, false), ("malith.g", "Malith Gunasekara", 0x2D3B1F, false),
-            ("nadia.r", "Nadia Rahman", 0x4A2A1A, true), ("kasun.b", "Kasun Bandara", 0x1D2C4F, false),
-            ("dinithi.h", "Dinithi Herath", 0x40213D, false), ("arjun.k", "Arjun Kumar", 0x2A3F3A, true),
-            ("sachini.f", "Sachini Fernando", 0x4B3412, false), ("roshan.w", "Roshan Wijesinghe", 0x33264D, false),
-        ]
-        let all = creators.map(person) + others.map { h, n, t, v in
-            Person(handle: h, name: n, initial: String(n.prefix(1)), tint: Color(hex: t), verified: v, creator: nil)
-        }
-        let seed = (owner?.handle ?? app.me.handle).count
-        return all.enumerated().filter { i, _ in
-            kind == .followers ? (i + seed) % 3 != 0 : (i + seed) % 2 == 0
-        }.map(\.element)
     }
 
     private func person(_ c: Creator) -> Person {
@@ -184,25 +148,12 @@ struct PeopleListView: View {
         app.feed.report(for: c).map { " · \($0.percent)% match" } ?? ""
     }
 
-    private func isFollowing(_ p: Person) -> Bool {
-        if let f = followed[p.handle] { return f }
-        if let c = p.creator { return app.isFollowing(c) }
-        return owner == nil && kind == .following ? true : p.handle.count % 2 == 0
-    }
-
-    private func toggleFollow(_ p: Person) {
-        Haptics.tap()
-        let now = !isFollowing(p)
-        followed[p.handle] = now
-        if let c = p.creator, app.isFollowing(c) != now { app.toggleFollow(c) }
-    }
-
     private var emptyText: String {
         if !query.isEmpty { return "No results for “\(query)”" }
         switch kind {
         case .interestedInMe: return "No one has sent you an interest yet."
         case .myInterests: return "Send an interest from someone's profile or the feed."
-        default: return "No one here yet."
+        case .matches: return "When you both say yes, you'll see each other here."
         }
     }
 

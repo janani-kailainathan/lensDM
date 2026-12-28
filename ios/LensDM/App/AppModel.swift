@@ -76,20 +76,13 @@ final class AppModel {
     }
     static let languageKey = "accountLanguage"
     var interests: Set<String> = ["Cooking", "Music"]
-    var follows: Set<String> = []
+    /// The Me tab should show the user's posts, because there is a new one.
+    var showsMyPosts = false
     /// Handles of people whose posts the user doesn't want, as far as the app met them.
     var muted: Set<String> = []
     var myPostCount = 2
     var lastPostIsNew = false
 
-    /// Profiles whose dark cover is under the status bar right now.
-    private var coversUnderStatusBar: Set<UUID> = []
-    /// True while a profile's dark cover sits under the status bar.
-    var coverUnderStatusBar: Bool { !coversUnderStatusBar.isEmpty }
-
-    func setCover(_ id: UUID, underStatusBar: Bool) {
-        if underStatusBar { coversUnderStatusBar.insert(id) } else { coversUnderStatusBar.remove(id) }
-    }
     /// Screens on show that hide the tab bar (see `hidesTabBar()`).
     private var tabBarHiders: Set<UUID> = []
     /// True while a page that hides the tab bar is on screen.
@@ -139,7 +132,6 @@ final class AppModel {
             chat?.onRequestsChanged = { [weak self] in await self?.refreshRequests() }
             chat?.onConnected = { [weak self] in await self?.connected() }
             feed.onError = { [weak self] in self?.showError($0) }
-            feed.onFollowed = { [weak self] in self?.follows.formUnion($0) }
         }
     }
 
@@ -170,16 +162,6 @@ final class AppModel {
     }
 
     // MARK: Social
-
-    func isFollowing(_ creator: Creator) -> Bool { follows.contains(creator.handle) }
-
-    func toggleFollow(_ creator: Creator) {
-        if creator.profileID != nil { return setFollowing(creator, !isFollowing(creator)) }
-        if follows.remove(creator.handle) == nil {
-            follows.insert(creator.handle)
-            showToast("Following @\(creator.handle)")
-        }
-    }
 
     func hasSentInterest(_ creator: Creator) -> Bool { inbox.sentInterest(to: creator) != nil }
 
@@ -343,6 +325,7 @@ final class AppModel {
     func didPost() {
         myPostCount += 1
         lastPostIsNew = true
+        showsMyPosts = true
         createRequest = nil
         tab = .me
         showToast("Posted. It is on your profile now.")

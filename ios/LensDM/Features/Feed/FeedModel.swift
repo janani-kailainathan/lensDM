@@ -61,9 +61,8 @@ final class FeedModel {
     /// Authors the server was asked about.
     private var scored: Set<String> = []
     private var scoring = 0
-    /// Set by AppModel: shows an error; learns who is followed.
+    /// Set by AppModel: shows an error.
     var onError: (Error) -> Void = { _ in }
-    var onFollowed: (Set<String>) -> Void = { _ in }
 
     init(services: AppServices) {
         self.services = services
@@ -155,7 +154,6 @@ final class FeedModel {
         for post in page.posts {
             if post.isSaved { savedPosts.insert(post.id) } else { savedPosts.remove(post.id) }
         }
-        onFollowed(page.followed)
     }
 
     func setSaved(_ post: Post, _ on: Bool) {
@@ -243,9 +241,6 @@ final class FeedModel {
     func report(for creator: Creator) -> MatchReport? { reports[creator.handle] }
 
     func facts(for creator: Creator) -> MatchFacts? { facts[creator.handle] }
-
-    /// Posts shown in the feed.
-    func list(follows: Set<String>) -> [Post] { posts }
 
     func select(_ tab: FeedTab) {
         self.tab = tab

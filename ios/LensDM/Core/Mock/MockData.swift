@@ -9,22 +9,22 @@ enum MockData {
     static let rose = PlaceholderTint(a: 0x45202C, b: 0x3A1A25)
 
     static let amaya = Creator(handle: "amaya.cooks", name: "Amaya Perera", isVerified: true, isFeatured: true,
-                               followers: 214_000, following: 312, totalLikes: 3_100_000,
+                               totalLikes: 3_100_000,
                                bio: "Home cooking from Kandy. A new family recipe every Sunday.", tint: wine, role: .bride)
     static let ruwan = Creator(handle: "ruwan.lens", name: "Ruwan Dissanayake", isVerified: true, isFeatured: false,
-                               followers: 96_000, following: 410, totalLikes: 1_800_000,
+                               totalLikes: 1_800_000,
                                bio: "Photographer in Galle. Film and digital, mostly light.", tint: ochre, role: .groom)
     static let kavin = Creator(handle: "kavin.beats", name: "Kavin Raj", isVerified: true, isFeatured: false,
-                               followers: 580_000, following: 91, totalLikes: 12_400_000,
+                               totalLikes: 12_400_000,
                                bio: "Percussion, loops and late nights in Jaffna.", tint: espresso, role: .groom)
     static let nethmi = Creator(handle: "nethmi.travels", name: "Nethmi Silva", isVerified: false, isFeatured: false,
-                                followers: 48_000, following: 530, totalLikes: 690_000,
+                                totalLikes: 690_000,
                                 bio: "Weekend trails, slow trains and tea country.", tint: ochre, role: .bride)
     static let dilan = Creator(handle: "dilan.codes", name: "Dilan Jayawardena", isVerified: false, isFeatured: false,
-                               followers: 12_000, following: 204, totalLikes: 88_000,
+                               totalLikes: 88_000,
                                bio: "Software engineer in Colombo. Small tips, often.", tint: charcoal, role: .groom)
     static let thara = Creator(handle: "thara.dance", name: "Tharanya Siva", isVerified: true, isFeatured: true,
-                               followers: 1_200_000, following: 148, totalLikes: 28_700_000,
+                               totalLikes: 28_700_000,
                                bio: "Classical dancer. Breaking the rules gently.", tint: rose, role: .bride)
 
     static func video(_ label: String, _ tint: PlaceholderTint, _ seconds: Double) -> PostMedia {
@@ -126,7 +126,7 @@ enum MockData {
         handle: "sahan.f.lens", firstName: "Sahan", lastName: "Fernando", gender: .male, height: "5' 9\"",
         community: "Sinhala Buddhist", tongue: .sinhala, education: "BSc, University of Colombo",
         job: "Photographer", city: "Colombo", bio: "Weekend photographer. Colombo.", seeking: .bride,
-        followers: 1_204, following: 386, totalLikes: 9_870, tint: rose
+        totalLikes: 9_870, tint: rose
     )
 
     /// Sahan's chart: 14 May 1997, 06:42, Negombo. Sample values; the
@@ -197,11 +197,9 @@ enum MockData {
     ]
 
     static let activity: [ActivityItem] = [
-        .init(id: "a1", name: "Nadia Rahman", text: "started following you.", time: "12m", kind: .follow),
         .init(id: "a2", name: "kavin.beats", text: "liked your video.", time: "18m", kind: .like),
         .init(id: "a3", name: "Ishara", text: "commented: “Where is this place?”", time: "1h", kind: .comment),
         .init(id: "a4", name: "thara.dance", text: "dueted your video.", time: "3h", kind: .remix),
-        .init(id: "a5", name: "Malith", text: "started following you.", time: "Yesterday", kind: .follow),
     ]
 
     static let sampleInterests: [Interest] = [

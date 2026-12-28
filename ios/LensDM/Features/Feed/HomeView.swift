@@ -15,7 +15,7 @@ enum FeedSheet: Identifiable {
     }
 }
 
-enum HomeRoute: Hashable { case discover, profile(Creator), post(Post), people(Creator, PeopleListView.Kind) }
+enum HomeRoute: Hashable { case discover, profile(Creator), post(Post) }
 
 /// Home tab: Blind date / For You over full-screen media, search (Discover)
 /// on the left, + (Create) on the right. A creator's profile is pushed, as
@@ -38,7 +38,7 @@ struct HomeView: View {
         NavigationStack(path: $path) {
             GeometryReader { geo in
                 let feed = app.feed
-                let posts = feed.list(follows: app.follows)
+                let posts = feed.posts
                 ZStack(alignment: .top) {
                     if feed.tab == .blindDate {
                         BlindDateView()
@@ -72,13 +72,10 @@ struct HomeView: View {
                 case let .profile(creator):
                     ProfileView(subject: .creator(creator),
                                 onMatch: { sheet = .match($0) },
-                                onPeople: { path.append(.people(creator, $0)) },
                                 onPost: { path.append(.post($0)) },
                                 isTopmost: path.last == .profile(creator))
                 case let .post(post):
                     PostPage(post: post, openPerson: authorAction(post.creator)).hidesTabBar()
-                case let .people(owner, kind):
-                    PeopleListView(owner: owner, kind: kind) { creator in openProfile(creator) }
                 case .discover where app.isLive:
                     LiveDiscoverView(openPost: { path.append(.post($0)) }, openProfile: openProfile)
                         .pageHeader(tr("Discover"))
@@ -129,7 +126,7 @@ struct HomeView: View {
     }
 
     private var currentSound: URL? {
-        let feed = app.feed, posts = feed.list(follows: app.follows)
+        let feed = app.feed, posts = feed.posts
         return posts.indices.contains(feed.index) ? posts[feed.index].audio : nil
     }
 
@@ -138,7 +135,7 @@ struct HomeView: View {
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(100))
             if Task.isCancelled { break }
-            app.feed.tick(0.1, list: app.feed.list(follows: app.follows))
+            app.feed.tick(0.1, list: app.feed.posts)
         }
     }
 

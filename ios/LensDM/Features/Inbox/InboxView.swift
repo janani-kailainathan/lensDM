@@ -74,12 +74,12 @@ struct InboxView: View {
 
     private var empty: some View {
         let interests = filter == .interests
-        return ContentUnavailableView(
-            interests ? "No New Interests" : "No Chats Yet",
-            systemImage: interests ? Icon.favoriteOutline.rawValue : Icon.forum.rawValue,
-            description: Text(interests ? "When someone sends you an interest, it appears here."
+        return ContentUnavailableView {
+            Label { Text(interests ? "No New Interests" : "No Chats Yet") } icon: { Image(interests ? .interest : .forum) }
+        } description: {
+            Text(interests ? "When someone sends you an interest, it appears here."
                                         : "When you match with someone, your chat appears here.")
-        )
+        }
         .padding(.top, 40)
     }
 

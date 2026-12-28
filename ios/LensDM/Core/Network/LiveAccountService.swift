@@ -56,7 +56,7 @@ final class LiveAccountService: AccountService {
     // MARK: Profile
 
     private nonisolated struct ProfileData: Decodable, Sendable {
-        struct Stats: Decodable { let followers, following, posts, reactions: Int }
+        struct Stats: Decodable { let posts, reactions: Int }
         let verified: Bool
         let id, handle, firstName, lastName, dateOfBirth, gender: String
         let heightCm: Int?
@@ -148,7 +148,7 @@ final class LiveAccountService: AccountService {
             id: p.id, handle: p.handle, firstName: p.firstName, lastName: p.lastName, gender: p.gender == "male" ? .male : .female,
             height: p.heightCm.map(Height.text) ?? "", community: p.community, tongue: .init(rawValue: p.motherTongue),
             education: p.education, job: p.job, city: p.city, bio: p.bio, seeking: preferences.seeking == "bride" ? .bride : .groom,
-            followers: p.stats.followers, following: p.stats.following, totalLikes: p.stats.reactions,
+            totalLikes: p.stats.reactions,
             tint: MyProfile.blank.tint, photos: p.photos)
         let settings = AccountSettings(
             language: AppLanguage(rawValue: s.language) ?? .english,

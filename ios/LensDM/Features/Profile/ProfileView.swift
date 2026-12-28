@@ -1,15 +1,16 @@
 import SwiftUI
 
-/// A creator's profile, or the user's own (Me tab): a short cover under the
-/// system navigation bar, the person centred under it, an info card, and
-/// their posts.
+/// A creator's profile, or the user's own (Me tab): the photo with the main
+/// button on its edge, the name beside it, three numbers, and tabs for the
+/// biodata and the posts.
 struct ProfileView: View {
     enum Subject { case creator(Creator), me }
 
     private enum Tab: String, CaseIterable {
-        case videos, photos, liked, saved
+        case biodata, videos, photos, liked, saved
         var symbol: String {
             switch self {
+            case .biodata: "person.text.rectangle"
             case .videos: "play.rectangle"
             case .photos: "photo.on.rectangle"
             case .liked: "heart"
@@ -18,6 +19,7 @@ struct ProfileView: View {
         }
         var label: String {
             switch self {
+            case .biodata: tr("Biodata")
             case .videos: tr("Videos")
             case .photos: tr("Photos")
             case .liked: tr("Likes")
@@ -31,20 +33,18 @@ struct ProfileView: View {
     var onSettings: (() -> Void)?
     var onEdit: (() -> Void)?
     var onVerify: (() -> Void)?
-    /// Opens the list behind a stat (followers, interests…).
+    /// Opens the list behind a number, on the user's own profile.
     var onPeople: ((PeopleListView.Kind) -> Void)?
     /// Opens a real post.
     var onPost: ((Post) -> Void)?
-    /// False while another screen is pushed on top, so the status bar
-    /// follows that screen instead of this cover.
+    /// False while another screen is pushed on top.
     var isTopmost = true
     var initialTab: String?
 
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
-    @State private var tab: Tab = .videos
+    @State private var tab: Tab = .biodata
     @State private var scrolled = false
-    @State private var coverID = UUID()
 
     private var isMe: Bool { if case .me = subject { true } else { false } }
     private var creator: Creator? { if case let .creator(c) = subject { person?.creator ?? c } else { nil } }
@@ -63,6 +63,7 @@ struct ProfileView: View {
     @State private var action: SafetyActions.Action?
     @State private var fit: Fit = .loading
     @State private var showsFit = false
+    @State private var showsPhotos = false
     @State private var confirmsUnmatch = false
     /// Whether the person was loaded as a match, so with the full name.
     @State private var loadedMatched = false
@@ -102,13 +103,10 @@ struct ProfileView: View {
         guard isLive, let social = app.services.social, let id = profileID else { return }
         do {
             async let page = social.posts(by: id)
-            if isMe {
-                if let mine = try? await social.person(id).creator { app.showFollows(followers: mine.followers, following: mine.following) }
-            } else {
+            if !isMe {
                 let p = try await social.person(id)
                 person = p
                 loadedMatched = isMatched
-                if p.isFollowed { app.follows.insert(p.creator.handle) } else { app.follows.remove(p.creator.handle) }
                 if p.isMuted { app.muted.insert(p.creator.handle) } else { app.muted.remove(p.creator.handle) }
             }
             let first = try await page
@@ -151,37 +149,28 @@ struct ProfileView: View {
 
     var body: some View {
         let c = theme.colors
-        GeometryReader { geo in
-            ZStack(alignment: .top) {
-                ScrollView {
-                    LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
-                        // Runs up under the navigation bar.
-                        cover(height: geo.safeAreaInsets.top + 50)
-                        header
-                            .padding(.horizontal, 16)
-                            .padding(.top, -58)
-                            .padding(.bottom, 16)
-                        infoCard
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 16)
-                        Section {
-                            if let list { privateGrid(list) } else if isLive { postGrid } else { tabContent }
-                        } header: {
-                            // Nobody sees what other real people like or save.
-                            if !isLive || isMe { tabBar.padding(.top, scrolled ? geo.safeAreaInsets.top : 0) }
-                        }
+        ScrollView {
+            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                header.padding(.horizontal, 16).padding(.bottom, 8)
+                Section {
+                    if tab == .biodata {
+                        biodata
+                    } else if let list {
+                        privateGrid(list)
+                    } else if isLive {
+                        postGrid
+                    } else {
+                        tabContent
                     }
-                    .padding(.bottom, 100)
-                }
-                .scrollIndicators(.hidden)
-                .scrollEdgeEffectHidden(true, for: .top)
-                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 150 } action: { _, new in
-                    withAnimation(.easeOut(duration: 0.2)) { scrolled = new }
-                }
-                .ignoresSafeArea(edges: .top)
+                } header: { tabBar }
             }
-            .background(c.bg.ignoresSafeArea())
+            .padding(.bottom, 100)
         }
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 60 } action: { _, new in
+            withAnimation(.easeOut(duration: 0.2)) { scrolled = new }
+        }
+        .background(c.bg.ignoresSafeArea())
         // The system navigation bar: back (when pushed), the name once the
         // header has scrolled away, and Settings or More on the right.
         .navigationTitle(scrolled ? (creator?.name ?? app.me.name) : "")
@@ -192,7 +181,7 @@ struct ProfileView: View {
                     Button("Settings", systemImage: Icon.settings.rawValue) { onSettings?() }
                 } else if isLive {
                     Menu("More options", systemImage: Icon.moreHoriz.rawValue) {
-                        if isMatched { Button("Unmatch", systemImage: "heart.slash") { confirmsUnmatch = true } }
+                        if isMatched { Button("Unmatch", systemImage: "person.fill.xmark") { confirmsUnmatch = true } }
                         SafetyMenuItems(isMine: false, link: creator?.profileID.map { .profile($0) }, creator: creator, action: $action)
                     }
                 } else if let creator {
@@ -208,6 +197,11 @@ struct ProfileView: View {
         .task(id: "\(isTopmost) \(app.myPostCount) \(isMatched)") {
             guard isTopmost, !postsLoaded || (isMe && loadedCount != app.myPostCount) || (!isMe && loadedMatched != isMatched) else { return }
             await load()
+        }
+        // The numbers change with an interest.
+        .onChange(of: creator.map { app.interestState(with: $0) }) {
+            guard person != nil, let social = app.services.social, let id = profileID else { return }
+            Task { if let p = try? await social.person(id) { person = p } }
         }
         .task(id: listKey) { if listKey != list?.loaded { await loadList() } }
         .task(id: fitKey) { await loadFit() }
@@ -225,306 +219,264 @@ struct ProfileView: View {
         } message: {
             Text("The match ends for both of you.")
         }
+        .fullScreenCover(isPresented: $showsPhotos) { ProfilePhotosPage(photos: photos) }
         .onAppear {
             if let initialTab, let t = Tab(rawValue: initialTab) { tab = t }
         }
-        // White status bar text over the dark cover; normal once scrolled.
-        .onChange(of: !scrolled && isTopmost, initial: true) { _, under in app.setCover(coverID, underStatusBar: under) }
-        .onDisappear { app.setCover(coverID, underStatusBar: false) }
+        .onChange(of: app.showsMyPosts, initial: true) { _, shows in
+            guard shows, isMe else { return }
+            app.showsMyPosts = false
+            tab = isLive ? .photos : .videos
+        }
     }
 
     // MARK: Header
 
-    private var shareGlyph: some View {
-        Image(.iosShare).font(.system(size: 17, weight: .medium)).foregroundStyle(theme.colors.fg)
-            .frame(width: 40, height: 40)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(theme.colors.fill))
-    }
-
     private var tint: PlaceholderTint { creator?.tint ?? app.me.tint }
-
-    /// The cover, from the top of the screen: the person's colour fading
-    /// into the page.
-    private func cover(height: CGFloat) -> some View {
-        LinearGradient(stops: [.init(color: Color(hex: tint.a), location: 0),
-                               .init(color: Color(hex: tint.a), location: 0.28),
-                               .init(color: theme.colors.bg, location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .accessibilityHidden(true)
-    }
-
     private var verified: Bool { creator?.isVerified ?? (app.verification.status == .verified) }
+    private var photos: [URL] { isMe ? app.me.photos.map(\.url) : person?.photos ?? creator?.photo.map { [$0] } ?? [] }
 
     private var header: some View {
         let c = theme.colors
-        let featured = creator?.isFeatured ?? false
-        return VStack(spacing: 14) {
-            Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 92,
-                   photo: isMe ? app.me.photos.first?.url : creator?.photo)
-                .padding(4)
-                .background(Circle().fill(c.bg))
-                .overlay { if featured { Circle().strokeBorder(c.gold, lineWidth: 2.5).padding(1) } }
-
-            VStack(spacing: 3) {
-                HStack(spacing: 5) {
-                    Text(creator?.name ?? app.me.name).font(.system(size: 22, weight: .bold)).tracking(-0.22)
-                        .foregroundStyle(c.fg).lineLimit(1)
-                    if verified {
-                        Image(.verified).font(.system(size: 18)).foregroundStyle(c.pri).accessibilityLabel("Verified")
-                    }
-                    if featured {
-                        Image(.star).font(.system(size: 18)).foregroundStyle(c.gold).accessibilityLabel("Featured")
-                    }
-                }
-                Text("@\(creator?.handle ?? app.me.handle)").textStyle(theme.type.label).foregroundStyle(c.mut)
-                if isLive, !verified, !isMe {
-                    Label("Not verified", systemImage: "exclamationmark.shield").textStyle(theme.type.label).foregroundStyle(c.warn)
-                }
-                if !details.isEmpty {
-                    Text(details).textStyle(theme.type.label).monospacedDigit().foregroundStyle(c.mut)
-                }
-            }
-
-            HStack(spacing: 0) {
-                ForEach(stats, id: \.label) { stat in
-                    Button { if let kind = stat.kind { onPeople?(kind) } } label: {
-                        VStack(spacing: 1) {
-                            Text(stat.value).textStyle(theme.type.stat).monospacedDigit().foregroundStyle(c.fg)
-                            Text(stat.label).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(1).minimumScaleFactor(0.7)
+        let bio = creator?.bio ?? app.me.bio
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 16) {
+                photo
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 5) {
+                        Text(creator?.name ?? app.me.name).font(.system(size: 23, weight: .bold))
+                            .foregroundStyle(c.fg).lineLimit(1).minimumScaleFactor(0.7)
+                        if verified {
+                            Image(.verified).font(.system(size: 18)).foregroundStyle(c.pri).accessibilityLabel("Verified")
                         }
-                        .frame(maxWidth: 112)
-                        .contentShape(Rectangle())
+                        if creator?.isFeatured == true {
+                            Image(.star).font(.system(size: 17)).foregroundStyle(c.gold).accessibilityLabel("Featured")
+                        }
                     }
-                    .buttonStyle(.plain)
-                    // Not .disabled: that would dim Posts, which the design doesn't.
-                    .allowsHitTesting(stat.kind != nil && onPeople != nil)
-                    .accessibilityElement(children: .combine)
+                    Text("@\(creator?.handle ?? app.me.handle)").textStyle(theme.type.label).foregroundStyle(c.mut)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    if !details.isEmpty {
+                        Text(details).textStyle(theme.type.label).monospacedDigit().foregroundStyle(c.fg).lineLimit(2)
+                    }
+                    if isLive, !verified, !isMe {
+                        Label("Not verified", systemImage: "exclamationmark.shield").textStyle(theme.type.label).foregroundStyle(c.warn)
+                    }
+                    if let creator, app.interestState(with: creator) == .received {
+                        Text("Is interested in you").textStyle(theme.type.labelStrong).foregroundStyle(c.pri)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                side
             }
-            .frame(maxWidth: .infinity)
-
-            let bio = creator?.bio ?? app.me.bio
             if !bio.isEmpty {
-                Text(bio)
-                    .textStyle(theme.type.label)
-                    .foregroundStyle(c.fg)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 320)
+                Text(bio).textStyle(theme.type.body).foregroundStyle(c.fg).fixedSize(horizontal: false, vertical: true)
             }
+            numbers
+        }
+    }
 
-            HStack(spacing: 8) {
-                mainAction
-                if isLive, isMe, let id = app.me.id {
-                    ShareLink(item: SharedLink.profile(id).url) { shareGlyph }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Share profile")
+    /// Opens all photos. On its edge: Edit profile for the user, and Send
+    /// interest (with its later states) for someone who fits their preference.
+    private var photo: some View {
+        let avatar = Avatar(initial: creator?.initial ?? app.me.initial, tint: Color(hex: tint.a), size: 98,
+                            ring: creator?.isFeatured == true ? theme.colors.gold : nil, ringWidth: 2.5, photo: photos.first)
+        return Group {
+            if photos.isEmpty {
+                avatar
+            } else {
+                Button { showsPhotos = true } label: { avatar }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("See photos")
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Group {
+                if let creator {
+                    if fitsMe {
+                        RequestButton(creator: creator, style: .photo)
+                    } else if !isLive, app.fitsPreference(creator) {
+                        InterestButton(creator: creator, style: .photo)
+                    }
+                } else {
+                    PhotoBadge(icon: .edit, label: tr("Edit profile"), prominent: false) { onEdit?() }
                 }
-                if !isLive { Button {
-                    let handle = creator?.handle ?? app.me.handle
-                    UIPasteboard.general.string = "https://lensdm.com/@\(handle)"
-                    app.showToast("Copied lensdm.com/@\(handle)")
-                } label: {
-                    shareGlyph
+            }
+            .offset(x: 9, y: 5)
+        }
+    }
+
+    /// Right of the name: how well they match, or Share for the user.
+    @ViewBuilder
+    private var side: some View {
+        if isMe {
+            if isLive, let id = app.me.id {
+                ShareLink(item: SharedLink.profile(id).url) { shareGlyph }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Share profile")
+            } else if !isLive {
+                Button {
+                    UIPasteboard.general.string = "https://lensdm.com/@\(app.me.handle)"
+                    app.showToast("Copied lensdm.com/@\(app.me.handle)")
+                } label: { shareGlyph }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Share profile")
+            }
+        } else if isLive {
+            if fitsMe, !app.isNonBeliever { score }
+        } else if let creator, app.fitsPreference(creator), let r = app.feed.report(for: creator) {
+            Button { onMatch?(creator) } label: {
+                ScoreRing(text: "\(r.percent)%", fraction: Double(r.percent) / 100, color: r.percent >= 75 ? theme.colors.ok : theme.colors.pri)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(r.label), \(r.percent) percent" as String)
+        }
+    }
+
+    private var shareGlyph: some View {
+        Image(.iosShare).font(.system(size: 18, weight: .medium)).foregroundStyle(theme.colors.fg)
+            .frame(width: 46, height: 46)
+            .background(Circle().fill(theme.colors.pop))
+            .contentShape(Circle())
+    }
+
+    /// The score in the first system the user chose; opens the match page.
+    @ViewBuilder
+    private var score: some View {
+        let label = tr("Compatibility")
+        switch fit {
+        case .loading:
+            ScoreRing(text: "…").accessibilityHidden(true)
+        case .needsMine:
+            Button { showsFit = true } label: { ScoreRing(symbol: "plus") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(label), \(tr("Needs your birth details"))" as String)
+        case .needsTheirs:
+            let text = tr("\(creator?.firstName ?? "") gave no birth details")
+            Button { app.showToast(text) } label: { ScoreRing(text: "–") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(label), \(text)" as String)
+        case .failed:
+            Button { Task { await loadFit() } } label: { ScoreRing(symbol: "arrow.clockwise") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(label), \(tr("Couldn't be loaded"))" as String)
+        case let .known(all):
+            if let main = app.chosen(all).main {
+                Button { showsFit = true } label: {
+                    ScoreRing(text: main.points, fraction: main.fraction, color: main.verdict.color(theme.colors))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Share profile") }
+                .accessibilityLabel("\(label), \(main.system.name) \(main.scoreText)" as String)
             }
-            .padding(.top, 2)
         }
     }
 
     private var details: String {
         if let person { return person.summary }
-        if let creator {
-            guard let f = app.feed.facts(for: creator) else { return "" }
-            return f.summary
-        }
+        if let creator { return app.feed.facts(for: creator)?.summary ?? "" }
         let age = Calendar.current.dateComponents([.year], from: app.horoscope.dateOfBirth, to: .now).year ?? 0
         return ["\(age)", app.me.city, app.me.job].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    private var stats: [(value: String, label: String, kind: PeopleListView.Kind?)] {
-        if isLive {
-            let (posts, followers, following) = isMe
-                ? (app.myPostCount, app.me.followers, app.me.following)
-                : (person?.postCount ?? 0, creator?.followers ?? 0, creator?.following ?? 0)
-            return [(Format.compact(posts), tr("Posts"), nil), (Format.compact(followers), tr("Followers"), isMe ? .followers : nil),
-                    (Format.compact(following), tr("Following"), isMe ? .following : nil)] // only their owner sees who
-        }
-        if creator != nil {
-            return [("12", "Posts", nil),
-                    (Format.compact(creator?.followers ?? 0), "Followers", .followers),
-                    (Format.compact(creator?.following ?? 0), "Following", .following)]
-        }
-        let inbox = app.inbox
-        let interestedInMe = inbox.interests.filter { $0.direction == .received && $0.status != .declined }.count
-        let mine = inbox.interests.filter { $0.direction == .sent && $0.status != .declined }.count
-        return [("\(app.myPostCount)", tr("Posts"), nil), ("\(interestedInMe)", tr("Interested in me"), .interestedInMe),
-                ("\(mine)", tr("My interests"), .myInterests)]
-    }
+    // MARK: Numbers
 
-    /// Edit profile for the user; Send interest (and its later states) for
-    /// someone who fits their preference; Follow for everyone else.
-    @ViewBuilder
-    private var mainAction: some View {
-        let c = theme.colors
+    /// Everyone sees how many. Only their owner can open them to see who.
+    private var numbers: some View {
+        let c = theme.colors, inbox = app.inbox
+        let all: [(value: Int?, label: String, kind: PeopleListView.Kind)]
         if let creator {
-            if fitsMe {
-                let following = app.isFollowing(creator)
-                RequestButton(creator: creator)
-                Button { app.toggleFollow(creator) } label: {
-                    Image(systemName: following ? Icon.check.rawValue : Icon.personAdd.rawValue)
-                        .font(.system(size: 17, weight: .medium)).foregroundStyle(c.fg)
-                        .frame(width: 44, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(c.fill))
+            let n = isLive ? person?.interests : InterestNumbers(received: 8, sent: 5, matches: 3)
+            let bride = creator.role == .bride
+            all = [(n?.received, bride ? tr("Interested in her") : tr("Interested in him"), .interestedInMe),
+                   (n?.sent, bride ? tr("Her interests") : tr("His interests"), .myInterests),
+                   (n?.matches, tr("Matches"), .matches)]
+        } else {
+            all = [(inbox.pendingInterests.count, PeopleListView.Kind.interestedInMe.title, .interestedInMe),
+                   (inbox.sentPending.count, PeopleListView.Kind.myInterests.title, .myInterests),
+                   (isLive ? inbox.matches.count : inbox.acceptedInterests.count, PeopleListView.Kind.matches.title, .matches)]
+        }
+        return HStack(alignment: .top, spacing: 4) {
+            ForEach(all, id: \.kind) { item in
+                Button { onPeople?(item.kind) } label: {
+                    VStack(spacing: 1) {
+                        Text(item.value.map(Format.compact) ?? "–").textStyle(theme.type.stat).monospacedDigit().foregroundStyle(c.fg)
+                        // Not before the profile is here: only it says "her" or "him".
+                        Text(isLive && !isMe && person == nil ? " " : item.label).textStyle(theme.type.footnote).foregroundStyle(c.mut)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(following ? "Unfollow" : "Follow")
-            } else if !isLive, app.fitsPreference(creator) {
-                InterestButton(creator: creator)
-                    .buttonStyle(.ld(.primary, size: .compact))
-            } else {
-                let following = app.isFollowing(creator)
-                Button { app.toggleFollow(creator) } label: {
-                    Label(following ? "Following" : "Follow", systemImage: following ? Icon.check.rawValue : Icon.personAdd.rawValue)
-                }
-                .buttonStyle(.ld(following ? .tonal : .primary, size: .compact))
+                .allowsHitTesting(isMe)
+                .accessibilityElement(children: .combine)
+                .accessibilityRemoveTraits(isMe ? [] : .isButton)
             }
-        } else {
-            Button { onEdit?() } label: {
-                Label("Edit profile", systemImage: Icon.edit.rawValue)
-            }
-            .buttonStyle(.ld(.tonal, size: .compact))
-            .foregroundStyle(c.fg)
         }
     }
 
-    // MARK: Info card
+    // MARK: Biodata
 
     @ViewBuilder
-    private var infoCard: some View {
-        let c = theme.colors
-        if let person {
-            if fitsMe || !person.facts.isEmpty {
-                GroupedSection(separatorInset: 58) {
-                    if fitsMe {
-                        fitRow
-                        infoRow(symbol: "slider.horizontal.3", tone: .neutral, label: tr("Your preferences"),
-                                value: person.creator.fits ? tr("Fits") : tr("Doesn't fit"))
-                    }
-                    ForEach(person.facts, id: \.name) { fact in
-                        infoRow(symbol: Self.symbols[fact.name], tone: .brand, label: tr(word: fact.name), value: tr(word: fact.value))
-                    }
+    private var biodata: some View {
+        VStack(spacing: 0) {
+            if let person {
+                ForEach(person.facts, id: \.name) { fact in
+                    row(Self.symbols[fact.name] ?? "info.circle.fill", .brand, tr(word: fact.name), tr(word: fact.value))
                 }
-            }
-        } else if let creator {
-            if let f = app.feed.facts(for: creator) {
-                GroupedSection(separatorInset: 58) {
-                    if app.fitsPreference(creator), let r = app.feed.report(for: creator) {
-                        Button { onMatch?(creator) } label: {
-                            infoRow(glyph: AnyView(VennGlyph(lineWidth: 1.8).frame(width: 18, height: 12)),
-                                    tone: .brand, label: r.label,
-                                    sub: "Porondam \(r.porondamTotal)/20 · Thirukanitham \(r.poruthamTotal)/10",
-                                    value: "\(r.percent)%", valueColor: r.percent >= 75 ? c.ok : c.fg, chevron: true)
-                        }
-                        .buttonStyle(.plain)
+                if person.facts.isEmpty { empty("person.text.rectangle", tr("Nothing here yet.")) }
+            } else if let creator {
+                if isLive {
+                    if let problem {
+                        empty("wifi.exclamationmark", problem)
+                        Button("Try again") { Task { await load() } }.buttonStyle(.ld(.tonal, size: .compact, fullWidth: false))
+                    } else {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
                     }
-                    infoRow(symbol: "person.3.fill", tone: .brand, label: "Community", value: f.community)
-                    infoRow(symbol: "star.fill", tone: .gold, label: "Star · Rasi", value: "\(f.star) · \(f.rasi)")
-                    infoRow(symbol: "number", tone: .verified, label: "Life path", value: "\(f.lifePath)")
+                } else if let f = app.feed.facts(for: creator) {
+                    row("person.3.fill", .brand, "Community", f.community)
+                    row("star.fill", .gold, "Star · Rasi", "\(f.star) · \(f.rasi)")
+                    row("number", .verified, "Life path", "\(f.lifePath)")
                 }
-            }
-        } else {
-            let names = app.systemNames
-            GroupedSection(separatorInset: 58) {
+            } else {
+                let status = app.verification.status, me = app.me
                 Button { app.openMyChart() } label: {
-                    infoRow(symbol: "cloud.moon.fill", tone: .gold, label: tr("My horoscope"),
-                            sub: names.joined(separator: " · "), value: app.isNonBeliever ? "" : app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
+                    row("moon.stars.fill", .gold, tr("My horoscope"),
+                        app.isNonBeliever ? tr("Non-believer") : app.hasChart ? tr(word: app.myChart.star) : tr("Add"), chevron: true)
                 }
                 .buttonStyle(.plain)
                 Button { onVerify?() } label: {
-                    let status = app.verification.status
-                    infoRow(symbol: status == .verified ? Icon.verified.rawValue : "person.text.rectangle.fill",
-                            tone: status == .verified ? .verified : .warning,
-                            label: tr("Verification"),
-                            value: status.label,
-                            chevron: true)
+                    row(status == .verified ? Icon.verified.rawValue : "person.text.rectangle.fill",
+                        status == .verified ? .verified : .warning, tr("Verification"), status.label, chevron: true)
                 }
                 .buttonStyle(.plain)
-                infoRow(symbol: "person.3.fill", tone: .brand, label: tr("Community"), value: app.me.community.isEmpty ? tr("Not set") : tr(word: app.me.community))
+                row(Self.symbols["Community"]!, .brand, tr("Community"), me.community.isEmpty ? tr("Not set") : tr(word: me.community))
+                row(Self.symbols["Mother tongue"]!, .brand, tr("Mother tongue"), me.tongue.map { tr(word: $0.rawValue) } ?? tr("Not set"))
+                row(Self.symbols["Education"]!, .brand, tr("Education"), me.education.isEmpty ? tr("Not set") : tr(word: me.education))
+                row(Self.symbols["Height"]!, .brand, tr("Height"), me.height.isEmpty ? tr("Not set") : me.height)
             }
         }
+        .padding(.horizontal, 16).padding(.top, 4)
     }
 
-    private func infoRow(symbol: String? = nil, glyph: AnyView? = nil, tone: Tone, label: String, sub: String? = nil,
-                         value: String, valueColor: Color? = nil, chevron: Bool = false) -> some View {
+    private func row(_ symbol: String, _ tone: Tone, _ label: String, _ value: String, chevron: Bool = false) -> some View {
         let c = theme.colors
         return HStack(spacing: 12) {
-            if let glyph {
-                glyph.foregroundStyle(c.onTone(tone)).frame(width: 30, height: 30)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(c.tone(tone)))
-            } else if let symbol {
-                SettingsIcon(systemName: symbol, tone: tone)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).rowText()
-                if let sub, !sub.isEmpty {
-                    Text(sub).textStyle(theme.type.footnote).foregroundStyle(c.mut).lineLimit(2)
-                }
-            }
+            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(c.tone(tone)).frame(width: 28)
+            Text(label).textStyle(theme.type.body).foregroundStyle(c.fg).rowText()
             Spacer(minLength: 8)
-            Text(value)
-                .textStyle(theme.type.body)
-                .fontWeight(valueColor == nil ? .regular : .semibold)
-                .foregroundStyle(valueColor ?? c.mut)
-                .rowText().multilineTextAlignment(.trailing)
+            Text(value).textStyle(theme.type.body).foregroundStyle(c.mut).rowText().multilineTextAlignment(.trailing)
             if chevron {
-                Image(.chevronRight).font(.system(size: 14, weight: .semibold)).foregroundStyle(c.mut.opacity(0.6))
+                Image(.chevronRight).font(.system(size: 13, weight: .semibold)).foregroundStyle(c.mut.opacity(0.6))
             }
         }
-        .padding(.vertical, 8)
+        .frame(minHeight: 50)
+        .overlay(alignment: .bottom) { Rectangle().fill(c.bd).frame(height: 0.5) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
     private static let symbols = ["Community": "person.3.fill", "Mother tongue": "character.bubble.fill",
                                   "Education": "graduationcap.fill", "Height": "ruler.fill"]
-
-    // MARK: Compatibility
-
-    @ViewBuilder
-    private var fitRow: some View {
-        if !app.isNonBeliever { knownFitRow }
-    }
-
-    @ViewBuilder
-    private var knownFitRow: some View {
-        let symbol = "heart.text.square.fill", label = tr("Compatibility")
-        switch fit {
-        case .loading:
-            infoRow(symbol: symbol, tone: .gold, label: label, value: "…")
-        case .needsMine:
-            Button { showsFit = true } label: {
-                infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Needs your birth details"), value: tr("Add"), chevron: true)
-            }
-            .buttonStyle(.plain)
-        case .needsTheirs:
-            infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("\(person?.creator.firstName ?? "") gave no birth details"), value: "")
-        case .failed:
-            Button { Task { await loadFit() } } label: {
-                infoRow(symbol: symbol, tone: .gold, label: label, sub: tr("Couldn't be loaded"), value: tr("Try again"))
-            }
-            .buttonStyle(.plain)
-        case let .known(all):
-            Button { showsFit = true } label: {
-                infoRow(symbol: symbol, tone: .gold, label: label,
-                        sub: app.chosen(all).results.filter { !$0.isUnsupported }.map { "\($0.system.name) \($0.scoreText)" }.joined(separator: " · "),
-                        value: "", chevron: true)
-            }
-            .buttonStyle(.plain)
-        }
-    }
 
     // MARK: Real posts
 
@@ -591,15 +543,16 @@ struct ProfileView: View {
 
     // MARK: Tabs
 
-    /// Real accounts have photo posts only.
-    private var tabs: [Tab] { isLive ? [.photos, .liked, .saved] : [.videos, .photos, .liked] }
-    private var selectedTab: Tab { isLive && tab == .videos ? .photos : tab }
+    /// Real accounts have photo posts only, and nobody sees what others like or save.
+    private var tabs: [Tab] {
+        if !isLive { [.biodata, .videos, .photos, .liked] } else if isMe { [.biodata, .photos, .liked, .saved] } else { [.biodata, .photos] }
+    }
 
     private var tabBar: some View {
         let c = theme.colors
         return HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { key in
-                let on = selectedTab == key
+                let on = tab == key
                 Button { tab = key } label: {
                     Image(systemName: on ? key.symbol + ".fill" : key.symbol)
                         .font(.system(size: 20))
@@ -633,7 +586,7 @@ struct ProfileView: View {
             } else {
                 grid(count: isMe ? 3 : 6, offset: 2, icon: .favorite, newFirst: false)
             }
-        case .saved: EmptyView() // real accounts only
+        case .saved, .biodata: EmptyView() // saved: real accounts only
         case .liked:
             if isMe && app.isLive {
                 empty("heart", tr("Posts you like will appear here."))
@@ -713,9 +666,9 @@ struct MeView: View {
                     case .settings: SettingsView(onEdit: { path.append(.edit) }, onVerify: { showVerify = true })
                     case let .people(kind):
                         if app.isLive {
-                            FollowListView(list: kind == .followers ? .followers : .following) { path.append(.profile($0)) }
+                            InterestListView(kind: kind) { path.append(.profile($0)) }
                         } else {
-                            PeopleListView(owner: nil, kind: kind)
+                            PeopleListView(kind: kind)
                         }
                     case let .post(post):
                         PostPage(post: post, openPerson: path.contains(.profile(post.creator)) ? nil : { path.append(.profile($0)) }).hidesTabBar()

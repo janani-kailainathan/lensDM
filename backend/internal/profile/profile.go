@@ -125,14 +125,32 @@ type Public struct {
 type Stats struct {
 	Followers int `json:"followers"`
 	Following int `json:"following"`
-	Posts     int `json:"posts"`
-	Reactions int `json:"reactions"` // on all their posts
+	// InterestsIn have sent them an interest, InterestsOut got one from them.
+	// Both leave out matches, and keep declined ones: a number that drops would
+	// tell the sender of a decline, which stays private.
+	InterestsIn  int `json:"interests_in"`
+	InterestsOut int `json:"interests_out"`
+	Matches      int `json:"matches"`
+	Posts        int `json:"posts"`
+	Reactions    int `json:"reactions"` // on all their posts
+}
+
+// openSQL keeps the interests i of the profile p with someone who is there and
+// not a match.
+func openSQL(other string) string {
+	return `i.status IN ('pending', 'declined') AND profile_visible(p.id, ` + other + `)
+           AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL
+               AND m.profile_a_id = LEAST(p.id, ` + other + `) AND m.profile_b_id = GREATEST(p.id, ` + other + `))`
 }
 
 // statsSQL reads Stats for the profile p.
-const statsSQL = `
+var statsSQL = `
        (SELECT count(*) FROM follows WHERE followed_profile_id = p.id),
        (SELECT count(*) FROM follows WHERE follower_profile_id = p.id),
+       (SELECT count(DISTINCT i.from_profile_id) FROM interests i WHERE i.to_profile_id = p.id AND ` + openSQL("i.from_profile_id") + `),
+       (SELECT count(DISTINCT i.to_profile_id) FROM interests i WHERE i.from_profile_id = p.id AND ` + openSQL("i.to_profile_id") + `),
+       (SELECT count(*) FROM matches m WHERE m.ended_at IS NULL AND p.id IN (m.profile_a_id, m.profile_b_id)
+           AND profile_visible(p.id, CASE WHEN m.profile_a_id = p.id THEN m.profile_b_id ELSE m.profile_a_id END)),
        (SELECT count(*) FROM posts WHERE profile_id = p.id AND hidden_at IS NULL),
        (SELECT count(*) FROM likes l JOIN posts po ON po.id = l.post_id WHERE po.profile_id = p.id AND po.hidden_at IS NULL)`
 
@@ -340,7 +358,7 @@ SELECT p.id::text, p.status, pe.verified_at IS NOT NULL, p.handle, p.first_name,
 FROM profiles p JOIN people pe ON pe.id = p.person_id JOIN profile_details d ON d.profile_id = p.id
 WHERE p.id = $1`, id).Scan(&m.ID, &m.Status, &m.Verified, &m.Handle, &m.FirstName, &m.LastName, &born, &m.CreatedAt,
 		&m.Gender, &m.HeightCM, &m.Community, &m.MotherTongue, &m.Education, &m.Job, &m.City, &m.Bio,
-		&m.Stats.Followers, &m.Stats.Following, &m.Stats.Posts, &m.Stats.Reactions)
+		&m.Stats.Followers, &m.Stats.Following, &m.Stats.InterestsIn, &m.Stats.InterestsOut, &m.Stats.Matches, &m.Stats.Posts, &m.Stats.Reactions)
 	if err != nil {
 		return Mine{}, err
 	}
@@ -367,7 +385,7 @@ FROM profiles p JOIN people pe ON pe.id = p.person_id JOIN profile_details d ON 
 WHERE p.id = $1 AND profile_visible($2, p.id)`, id, viewerID).
 		Scan(&p.ID, &p.Handle, &p.FirstName, &last, &born, &p.Verified, &p.Matched, &p.Followed, &p.Muted, &p.Fits,
 			&p.Gender, &p.HeightCM, &p.Community, &p.MotherTongue, &p.Education, &p.Job, &p.City, &p.Bio,
-			&p.Stats.Followers, &p.Stats.Following, &p.Stats.Posts, &p.Stats.Reactions)
+			&p.Stats.Followers, &p.Stats.Following, &p.Stats.InterestsIn, &p.Stats.InterestsOut, &p.Stats.Matches, &p.Stats.Posts, &p.Stats.Reactions)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Public{}, errNotFound
 	}

@@ -183,24 +183,13 @@ struct MatchSheet: View {
 struct InterestButton: View {
     let creator: Creator
     var size: LDButtonStyle.Size = .regular
+    var style = InterestFace.Style.button
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let state = app.interestState(with: creator)
-        let (label, icon, prominent): (String, Icon, Bool) = switch state {
-        case .none: ("Send interest", .favorite, true)
-        case .sent: ("Interest sent", .check, false)
-        case .received: ("Accept interest", .favorite, true)
-        case .accepted: ("Message", .chatBubble, true)
-        }
-        Button { app.interestAction(creator) } label: {
-            HStack(spacing: 6) {
-                Image(icon).font(.system(size: 17))
-                Text(label)
-            }
-        }
-        .buttonStyle(.ld(prominent ? .primary : .tonal, size: size))
-        .animation(.easeOut(duration: 0.2), value: label)
+        InterestFace(state: state, style: style, size: size) { app.interestAction(creator) }
+            .animation(.easeOut(duration: 0.2), value: state)
     }
 }
 

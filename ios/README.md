@@ -5,7 +5,7 @@ Native SwiftUI app built from the Claude Design prototype ("Tala App",
 
 The account is on the backend (`../backend`): sign-in, profile, photos,
 settings, the birth chart and the ID check. So are posts and people: the feed
-(newest first, pull down for new ones), reactions, follows, profiles, photo
+(newest first, pull down for new ones), reactions, profiles, photo
 posts, reporting and blocking; and interest requests, matches,
 compatibility and chat; and the free month and the paid plan.
 
@@ -188,6 +188,8 @@ LensDMUITests/      UI tests that drive the feed gestures and main flows
 Screens never use hex values or font names directly; they read
 `@Environment(\.theme)`.
 
+- **Heart and ring:** a heart is a like, and only for a post. A wedding ring is an interest in a person
+  (`Icon.interest`, our own symbol in Assets). A post shows both.
 - **Colours (one palette):** "Modern Heritage" in
   `DesignSystem/Palettes/ModernHeritage.swift`: crimson-maroon and gold on
   warm ivory (light) or warm charcoal (dark). Each role in `Palette.swift`

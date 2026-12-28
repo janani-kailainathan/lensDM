@@ -41,7 +41,7 @@ struct PlanView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             point("photo.on.rectangle", tr("Browse profiles and share your photos"))
                             point("cloud.moon.fill", tr("See how well your horoscopes fit"))
-                            point("heart.fill", tr("Send interests and chat with your matches, once your ID is checked"))
+                            point(Icon.interest.rawValue, tr("Send interests and chat with your matches, once your ID is checked"))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(18)
@@ -84,7 +84,7 @@ struct PlanView: View {
 
     private func point(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(theme.colors.pri).frame(width: 26).accessibilityHidden(true)
+            Image(symbol: symbol).foregroundStyle(theme.colors.pri).frame(width: 26).accessibilityHidden(true)
             Text(text).textStyle(theme.type.body).foregroundStyle(theme.colors.fg)
         }
     }

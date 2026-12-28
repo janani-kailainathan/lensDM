@@ -9,7 +9,7 @@ struct Person {
     let facts: [(name: String, value: String)]
     let photos: [URL]
     var postCount: Int
-    let isFollowed: Bool
+    let interests: InterestNumbers
     /// The user doesn't want their posts in the feed.
     let isMuted: Bool
 }
@@ -29,4 +29,9 @@ enum ReportReason: String, CaseIterable, Identifiable, Sendable {
         case .other: tr("Something else")
         }
     }
+}
+
+/// Interests received and sent, and matches. How many, never who.
+struct InterestNumbers: Hashable, Sendable {
+    let received, sent, matches: Int
 }

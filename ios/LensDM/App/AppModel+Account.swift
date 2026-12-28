@@ -298,13 +298,6 @@ extension AppModel {
     }
 
     /// Forgets changes to the profile that were not saved with Done.
-    /// The numbers on the user's own profile.
-    func showFollows(followers: Int, following: Int) {
-        (me.followers, me.following) = (followers, following)
-        saved?.profile.followers = followers
-        saved?.profile.following = following
-    }
-
     func revertUnsavedProfile() {
         guard let saved else { return }
         me = saved.profile
@@ -449,7 +442,6 @@ extension AppModel {
             UserDefaults.standard.removeObject(forKey: "planReminder")
             pendingChat = nil
             URLCache.shared.removeAllCachedResponses() // photos
-            follows = []
             muted = []
             me = .blank
             verification = Verification()

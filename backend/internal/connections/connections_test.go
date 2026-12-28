@@ -351,6 +351,37 @@ func TestBlock(t *testing.T) {
 	}
 }
 
+// The numbers on a profile say how many, and nothing about a decline.
+func TestInterestNumbers(t *testing.T) {
+	e := newEnv(t)
+	her := e.person(t, "her", "female", true)
+	a, b, c := e.person(t, "asha", "male", true), e.person(t, "bimal", "male", true), e.person(t, "chandran", "male", true)
+	check := func(when string, viewer, of person, in, out, matches int) {
+		t.Helper()
+		var p profile.Public
+		e.ok(t, viewer, "GET", "/profiles/"+of.id, nil, &p)
+		if got := [3]int{p.Stats.InterestsIn, p.Stats.InterestsOut, p.Stats.Matches}; got != [3]int{in, out, matches} {
+			t.Errorf("%s: got %v, want %v", when, got, [3]int{in, out, matches})
+		}
+	}
+	check("at first", a, her, 0, 0, 0)
+	fromA, fromB := e.send(t, a, her).ID, e.send(t, b, her).ID
+	e.send(t, her, c)
+	check("after three interests", a, her, 2, 1, 0)
+	check("the sender", her, a, 0, 1, 0)
+
+	e.ok(t, her, "POST", "/interests/"+fromA+"/decline", nil, nil)
+	check("after a decline", a, her, 2, 1, 0)
+	check("declined sender", her, a, 0, 1, 0)
+
+	e.ok(t, her, "POST", "/interests/"+fromB+"/accept", nil, nil)
+	check("after a match", a, her, 1, 1, 1)
+	check("the match", a, b, 0, 0, 1)
+
+	e.ok(t, her, "PUT", "/profiles/"+b.id+"/block", nil, nil)
+	check("after a block", a, her, 1, 1, 0)
+}
+
 func TestLists(t *testing.T) {
 	e := newEnv(t)
 	a, b := e.pair(t)

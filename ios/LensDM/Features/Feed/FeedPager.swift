@@ -59,7 +59,7 @@ struct FeedPager: View {
                                 app.startCreate(.normal, source: nil)
                             }
                         } else {
-                            EmptyFollowing { feed.select(.forYou) }
+                            EmptyFeed { feed.select(.forYou) }
                         }
                     }
                         .frame(width: size.width, height: size.height)
@@ -394,7 +394,7 @@ private struct FeedMessage: View {
     }
 }
 
-private struct EmptyFollowing: View {
+private struct EmptyFeed: View {
     let browse: () -> Void
     @Environment(\.theme) private var theme
 

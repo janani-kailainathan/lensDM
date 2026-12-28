@@ -1,6 +1,6 @@
 import Foundation
 
-/// Posts, reactions, follows, other people's profiles, and safety, on the
+/// Posts, reactions, other people's profiles, and safety, on the
 /// backend.
 final class LiveSocialService {
     private let api: APIClient
@@ -10,8 +10,6 @@ final class LiveSocialService {
         var posts: [Post]
         /// Where the next page starts; nil at the end.
         var next: String?
-        /// Handles of the authors that the person follows.
-        var followed: Set<String>
     }
 
     // MARK: Reading
@@ -57,7 +55,6 @@ final class LiveSocialService {
         /// Not seen yet, on all pages.
         var new: Int
         var next: String?
-        var followed: Set<String>
     }
 
     func activity(after cursor: String? = nil) async throws -> ActivityPage {
@@ -66,7 +63,7 @@ final class LiveSocialService {
             let person: PostData.Author
             let others: Int
             let reaction: String?
-            let post: Thumbnail?
+            let post: Thumbnail
             let new: Bool
             let createdAt: String
         }
@@ -74,10 +71,10 @@ final class LiveSocialService {
         let data: Output = try await api.get("activity", query: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
         return ActivityPage(items: data.activity.map { item in
             Activity(person: item.person.creator(), others: item.others, reaction: item.reaction.flatMap(Reaction.init),
-                     post: item.post.map { ($0.id, URL(string: $0.photoUrl)) }, isNew: item.new, at: item.createdAt,
+                     post: (item.post.id, URL(string: item.post.photoUrl)), isNew: item.new, at: item.createdAt,
                      date: (try? Date(item.createdAt, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true)))
                          ?? (try? Date(item.createdAt, strategy: .iso8601)) ?? .now)
-        }, new: data.new, next: data.nextCursor, followed: Set(data.activity.filter(\.person.followed).map(\.person.handle)))
+        }, new: data.new, next: data.nextCursor)
     }
 
     /// Everything up to this moment, as `Activity.at` has it.
@@ -113,15 +110,6 @@ final class LiveSocialService {
         }, next: data.nextCursor)
     }
 
-    /// Who follows the user, or whom the user follows. Only they can see it.
-    enum FollowList: String { case followers, following }
-    func people(in list: FollowList, matching query: String, after cursor: String? = nil) async throws -> (people: [Creator], next: String?, followed: Set<String>) {
-        struct Output: Decodable { let people: [PostData.Author]; let nextCursor: String? }
-        let values = [("q", query.isEmpty ? nil : query), ("cursor", cursor)]
-        let data: Output = try await api.get(list.rawValue, query: values.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } })
-        return (data.people.map { $0.creator() }, data.nextCursor, Set(data.people.filter(\.followed).map(\.handle)))
-    }
-
     func person(_ profileID: String) async throws -> Person {
         let data: PersonData = try await api.get("profiles/\(profileID)")
         return data.person()
@@ -140,14 +128,6 @@ final class LiveSocialService {
             try await api.delete(path)
         }
         return out.reactionCount - (out.myReaction == nil ? 0 : 1)
-    }
-
-    /// Returns how many followers the person has now.
-    func follow(_ on: Bool, _ profileID: String) async throws -> Int {
-        struct Output: Decodable { let followers: Int }
-        let path = "profiles/\(profileID)/follow"
-        let out: Output = if on { try await api.put(path) } else { try await api.delete(path) }
-        return out.followers
     }
 
     func publish(caption: String, photos: [Data], sound: Data?) async throws -> Post {
@@ -323,7 +303,7 @@ final class LiveSocialService {
     fileprivate nonisolated struct PostData: Decodable, Sendable {
         struct Author: Decodable {
             let id, handle, firstName: String
-            let verified, followed, fits: Bool
+            let verified, fits: Bool
             let photoUrl: URL?
         }
         struct Photo: Decodable { let url: URL }
@@ -337,10 +317,10 @@ final class LiveSocialService {
     }
 
     fileprivate nonisolated struct PersonData: Decodable, Sendable {
-        struct Stats: Decodable { let followers, following, posts, reactions: Int }
+        struct Stats: Decodable { let interestsIn, interestsOut, matches, posts, reactions: Int }
         let id, handle, firstName, gender, community, motherTongue, education, job, city, bio: String
         let lastName: String?
-        let verified, followed, muted, fits: Bool
+        let verified, muted, fits: Bool
         let age: Int
         let heightCm: Int?
         let photoUrls: [URL]
@@ -350,14 +330,14 @@ final class LiveSocialService {
 
 private extension LiveSocialService.PageData {
     func page() -> LiveSocialService.Page {
-        .init(posts: posts.map { $0.post() }, next: nextCursor, followed: Set(posts.filter(\.author.followed).map(\.author.handle)))
+        .init(posts: posts.map { $0.post() }, next: nextCursor)
     }
 }
 
 private extension LiveSocialService.PostData.Author {
     func creator() -> Creator {
         Creator(handle: handle, name: firstName, isVerified: verified, isFeatured: false,
-                followers: 0, following: 0, totalLikes: 0, bio: "", tint: MyProfile.blank.tint, role: nil,
+                totalLikes: 0, bio: "", tint: MyProfile.blank.tint, role: nil,
                 profileID: id, photo: photoUrl, fits: fits)
     }
 }
@@ -375,7 +355,7 @@ extension LiveSocialService.CardData {
 
     func creator() -> Creator {
         Creator(handle: handle, name: [firstName, lastName ?? ""].filter { !$0.isEmpty }.joined(separator: " "),
-                isVerified: verified, isFeatured: false, followers: 0, following: 0, totalLikes: 0, bio: "",
+                isVerified: verified, isFeatured: false, totalLikes: 0, bio: "",
                 tint: MyProfile.blank.tint, role: nil, profileID: id, photo: photoUrl)
     }
 }
@@ -414,12 +394,12 @@ private extension LiveSocialService.PersonData {
     func person() -> Person {
         let name = [firstName, lastName ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
         let creator = Creator(handle: handle, name: name, isVerified: verified, isFeatured: false,
-                              followers: stats.followers, following: stats.following, totalLikes: stats.reactions, bio: bio,
+                              totalLikes: stats.reactions, bio: bio,
                               tint: MyProfile.blank.tint, role: gender == "female" ? .bride : .groom,
                               profileID: id, photo: photoUrls.first, fits: fits)
         let facts = [("Community", community), ("Mother tongue", motherTongue), ("Education", education),
                      ("Height", heightCm.map(Height.text) ?? "")].filter { !$0.1.isEmpty }
         return Person(creator: creator, summary: ["\(age)", city, job].filter { !$0.isEmpty }.joined(separator: " · "),
-                      facts: facts, photos: photoUrls, postCount: stats.posts, isFollowed: followed, isMuted: muted)
+                      facts: facts, photos: photoUrls, postCount: stats.posts, interests: .init(received: stats.interestsIn, sent: stats.interestsOut, matches: stats.matches), isMuted: muted)
     }
 }

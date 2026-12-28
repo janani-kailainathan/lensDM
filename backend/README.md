@@ -178,11 +178,16 @@ keep theirs.
 search covers usernames (with or without `.lens`), first names, captions and `#tags`, never last names. It reads
 every row, which is fine for thousands of posts; add trigram indexes (`pg_trgm`) later.
 
-`GET /v1/activity` lists new followers and reactions, for the Inbox. They send no push
-notification.
+`GET /v1/activity` lists new reactions, for the Inbox. They send no push notification.
 
 `GET /v1/followers` and `GET /v1/following` list the people behind the numbers on my
-profile. Everyone sees the numbers, but only their owner sees the names.
+profile. Everyone sees the numbers, but only their owner sees the names. **The app has no
+Follow any more** (since 28 December 2026: an interest is the only way to connect), so it
+uses neither these nor `/profiles/{id}/follow`. They stay in case Follow comes back.
+
+A profile's `stats` have the number of interests received and sent, and of matches, for
+everyone to see. Who they are stays private, and a declined interest still counts: a number
+that drops would tell the sender.
 
 `GET /v1/likes` lists the posts I reacted to, `GET /v1/saved` the ones I saved. Nobody
 else can see those lists. `PUT /v1/profiles/{id}/mute` keeps someone's posts out of my

@@ -1102,8 +1102,8 @@ paths:
     get:
       tags: [Posts]
       operationId: getActivity
-      summary: New followers and reactions to my posts
-      description: One entry per follower, and one per post with reactions. Newest first.
+      summary: Reactions to my posts
+      description: One entry per post with reactions. Newest first.
       parameters:
         - name: cursor
           in: query
@@ -3324,6 +3324,9 @@ components:
       properties:
         followers: { type: integer }
         following: { type: integer }
+        interests_in: { type: integer, description: "How many people sent them an interest, without matches. A declined one still counts, so that nobody can tell" }
+        interests_out: { type: integer, description: "How many people they sent an interest, without matches; declined ones still count" }
+        matches: { type: integer }
         posts: { type: integer }
         reactions: { type: integer, description: On all their posts }
     PostInput:
@@ -3470,13 +3473,12 @@ components:
     Activity:
       type: object
       properties:
-        type: { type: string, enum: [follow, reaction] }
+        type: { type: string, enum: [reaction] }
         person: { $ref: "#/components/schemas/PostAuthor" }
         others: { type: integer, description: How many more people reacted to the post }
         reaction: { type: [string, "null"], description: The last one }
         post:
-          type: [object, "null"]
-          description: Null for a follow
+          type: object
           properties:
             id: { type: string, format: uuid }
             photo_url: { type: string }

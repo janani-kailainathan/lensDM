@@ -151,7 +151,7 @@ struct CelebrationView: View {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture(perform: dismiss)
             ZStack {
                 ForEach(0..<8, id: \.self) { i in
-                    Image(.favorite)
+                    Image(.interest)
                         .font(.system(size: CGFloat(14 + (i % 3) * 6)))
                         .foregroundStyle(i % 2 == 0 ? c.pri : c.gold)
                         .offset(x: appeared ? cos(Double(i) / 8 * 2 * .pi) * 120 : 0,
@@ -159,7 +159,7 @@ struct CelebrationView: View {
                         .opacity(appeared ? 0 : 1)
                 }
                 VStack(spacing: 12) {
-                    Image(.favorite)
+                    Image(.interest)
                         .font(.system(size: 34))
                         .foregroundStyle(c.pfg)
                         .frame(width: 72, height: 72)

@@ -303,22 +303,25 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Post 32"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["1/2"].exists || app.staticTexts["2/2"].exists)
 
-        // Like and follow; both survive a restart.
+        // The like survives a restart.
         top("Like")!.tap()
         XCTAssertTrue(app.buttons["Reacted Love"].waitForExistence(timeout: 5))
-        top("Follow")!.tap()
         sleep(2)
         app.terminate()
         app = launch()
         XCTAssertTrue(app.buttons["Reacted Love"].waitForExistence(timeout: 15), "the like was lost")
         XCTAssertEqual(app.buttons["Reacted Love"].firstMatch.value as? String, "1")
-        XCTAssertTrue(app.buttons["Unfollow"].exists, "the follow was lost")
 
         // The profile
         app.buttons["Kavin's profile"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Tamil Hindu"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Not verified"].exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Secret'")).firstMatch.exists, "the last name is only for matches")
+        XCTAssertTrue(app.descendants(matching: .any)["0, Interested in him"].firstMatch.exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["0, Interested in him"].exists, "only the owner can open it")
+        sleep(1)
+        snap(app, "biodata")
+        app.buttons["Photos"].tap()
         XCTAssertTrue(app.buttons["Post 3"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Post 4"].exists)
         sleep(1)
@@ -640,69 +643,36 @@ final class LiveAccountTests: XCTestCase {
         let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
         XCTAssertTrue(row("Activity").waitForExistence(timeout: 10), app.debugDescription)
         row("Activity").tap()
-        XCTAssertTrue(app.staticTexts["When someone follows you or reacts to your posts, you'll see it here."].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["When someone reacts to your posts, you'll see it here."].waitForExistence(timeout: 10), app.debugDescription)
         app.navigationBars.buttons.firstMatch.tap()
 
         for man in ["Gihan", "Hasitha"] {
             let other = try await Other.signUp(api, name + man.lowercased(), firstName: man)
             try await other.call("PUT", "posts/\(post)/reaction", ["reaction": "wow"])
-            if man == "Gihan" { try await other.call("PUT", "profiles/\(myID)/follow") }
+            if man == "Gihan" { try await other.call("PUT", "profiles/\(myID)/follow") } // an old app: nobody sees it
         }
         app.tabBars.buttons["Home"].tap()
         app.tabBars.buttons["Inbox"].tap()
-        let new = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Activity' AND label CONTAINS '2 new'")).firstMatch
+        let new = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Activity' AND label CONTAINS '1 new'")).firstMatch
         XCTAssertTrue(new.waitForExistence(timeout: 10), app.debugDescription)
         snap(app, "inboxactivity")
         new.tap()
         XCTAssertTrue(row("Hasitha").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(row("Hasitha").label.contains("And 1 more reacted to your post"), row("Hasitha").label)
-        XCTAssertTrue(row("Gihan").label.contains("Started following you"), row("Gihan").label)
+        XCTAssertFalse(row("Gihan").exists)
         snap(app, "activity")
-        app.buttons["Follow back"].tap()
-        XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 5))
         row("Hasitha").tap()
         XCTAssertTrue(app.staticTexts["My picture"].waitForExistence(timeout: 10), app.debugDescription)
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Following"].exists)
+        XCTAssertTrue(row("Hasitha").waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(row("Activity").waitForExistence(timeout: 5))
         XCTAssertFalse(new.exists, "still new after looking")
         let mine = try await me.call("GET", "activity")
         XCTAssertEqual(mine["new"] as? Int, 0)
-        XCTAssertEqual(((mine["activity"] as! [[String: Any]]).last { $0["type"] as? String == "follow" }?["person"] as? [String: Any])?["followed"] as? Bool, true)
 
-        // The lists behind the numbers on Me.
-        app.tabBars.buttons["Me"].tap()
-        XCTAssertTrue(app.buttons["1, Followers"].waitForExistence(timeout: 10), app.debugDescription)
-        app.buttons["1, Following"].tap()
-        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 10), app.debugDescription)
-        app.buttons["Following"].tap()
-        XCTAssertTrue(app.buttons["Follow"].waitForExistence(timeout: 5))
-        XCTAssertTrue(row("Gihan").exists, "gone before it could be undone")
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["0, Following"].waitForExistence(timeout: 5), app.debugDescription)
-        app.buttons["1, Followers"].tap()
-        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(row("Hasitha").exists)
-        app.buttons["Follow back"].tap()
-        XCTAssertTrue(app.buttons["Following"].waitForExistence(timeout: 5))
-        snap(app, "followers")
-        app.searchFields.firstMatch.tap()
-        app.typeText("zz")
-        XCTAssertTrue(app.staticTexts["Nobody found."].waitForExistence(timeout: 5), app.debugDescription)
-        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "@" + name + "gih")
-        XCTAssertTrue(row("Gihan").waitForExistence(timeout: 5), app.debugDescription)
-        app.typeText("\n")
-        row("Gihan").tap()
-        // On someone else's profile the numbers open nothing.
-        let theirs = app.buttons["1, Followers"]
-        XCTAssertTrue(theirs.waitForExistence(timeout: 10), app.debugDescription)
-        theirs.tap()
-        sleep(1)
-        XCTAssertFalse(app.navigationBars["Followers"].exists, "someone else's followers are private")
-        let list = try await me.call("GET", "following")
-        XCTAssertEqual((list["people"] as! [[String: Any]]).map { $0["first_name"] as? String }, ["Gihan"])
+        // Following is gone, from the server's side too.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'follow'")).firstMatch.exists)
     }
 
     @MainActor
@@ -747,6 +717,7 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(silent.waitForExistence(timeout: 5))
         XCTAssertEqual(silent.label, "Turn sound on")
         app.tabBars.buttons["Me"].tap()
+        app.buttons["Photos"].tap()
         XCTAssertTrue(app.buttons["Post 1"].waitForExistence(timeout: 10), app.debugDescription)
         app.buttons["Post 1"].tap()
         XCTAssertTrue(app.navigationBars["@" + name + ".lens"].waitForExistence(timeout: 5))
@@ -976,12 +947,17 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10), app.debugDescription)
         app.navigationBars.buttons.firstMatch.tap()
 
-        // Asking someone; he says yes.
+        // Asking someone with the ring on his post, under the heart; he says yes.
         XCTAssertTrue(app.buttons["Bala's profile"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        sleep(1)
+        let ring = { (label: String) in app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { $0.isHittable } }
+        snap(app, "ring")
+        ring("Send interest")!.tap()
+        XCTAssertTrue(app.buttons["Interest sent"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        sleep(4) // until the message is gone
+        snap(app, "ringsent")
         app.buttons["Bala's profile"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Send interest"].waitForExistence(timeout: 10))
-        app.buttons["Send interest"].tap()
-        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 10), app.debugDescription)
         let received = try await men["Bala"]!.call("GET", "interests?direction=received")["interests"] as! [[String: Any]]
         try await men["Bala"]!.call("POST", "interests/\(received[0]["id"]!)/accept")
         app.navigationBars.buttons.firstMatch.tap()
@@ -1008,6 +984,7 @@ final class LiveAccountTests: XCTestCase {
         let fit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Compatibility' AND label CONTAINS '/10'")).firstMatch
         XCTAssertTrue(fit.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.staticTexts["Arun Secret"].exists)
+        XCTAssertTrue(app.staticTexts["Is interested in you"].exists)
         snap(app, "fitprofile")
         fit.tap()
         XCTAssertTrue(app.staticTexts["You & Arun"].waitForExistence(timeout: 5))
@@ -1025,7 +1002,8 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'You and Arun can now chat.'")).firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Arun Secret"].waitForExistence(timeout: 10), "no full name after matching")
         XCTAssertTrue(app.buttons["Message"].exists)
-        // Matches see each other's stars.
+        // Matches see each other's stars. The message covers the page for a moment.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'You and Arun can now chat.'")).firstMatch.waitForNonExistence(timeout: 10))
         fit.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' × '")).firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         sleep(1)
@@ -1043,6 +1021,19 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(row("Arun Secret").exists)
         sleep(3)
         snap(app, "matches")
+
+        // The numbers on Me open the people behind them.
+        app.tabBars.buttons["Me"].tap()
+        XCTAssertTrue(app.buttons["2, Matches"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["0, Interested in me"].exists)
+        sleep(1)
+        snap(app, "me")
+        app.buttons["2, Matches"].tap()
+        XCTAssertTrue(row("Arun Secret").waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(row("Bala Secret").exists)
+        snap(app, "mymatches")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Inbox"].tap()
 
         // Unmatching on the profile, which is open on top of the chat
         row("Arun Secret").tap()
@@ -1402,10 +1393,10 @@ final class LiveAccountTests: XCTestCase {
         XCTAssertTrue(app.buttons["Photo 1"].waitForNonExistence(timeout: 5))
         sleep(1) // the page is still sliding away
         app.tabBars.buttons["Me"].tap()
+        app.buttons["Photos"].tap()
         XCTAssertTrue(app.buttons["Post 3"].waitForExistence(timeout: 10))
         sleep(1)
         snap(app, "meposts")
-        XCTAssertTrue(app.staticTexts["3"].exists, "posts from elsewhere are not counted")
         app.buttons["Post 3"].tap()
         XCTAssertTrue(app.staticTexts["Hello from Negombo"].waitForExistence(timeout: 5))
         app.buttons["More"].tap()

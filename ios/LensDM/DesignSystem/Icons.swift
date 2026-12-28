@@ -7,6 +7,10 @@ import SwiftUI
 /// The case names follow the Material names so the two are easy to compare.
 /// To change an icon everywhere, change it here.
 enum Icon: String {
+    /// An interest in a person. Hearts are for liking a post. Our own symbol,
+    /// in Assets, because SF Symbols has no wedding ring.
+    case interest = "wedding.ring"
+
     // Feed
     case favorite = "heart.fill"
     case favoriteOutline = "heart"
@@ -119,5 +123,9 @@ enum Icon: String {
 }
 
 extension Image {
-    init(_ icon: Icon) { self.init(systemName: icon.rawValue) }
+    init(_ icon: Icon) { self.init(symbol: icon.rawValue) }
+    /// An SF Symbol, or our own wedding ring.
+    init(symbol: String) {
+        if symbol == Icon.interest.rawValue { self.init(symbol) } else { self.init(systemName: symbol) }
+    }
 }

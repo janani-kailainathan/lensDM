@@ -26,8 +26,6 @@ struct MyProfile: Hashable, Sendable {
     var bio: String
     /// Who they want to meet. Match chips and scores follow this.
     var seeking: PartnerRole
-    var followers: Int
-    var following: Int
     var totalLikes: Int
     var tint: PlaceholderTint
     var photos: [ProfilePhoto] = []
@@ -40,7 +38,7 @@ struct MyProfile: Hashable, Sendable {
 
     static let blank = MyProfile(
         handle: "", firstName: "", lastName: "", gender: .male, height: "", community: "", tongue: nil,
-        education: "", job: "", city: "", bio: "", seeking: .bride, followers: 0, following: 0, totalLikes: 0,
+        education: "", job: "", city: "", bio: "", seeking: .bride, totalLikes: 0,
         tint: MockData.me.tint)
 }
 

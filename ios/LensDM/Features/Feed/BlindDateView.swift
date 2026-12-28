@@ -244,7 +244,7 @@ private struct BlindDateRoom: View {
                     HStack {
                         GlassCircleButton(icon: .flag, label: "Report", size: 48, iconSize: 20) { report() }
                         Spacer()
-                        heartButton
+                        ringButton
                     }
                     .padding(.horizontal, 4)
                     Spacer()
@@ -268,9 +268,9 @@ private struct BlindDateRoom: View {
         }
     }
 
-    private var heartButton: some View {
+    private var ringButton: some View {
         let sent = model.partner.map { app.interestState(with: $0) != .none } ?? false
-        return GlassCircleButton(icon: .favorite, label: sent ? "Interest sent" : "Send interest", size: 48, iconSize: 22,
+        return GlassCircleButton(icon: .interest, label: sent ? "Interest sent" : "Send interest", size: 48, iconSize: 22,
                                  tint: sent ? theme.media.accent : nil) {
             guard let partner = model.partner else { return }
             if sent {

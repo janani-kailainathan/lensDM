@@ -26,8 +26,6 @@ struct Creator: Identifiable, Hashable, Sendable {
     let name: String
     let isVerified: Bool
     let isFeatured: Bool
-    let followers: Int
-    let following: Int
     let totalLikes: Int
     let bio: String
     /// Colours for the avatar and cover until real photos exist.

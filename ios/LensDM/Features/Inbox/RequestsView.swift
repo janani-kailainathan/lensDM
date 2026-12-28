@@ -8,8 +8,6 @@ struct RequestsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
     @State private var path: [Route] = []
-    /// The request being answered.
-    @State private var busy: String?
     @State private var activity = ActivityModel()
 
     var body: some View {
@@ -35,19 +33,7 @@ struct RequestsView: View {
                 if !inbox.pendingInterests.isEmpty {
                     GroupedSection(header: tr("Interested in you"), uppercaseHeader: false) {
                         ForEach(inbox.pendingInterests) { interest in
-                            VStack(alignment: .leading, spacing: 10) {
-                                row(interest.person, interest.note)
-                                HStack(spacing: 10) {
-                                    Button("Decline") { answer(interest) { await app.declineRequest(interest) } }
-                                        .buttonStyle(.ld(.tonal, size: .compact))
-                                        .accessibilityLabel("Decline \(interest.person.firstName)")
-                                    Button("Accept") { answer(interest) { await app.acceptRequest(interest) } }
-                                        .buttonStyle(.ld(.primary, size: .compact))
-                                        .accessibilityLabel("Accept \(interest.person.firstName)")
-                                }
-                                .disabled(busy == interest.id)
-                            }
-                            .padding(.vertical, 4)
+                            InterestAnswerRow(interest: interest) { path.append(.profile(interest.person)) }
                         }
                     }
                 }
@@ -58,7 +44,7 @@ struct RequestsView: View {
                 }
                 if !inbox.sentPending.isEmpty {
                     GroupedSection(header: tr("Waiting for an answer"), uppercaseHeader: false) {
-                        ForEach(inbox.sentPending) { row($0.person, $0.note) }
+                        ForEach(inbox.sentPending) { i in PersonRow(person: i.person, summary: i.note) { path.append(.profile(i.person)) } }
                     }
                 }
             }
@@ -74,7 +60,7 @@ struct RequestsView: View {
                                 isTopmost: top == .profile(creator))
                 case let .post(post): PostPage(post: post).hidesTabBar()
                 case .activity:
-                    LiveActivityView(model: activity, openPerson: { path.append(.profile($0)) }, openPost: { path.append(.post($0)) })
+                    LiveActivityView(model: activity, openPost: { path.append(.post($0)) })
                 }
             }
             .onAppear {
@@ -145,39 +131,10 @@ struct RequestsView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func answer(_ interest: Interest, _ work: @escaping () async -> Void) {
-        busy = interest.id
-        Task { await work(); busy = nil }
-    }
-
     private func note(_ text: String) -> some View {
         Text(text).textStyle(theme.type.body).foregroundStyle(theme.colors.mut)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             .padding(.vertical, 24)
             .listRowBackground(Color.clear)
-    }
-
-    private func row(_ person: Creator, _ summary: String) -> some View {
-        let c = theme.colors
-        return Button { path.append(.profile(person)) } label: {
-            HStack(spacing: 12) {
-                Avatar(initial: person.initial, tint: Color(hex: person.tint.a), size: 48, photo: person.photo)
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 4) {
-                        Text(person.name).textStyle(theme.type.h3).foregroundStyle(c.fg).lineLimit(1)
-                        if person.isVerified {
-                            Image(.verified).font(.system(size: 14)).foregroundStyle(c.pri).accessibilityLabel("Verified")
-                        }
-                    }
-                    Text(person.isVerified ? summary : tr("Not verified · ") + summary)
-                        .textStyle(theme.type.label).foregroundStyle(c.mut).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                FormChevron()
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
     }
 }

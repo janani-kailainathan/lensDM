@@ -79,7 +79,7 @@ struct SettingsIcon: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Image(systemName: systemName)
+        Image(symbol: systemName)
             .font(.system(size: size * 0.56, weight: .medium))
             .foregroundStyle(theme.colors.onTone(tone))
             .frame(width: size, height: size)

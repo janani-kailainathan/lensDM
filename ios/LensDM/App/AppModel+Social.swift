@@ -4,24 +4,6 @@ import SwiftUI
 extension AppModel {
     func isMe(_ creator: Creator) -> Bool { creator.handle == me.handle }
 
-    /// Follows or unfollows on the server. The button changes at once, and
-    /// back if that fails.
-    func setFollowing(_ creator: Creator, _ on: Bool) {
-        guard let social = services.social, let id = creator.profileID else { return }
-        guard on != isFollowing(creator) else { return }
-        if on { follows.insert(creator.handle) } else { follows.remove(creator.handle) }
-        showFollows(followers: me.followers, following: max(0, me.following + (on ? 1 : -1)))
-        Task {
-            do {
-                _ = try await social.follow(on, id)
-            } catch {
-                if on { follows.remove(creator.handle) } else { follows.insert(creator.handle) }
-                showFollows(followers: me.followers, following: max(0, me.following + (on ? -1 : 1)))
-                showError(error)
-            }
-        }
-    }
-
     func setSaved(_ post: Post, _ on: Bool) async {
         guard let social = services.social else { return }
         do {
@@ -184,7 +166,7 @@ extension AppModel {
             case let .profile(id): linked = .profile(try await social.person(id).creator)
             case let .post(id):
                 let post = try await social.post(id)
-                feed.learn(.init(posts: [post], next: nil, followed: []))
+                feed.learn(.init(posts: [post], next: nil))
                 linked = .post(post)
             }
             tab = .home
@@ -202,7 +184,6 @@ extension AppModel {
         do {
             try await social.block(id)
             blocks += 1
-            follows.remove(creator.handle)
             feed.remove { $0.creator.handle == creator.handle }
             inbox.remove(creator)
             chat?.remove(creator)

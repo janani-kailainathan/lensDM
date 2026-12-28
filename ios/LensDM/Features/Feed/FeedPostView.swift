@@ -160,7 +160,7 @@ struct FeedPostView: View {
             .accessibilityHint(captionOpen ? "Hides the caption" : "Shows the caption")
 
             if post.creator.fits {
-                Label("Fits your preferences", systemImage: "heart.fill")
+                Label("Fits your preferences", systemImage: "checkmark.circle.fill")
                     .textStyle(theme.type.caption)
                     .foregroundStyle(m.fg)
                     .padding(.horizontal, 8).padding(.vertical, 4)
@@ -211,30 +211,17 @@ struct FeedPostView: View {
     private var rail: some View {
         let m = theme.media
         let reaction = feed.reactions[post.id]
-        let following = app.isFollowing(post.creator)
         return VStack(spacing: 16) {
-            ZStack(alignment: .bottom) {
-                Button { onOpenProfile(post.creator) } label: {
-                    // White ring for everyone; the gold featured ring is on the profile.
-                    Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50, ring: m.fg,
-                           photo: post.creator.photo)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(post.creator.name)'s profile")
-                .frame(height: 62, alignment: .top)
-
-                if !(isLive && app.isMe(post.creator)) { Button { app.toggleFollow(post.creator) } label: {
-                    Image(following ? .check : .add)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(m.base)
-                        .frame(width: 22, height: 22)
-                        .background(Circle().fill(following ? m.fg : m.accent))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(following ? "Unfollow" : "Follow") }
+            Button { onOpenProfile(post.creator) } label: {
+                // White ring for everyone; the gold featured ring is on the profile.
+                Avatar(initial: post.creator.initial, tint: Color(hex: post.creator.tint.a), size: 50, ring: m.fg,
+                       photo: post.creator.photo)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(post.creator.name)'s profile")
 
             likeButton(reaction)
+            ring
 
             if !isLive {
             railButton(icon: .chatBubble, text: Format.compact(feed.commentCount(post)), label: "Comments") {
@@ -268,6 +255,19 @@ struct FeedPostView: View {
         }
         .frame(width: 64)
         .modifier(SafetyActions(creator: post.creator, post: post, action: $action))
+    }
+
+    /// The heart is for the post, the ring for the person. It shows for people
+    /// who fit the user's preference, and once there is an interest.
+    @ViewBuilder
+    private var ring: some View {
+        if isLive {
+            if !app.isMe(post.creator), post.creator.fits || app.interestState(with: post.creator) != .none {
+                RequestButton(creator: post.creator, style: .rail)
+            }
+        } else if app.fitsPreference(post.creator) {
+            InterestButton(creator: post.creator, style: .rail)
+        }
     }
 
     /// Compatibility with this person, for people who fit the user's

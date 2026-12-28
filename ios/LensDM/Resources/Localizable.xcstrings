@@ -1177,6 +1177,22 @@
         }
       }
     },
+    "Biodata" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "පෞද්ගලික තොරතුරු"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "தன்விவரம்"
+          }
+        }
+      }
+    },
     "Birth details" : {
       "localizations" : {
         "si" : {
@@ -2540,73 +2556,6 @@
         }
       }
     },
-    "Follow" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අනුගමනය කරන්න"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பின்தொடர்"
-          }
-        }
-      }
-    },
-    "Follow Back" : {
-      "shouldTranslate" : false
-    },
-    "Follow back" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ආපසු අනුගමනය කරන්න"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பதிலுக்குப் பின்தொடர்"
-          }
-        }
-      }
-    },
-    "Followers" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අනුගාමිකයන්"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பின்தொடர்வோர்"
-          }
-        }
-      }
-    },
-    "Following" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අනුගමනය"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பின்தொடர்வது"
-          }
-        }
-      }
-    },
     "Font style: %@" : {
       "shouldTranslate" : false
     },
@@ -2837,6 +2786,22 @@
         }
       }
     },
+    "Her interests" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඇය කැමති අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவர் விரும்பியோர்"
+          }
+        }
+      }
+    },
     "Hidden words" : {
       "localizations" : {
         "si" : {
@@ -2865,6 +2830,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "குறிப்பை மறைக்கும்"
+          }
+        }
+      }
+    },
+    "His interests" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔහු කැමති අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவர் விரும்பியோர்"
           }
         }
       }
@@ -3164,7 +3145,20 @@
       "shouldTranslate" : false
     },
     "Interest" : {
-      "shouldTranslate" : false
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කැමැත්ත"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "விருப்பம்"
+          }
+        }
+      }
     },
     "Interest %lld" : {
       "shouldTranslate" : false
@@ -3213,6 +3207,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ அவர்களுக்கு விருப்பக் கோரிக்கை அனுப்பப்பட்டது"
+          }
+        }
+      }
+    },
+    "Interested in her" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඇයට කැමති අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவரை விரும்பியோர்"
+          }
+        }
+      }
+    },
+    "Interested in him" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔහුට කැමති අය"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இவரை விரும்பியோர்"
           }
         }
       }
@@ -3293,6 +3319,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iOS ஒரு முறை மட்டுமே கேட்கும். அமைப்புகளில் அதை இயக்கிவிட்டுத் திரும்பி வாருங்கள்."
+          }
+        }
+      }
+    },
+    "Is interested in you" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබට කැමැත්තක් දක්වයි"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "உங்களை விரும்புகிறார்"
           }
         }
       }
@@ -4394,6 +4436,22 @@
         }
       }
     },
+    "No one has sent you an interest yet." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තවම කිසිවෙකු ඔබට කැමැත්තක් යවා නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இன்னும் யாரும் உங்களுக்கு விருப்பம் அனுப்பவில்லை."
+          }
+        }
+      }
+    },
     "No one who fits your match preferences has added birth details yet. You can change your preferences in Settings." : {
       "localizations" : {
         "si" : {
@@ -4444,22 +4502,6 @@
     },
     "No videos for “%@”. Try one of the tags above." : {
       "shouldTranslate" : false
-    },
-    "Nobody follows you yet." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "තවම කිසිවෙකු ඔබව අනුගමනය නොකරයි."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "இன்னும் யாரும் உங்களைப் பின்தொடரவில்லை."
-          }
-        }
-      }
     },
     "Nobody found." : {
       "localizations" : {
@@ -4623,6 +4665,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "எதுவும் கிடைக்கவில்லை. ஒரு முதற்பெயர், பயனர்பெயர் அல்லது #குறிச்சொல்லை முயலவும்."
+          }
+        }
+      }
+    },
+    "Nothing here yet." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "තවම මෙහි කිසිවක් නැත."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இங்கே இன்னும் எதுவும் இல்லை."
           }
         }
       }
@@ -4819,6 +4877,54 @@
         }
       }
     },
+    "See photos" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඡායාරූප බලන්න"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "புகைப்படங்களைப் பார்"
+          }
+        }
+      }
+    },
+    "Send an interest from someone's profile or the feed." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙනෙකුගේ පැතිකඩෙන් හෝ පෝස්ට් අතරින් කැමැත්තක් යවන්න."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒருவரின் சுயவிவரத்திலிருந்தோ பதிவுகளிலிருந்தோ விருப்பம் அனுப்புங்கள்."
+          }
+        }
+      }
+    },
+    "Sent" : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "යැව්වා"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "அனுப்பப்பட்டது"
+          }
+        }
+      }
+    },
     "Still needed: %@" : {
       "localizations" : {
         "si" : {
@@ -4883,6 +4989,38 @@
         }
       }
     },
+    "When someone reacts to your posts, you'll see it here." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "කෙනෙකු ඔබගේ පළ කිරීම්වලට ප්‍රතිචාර දැක්වූ විට, එය මෙහි පෙනේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "யாராவது உங்கள் பதிவுகளுக்கு எதிர்வினை அளித்தால், அதை இங்கே காண்பீர்கள்."
+          }
+        }
+      }
+    },
+    "When you both say yes, you'll see each other here." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ඔබ දෙදෙනාම කැමති වූ විට, මෙහි පෙනේ."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "நீங்கள் இருவரும் சம்மதித்தால், இங்கே காண்பீர்கள்."
+          }
+        }
+      }
+    },
     "Yes" : {
       "localizations" : {
         "si" : {
@@ -4911,22 +5049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "நீங்கள் “நம்பிக்கை இல்லை” என்று தேர்ந்தெடுத்ததால் ஜாதகப் பொருத்தங்கள் காட்டப்படவில்லை."
-          }
-        }
-      }
-    },
-    "You don't follow anyone yet." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබ තවම කිසිවෙකු අනුගමනය නොකරයි."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "நீங்கள் இன்னும் யாரையும் பின்தொடரவில்லை."
           }
         }
       }
@@ -7113,22 +7235,6 @@
     "Start recording" : {
       "shouldTranslate" : false
     },
-    "Started following you" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ඔබව අනුගමනය කරයි"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "உங்களைப் பின்தொடர்கிறார்"
-          }
-        }
-      }
-    },
     "Stay in the app at first" : {
       "localizations" : {
         "si" : {
@@ -8217,22 +8323,6 @@
         }
       }
     },
-    "Unfollow" : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "අනුගමනය නවත්වන්න"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "பின்தொடர்வதை நிறுத்து"
-          }
-        }
-      }
-    },
     "Unlike" : {
       "localizations" : {
         "si" : {
@@ -8794,22 +8884,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "காரணம் எதுவாக இருந்தாலும் சரி: மருத்துவச் செலவு, விசா, சுங்கத்தில் சிக்கிய பரிசு, முதலீடு. பணம் கேட்பவரைப் புகார் செய்யுங்கள்."
-          }
-        }
-      }
-    },
-    "When someone follows you or reacts to your posts, you'll see it here." : {
-      "localizations" : {
-        "si" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "කෙනෙකු ඔබව අනුගමනය කළ විට හෝ ඔබගේ පළ කිරීම්වලට ප්‍රතිචාර දැක්වූ විට, එය මෙහි පෙනේ."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "யாராவது உங்களைப் பின்தொடர்ந்தால் அல்லது உங்கள் பதிவுகளுக்கு எதிர்வினை அளித்தால், அதை இங்கே காண்பீர்கள்."
           }
         }
       }

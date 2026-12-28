@@ -1,15 +1,14 @@
 import Foundation
 
-/// A real new follower, or the reactions to one of the user's posts.
+/// The reactions to one of the user's posts.
 struct Activity: Identifiable {
-    var id: String { post?.id ?? person.id }
-    /// Who followed, or reacted last.
+    var id: String { post.id }
+    /// Who reacted last.
     let person: Creator
     /// More people who reacted.
     let others: Int
     let reaction: Reaction?
-    /// Nil for a follow.
-    let post: (id: String, photo: URL?)?
+    let post: (id: String, photo: URL?)
     let isNew: Bool
     /// The server's own text: a Date would lose the last digits.
     let at: String
@@ -17,7 +16,7 @@ struct Activity: Identifiable {
 }
 
 struct ActivityItem: Identifiable, Hashable, Sendable {
-    enum Kind: Sendable { case follow, like, comment, remix }
+    enum Kind: Sendable { case like, comment, remix }
     let id: String
     let name: String
     let text: String
@@ -25,8 +24,6 @@ struct ActivityItem: Identifiable, Hashable, Sendable {
     let kind: Kind
 
     var initial: String { String(name.prefix(1)) }
-    /// Follows and interests get a button; the rest show the post thumbnail.
-    var hasAction: Bool { kind == .follow }
 }
 
 struct ChatMessage: Identifiable, Hashable, Sendable {

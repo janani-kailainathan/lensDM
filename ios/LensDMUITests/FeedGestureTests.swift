@@ -87,8 +87,9 @@ final class FeedGestureTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Porondam'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["All 10 factors"].waitForExistence(timeout: 2), "system detail did not open")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.buttons["Send interest"].tap()
-        XCTAssertTrue(app.buttons["Interest sent"].waitForExistence(timeout: 2))
+        // The one in front; the ring on the post behind has the same name.
+        app.buttons.matching(NSPredicate(format: "label == 'Send interest'")).allElementsBoundByIndex.first { $0.isHittable }!.tap()
+        XCTAssertTrue(app.buttons["Interest sent"].firstMatch.waitForExistence(timeout: 2))
     }
 
     func testAddComment() {

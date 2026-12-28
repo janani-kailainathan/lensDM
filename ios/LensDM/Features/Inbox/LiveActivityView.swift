@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// New followers and reactions of a real account.
+/// New reactions of a real account.
 @Observable
 final class ActivityModel {
     private(set) var items: [Activity] = []
@@ -14,7 +14,6 @@ final class ActivityModel {
         guard let social = app.services.social else { return }
         do {
             let page = try await social.activity()
-            app.follows.formUnion(page.followed)
             (items, new, next, problem, isLoading) = (page.items, page.new, page.next, nil, false)
         } catch is CancellationError { // the page went away; it asks again
         } catch {
@@ -28,7 +27,6 @@ final class ActivityModel {
         defer { loadingMore = false }
         guard let page = try? await social.activity(after: cursor), cursor == next else { return }
         let known = Set(items.map(\.id))
-        app.follows.formUnion(page.followed)
         items += page.items.filter { !known.contains($0.id) }
         next = page.next
     }
@@ -47,7 +45,6 @@ final class ActivityModel {
 /// Inbox › Activity of a real account. `ActivityList` is the one for sample data.
 struct LiveActivityView: View {
     let model: ActivityModel
-    let openPerson: (Creator) -> Void
     let openPost: (Post) -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -61,7 +58,7 @@ struct LiveActivityView: View {
                 note(problem)
                 GroupedSection { Button("Try again") { Task { await load() } } }
             } else if model.items.isEmpty {
-                note(tr("When someone follows you or reacts to your posts, you'll see it here."))
+                note(tr("When someone reacts to your posts, you'll see it here."))
             } else {
                 GroupedSection {
                     ForEach(model.items) { item in
@@ -84,7 +81,7 @@ struct LiveActivityView: View {
     private func row(_ item: Activity) -> some View {
         let c = theme.colors, person = item.person
         return HStack(spacing: 12) {
-            Button { if let post = item.post { open(post.id) } else { openPerson(person) } } label: {
+            Button { open(item.post.id) } label: {
                 HStack(spacing: 12) {
                     Avatar(initial: person.initial, tint: Color(hex: person.tint.a), size: 48, photo: person.photo)
                     VStack(alignment: .leading, spacing: 1) {
@@ -101,7 +98,7 @@ struct LiveActivityView: View {
                             .textStyle(theme.type.label).foregroundStyle(c.mut).lineLimit(2)
                     }
                     Spacer(minLength: 0)
-                    if let photo = item.post?.photo {
+                    if let photo = item.post.photo {
                         MediaView(source: .remote(photo)).frame(width: 36, height: 48)
                             .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             .accessibilityHidden(true)
@@ -111,19 +108,10 @@ struct LiveActivityView: View {
                 .accessibilityElement(children: .combine)
             }
             .buttonStyle(.plain)
-            if item.post == nil {
-                let on = app.isFollowing(person)
-                Button(on ? "Following" : "Follow back") {
-                    Haptics.tap()
-                    app.setFollowing(person, !on)
-                }
-                .buttonStyle(.ld(on ? .tonal : .primary, size: .compact, fullWidth: false))
-            }
         }
     }
 
     private func text(_ item: Activity) -> String {
-        guard item.post != nil else { return tr("Started following you") }
         let glyph = item.reaction.map { $0.glyph + " " } ?? ""
         return glyph + (item.others == 0 ? tr("Reacted to your post") : tr("And \(item.others) more reacted to your post"))
     }
@@ -135,7 +123,7 @@ struct LiveActivityView: View {
             defer { opening = false }
             do {
                 if let post = try await app.services.social?.post(postID) {
-                    app.feed.learn(.init(posts: [post], next: nil, followed: []))
+                    app.feed.learn(.init(posts: [post], next: nil))
                     openPost(post)
                 }
             } catch { app.showError(error) }

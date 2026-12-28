@@ -112,7 +112,7 @@ struct LiveChatView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More options", systemImage: Icon.moreHoriz.rawValue) {
-                    Button("Unmatch", systemImage: "heart.slash") { confirmsUnmatch = true }
+                    Button("Unmatch", systemImage: "person.fill.xmark") { confirmsUnmatch = true }
                     SafetyMenuItems(isMine: false, action: $action)
                 }
                 .disabled(thread == nil)

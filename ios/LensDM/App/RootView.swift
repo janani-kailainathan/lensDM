@@ -58,7 +58,7 @@ struct RootView: View {
     /// over them even in the light appearance.
     private var statusBarScheme: ColorScheme {
         if app.phase == .onboarding { return .dark }
-        if app.mediaOnScreen || app.coverUnderStatusBar { return .dark }
+        if app.mediaOnScreen { return .dark }
         return themeStore.scheme
     }
 }
