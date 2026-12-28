@@ -922,7 +922,7 @@ final class LiveAccountTests: XCTestCase {
 
         // Not verified: can see requests, not answer them with yes.
         let row = { (text: String) in app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch }
-        app.tabBars.buttons["Inbox"].tap()
+        app.tabBars.buttons["Inbox"].firstMatch.tap() // two for a moment, while sign-up goes away
         XCTAssertTrue(app.buttons["Accept Arun"].waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(app.staticTexts["Amma"].exists, "sample chats in a real inbox")
         snap(app, "requests")

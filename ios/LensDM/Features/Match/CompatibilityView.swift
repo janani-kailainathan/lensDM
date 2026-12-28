@@ -47,7 +47,7 @@ struct CompatibilityView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         }
-        .presentationDetents([.fraction(0.62), .large]) // room for every system
+        .presentationDetents([.fraction(0.66), .large]) // room for every system
         .task { await load() }
     }
 
@@ -146,9 +146,9 @@ struct CompatibilityView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             if let onProfile {
-                Button("See profile", action: onProfile).buttonStyle(.ld(.tonal, fullWidth: false))
+                Button("See profile", action: onProfile).buttonStyle(.ld(.tonal, size: .large, fullWidth: false))
             }
-            RequestButton(creator: creator, size: .regular) { dismiss() }
+            RequestButton(creator: creator, size: .large) { dismiss() }
         }
         .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
     }
@@ -203,9 +203,9 @@ struct AddBirthDetailsSheet: View {
             .safeAreaBar(edge: .bottom) {
                 HStack(spacing: 10) {
                     if let onProfile {
-                        Button("See profile", action: onProfile).buttonStyle(.ld(.tonal, fullWidth: false))
+                        Button("See profile", action: onProfile).buttonStyle(.ld(.tonal, size: .large, fullWidth: false))
                     }
-                    Button("Add birth details", action: add).buttonStyle(.ld(.primary))
+                    Button("Add birth details", action: add).buttonStyle(.ld(.primary, size: .large))
                 }
                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
             }
@@ -213,7 +213,7 @@ struct AddBirthDetailsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { dismiss() } } }
         }
-        .presentationDetents([.height(290)])
+        .presentationDetents([.height(306)])
     }
 
     /// The form is on the Horoscope tab.

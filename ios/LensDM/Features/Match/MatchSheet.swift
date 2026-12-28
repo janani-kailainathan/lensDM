@@ -172,8 +172,8 @@ struct MatchSheet: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Button("Astrologer") { app.showToast("Astrologer chat is not built yet") }
-                .buttonStyle(.ld(.tonal, fullWidth: false))
-            InterestButton(creator: creator)
+                .buttonStyle(.ld(.tonal, size: .large, fullWidth: false))
+            InterestButton(creator: creator, size: .large)
         }
         .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
     }
@@ -182,6 +182,7 @@ struct MatchSheet: View {
 /// Send interest / Interest sent / Accept interest / Message.
 struct InterestButton: View {
     let creator: Creator
+    var size: LDButtonStyle.Size = .regular
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -198,7 +199,7 @@ struct InterestButton: View {
                 Text(label)
             }
         }
-        .buttonStyle(.ld(prominent ? .primary : .tonal))
+        .buttonStyle(.ld(prominent ? .primary : .tonal, size: size))
         .animation(.easeOut(duration: 0.2), value: label)
     }
 }
