@@ -355,7 +355,7 @@ final class LiveAccountTests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Blocked accounts'")).firstMatch
         for _ in 0..<5 where !(row.exists && row.isHittable) { app.swipeUp() }
         row.tap()
-        let unblock = app.buttons["Unblock @\(base)p3"]
+        let unblock = app.buttons["Unblock @\(base)p3.lens"]
         XCTAssertTrue(unblock.waitForExistence(timeout: 5), app.debugDescription)
         snap(app, "blocked")
         unblock.tap()
@@ -868,7 +868,7 @@ final class LiveAccountTests: XCTestCase {
     @MainActor
     func testRequestsAndMatches() async throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["LD_REVIEWER"] == nil, "nobody to verify people")
-        let base = "uitest\(Int(Date().timeIntervalSince1970))n4"
+        let base = "uitest\(Int(Date().timeIntervalSince1970))r" // short: a username has 25 letters at most
         var men: [String: Other] = [:]
         for name in ["Arun", "Bala", "Chandran", "Dev"] {
             let man = try await Other.signUp(api, base + name.lowercased(), firstName: name)

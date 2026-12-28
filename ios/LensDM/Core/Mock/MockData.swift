@@ -123,7 +123,7 @@ enum MockData {
     ]
 
     static let me = MyProfile(
-        handle: "sahan.f", firstName: "Sahan", lastName: "Fernando", gender: .male, height: "5' 9\"",
+        handle: "sahan.f.lens", firstName: "Sahan", lastName: "Fernando", gender: .male, height: "5' 9\"",
         community: "Sinhala Buddhist", tongue: .sinhala, education: "BSc, University of Colombo",
         job: "Photographer", city: "Colombo", bio: "Weekend photographer. Colombo.", seeking: .bride,
         followers: 1_204, following: 386, totalLikes: 9_870, tint: rose
