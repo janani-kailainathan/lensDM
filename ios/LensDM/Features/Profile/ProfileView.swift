@@ -212,9 +212,9 @@ struct ProfileView: View {
         .task(id: listKey) { if listKey != list?.loaded { await loadList() } }
         .task(id: fitKey) { await loadFit() }
         .sheet(isPresented: $showsFit) {
-            if case let .known(all) = fit {
-                CompatibilityView(compatibility: app.chosen(all), name: creator?.firstName ?? "")
-                    .sheetThemed(theme)
+            if case let .known(all) = fit, let creator {
+                CompatibilityView(creator: creator, compatibility: app.chosen(all), summary: person?.summary)
+                    .sheetThemed(theme).toastHost()
             }
         }
         .alert("Unmatch \(creator?.firstName ?? "")?", isPresented: $confirmsUnmatch) {

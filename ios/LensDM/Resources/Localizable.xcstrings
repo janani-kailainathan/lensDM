@@ -110,6 +110,22 @@
         }
       }
     },
+    "%@'s stars and numbers are private." : {
+      "localizations" : {
+        "si" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ගේ නැකත් සහ අංක පෞද්ගලිකයි."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ அவர்களின் நட்சத்திரமும் எண்களும் தனிப்பட்டவை."
+          }
+        }
+      }
+    },
     "%@, %@ %@" : {
       "shouldTranslate" : false
     },
@@ -466,24 +482,21 @@
         }
       }
     },
-    "A guide from the birth details you both gave, not a final word. The systems work differently, so their scores can't be added up." : {
+    "A guide from your birth details, not a final word." : {
       "localizations" : {
         "si" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "මෙය ඔබ දෙදෙනා දුන් උපන් තොරතුරු මත පදනම් වූ මඟපෙන්වීමක් පමණි, අවසන් තීරණයක් නොවේ. මෙම ක්‍රම එකිනෙකට වෙනස් බැවින් ලකුණු එකතු කළ නොහැක."
+            "value" : "මෙය ඔබගේ උපන් තොරතුරු මත පදනම් වූ මඟපෙන්වීමක් පමණි, අවසන් තීරණයක් නොවේ."
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "இது நீங்கள் இருவரும் கொடுத்த பிறப்பு விவரங்களின் அடிப்படையிலான வழிகாட்டி மட்டுமே, இறுதி முடிவு அல்ல. ஒவ்வொரு முறையும் வேறுபட்டது; எனவே மதிப்பெண்களைக் கூட்ட முடியாது."
+            "value" : "இது உங்கள் பிறப்பு விவரங்களின் அடிப்படையிலான வழிகாட்டி மட்டுமே, இறுதி முடிவு அல்ல."
           }
         }
       }
-    },
-    "A guide from your birth details, not a final word." : {
-      "shouldTranslate" : false
     },
     "A photo or PDF of your written chart (optional)" : {
       "shouldTranslate" : false

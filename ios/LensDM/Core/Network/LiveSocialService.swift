@@ -245,6 +245,17 @@ final class LiveSocialService {
         return data.compatibility()
     }
 
+    /// Someone's charts, or nil if they keep them private.
+    func chart(of profileID: String) async throws -> MyChart? {
+        struct Theirs: Decodable { let charts: HoroscopeData.Charts }
+        do {
+            let data: Theirs = try await api.get("profiles/\(profileID)/horoscope")
+            return try data.charts.chart()
+        } catch let error as APIError where error.code == "horoscope_private" {
+            return nil
+        }
+    }
+
     /// By profile ID, for at most 50 people. Without those who gave no birth
     /// details or aren't the bride or groom the person looks for.
     func compatibility(with profileIDs: [String]) async throws -> [String: Compatibility] {

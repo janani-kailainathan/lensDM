@@ -57,11 +57,11 @@ struct HoroscopeTabView: View {
             }
         }
         .sheet(item: $fitFor) { fit in
-            CompatibilityView(compatibility: app.chosen(fit.compatibility), name: fit.person.firstName) {
+            CompatibilityView(creator: fit.person, compatibility: app.chosen(fit.compatibility), summary: fit.summary) {
                 fitFor = nil
                 path.append(.profile(fit.person))
             }
-            .sheetThemed(themeStore.theme)
+            .sheetThemed(themeStore.theme).toastHost()
         }
         .sheet(item: $matchFor) { creator in
             MatchSheet(creator: creator).sheetThemed(themeStore.theme).toastHost()

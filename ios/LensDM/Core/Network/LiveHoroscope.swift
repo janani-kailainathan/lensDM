@@ -64,13 +64,15 @@ extension HoroscopeData {
         h.birthPlace = BirthPlace(name: birth.birthPlace, timezone: birth.timezone,
                                   latitude: birth.latitude, longitude: birth.longitude)
         h.visibility = birth.visibleTo == "verified" ? .verified : .accepted
-        return SavedHoroscope(details: h, chart: try chart())
+        return SavedHoroscope(details: h, chart: try charts.chart())
     }
+}
 
-    private func chart() throws -> MyChart {
-        let thiru = try tamil(charts.vedicThirukanitham), n = charts.numerology.pythagorean
+extension HoroscopeData.Charts {
+    func chart() throws -> MyChart {
+        let thiru = try tamil(vedicThirukanitham), n = numerology.pythagorean
         return MyChart(star: thiru.nakshatram, rasi: thiru.rasi.sinhala, lifePath: n.lifePath, porondam: nil,
-                       vakya: try tamil(charts.vedicVakya), tamil: thiru, western: try western(charts.western),
+                       vakya: try tamil(vedicVakya), tamil: thiru, western: try natal(western),
                        numerology: NumerologyChart(lifePath: n.lifePath, destiny: n.destiny, soulUrge: n.soulUrge))
     }
 
@@ -87,7 +89,7 @@ extension HoroscopeData {
         "Moolam", "Pooradam", "Uthiradam", "Thiruvonam", "Avittam", "Sathayam", "Poorattathi", "Uthirattathi", "Revathi",
     ]
 
-    private func tamil(_ v: Vedic) throws -> TamilChart {
+    private func tamil(_ v: HoroscopeData.Vedic) throws -> TamilChart {
         let short = ["SUN": "Su", "MOON": "Ch", "MARS": "Se", "MERCURY": "Bu", "JUPITER": "Gu",
                      "VENUS": "Sk", "SATURN": "Sa", "RAHU": "Ra", "KETU": "Ke"]
         var rasi: [ZodiacSign: [String]] = [:], navamsam: [ZodiacSign: [String]] = [:]
@@ -104,7 +106,7 @@ extension HoroscopeData {
                           navamsam: SignChart(ascendant: try sign(v.lagna.navamsa), planets: navamsam), dasa: nil)
     }
 
-    private func western(_ w: Western) throws -> WesternChart {
+    private func natal(_ w: HoroscopeData.Western) throws -> WesternChart {
         var planets: [ZodiacSign: [String]] = [:], signs: [String: ZodiacSign] = [:]
         for b in w.bodies {
             let s = try sign(b.sign)

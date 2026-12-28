@@ -4,6 +4,10 @@ import SwiftUI
 /// accept theirs, or write to them.
 struct RequestButton: View {
     let creator: Creator
+    var size: LDButtonStyle.Size = .compact
+    /// Set inside a sheet. What comes next is on the page behind it, so the
+    /// sheet has to close first.
+    var closeSheet: (() -> Void)? = nil
     @Environment(AppModel.self) private var app
     @State private var busy = false
     @State private var confirmsWithdraw = false
@@ -16,7 +20,7 @@ struct RequestButton: View {
         case .accepted: (tr("Message"), .chatBubble, true)
         }
         Button { act() } label: { Label(label, systemImage: icon.rawValue) }
-            .buttonStyle(.ld(prominent ? .primary : .tonal, size: .compact))
+            .buttonStyle(.ld(prominent ? .primary : .tonal, size: size))
             .allowsHitTesting(!busy)
             .confirmationDialog("Take back your interest?", isPresented: $confirmsWithdraw, titleVisibility: .visible) {
                 Button("Take back", role: .destructive) { run { await app.withdrawRequest(to: creator) } }
@@ -27,11 +31,24 @@ struct RequestButton: View {
 
     private func act() {
         switch app.interestState(with: creator) {
-        case .none: run { await app.sendRequest(to: creator) }
-        case .sent: confirmsWithdraw = true
-        case .received: run { if let i = app.inbox.interest(with: creator) { await app.acceptRequest(i) } }
-        case .accepted: app.openChat(with: creator)
+        case .none: run {
+            if app.verification.status != .verified { await close() } // asks to get verified
+            await app.sendRequest(to: creator)
         }
+        case .sent: confirmsWithdraw = true
+        case .received: run {
+            guard let i = app.inbox.interest(with: creator) else { return }
+            await close()
+            await app.acceptRequest(i)
+        }
+        case .accepted: run { await close(); app.openChat(with: creator) }
+        }
+    }
+
+    private func close() async {
+        guard let closeSheet else { return }
+        closeSheet()
+        try? await Task.sleep(for: .milliseconds(600)) // until it is gone
     }
 
     private func run(_ work: @escaping () async -> Void) {

@@ -63,7 +63,9 @@ struct Compatibility {
         /// This system can't judge the two.
         let isUnsupported: Bool
 
-        var scoreText: String { "\(score.formatted(.number.precision(.fractionLength(0...1))))/\(Int(maxScore))" }
+        var points: String { score.formatted(.number.precision(.fractionLength(0...1))) }
+        var scoreText: String { "\(points)/\(Int(maxScore))" }
+        var fraction: Double { maxScore > 0 ? score / maxScore : 0 }
     }
 
     struct Factor: Identifiable {

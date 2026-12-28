@@ -182,7 +182,7 @@ struct HomeView: View {
         case let .match(creator): MatchSheet(creator: creator)
         case let .fit(creator):
             if let fit = app.fit(with: creator) {
-                CompatibilityView(compatibility: fit, name: creator.firstName) {
+                CompatibilityView(creator: creator, compatibility: fit) {
                     self.sheet = nil
                     openProfile(creator)
                 }
