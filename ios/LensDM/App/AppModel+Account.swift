@@ -68,10 +68,11 @@ extension AppModel {
     }
 
     func signInForTesting(name: String) async {
-        await enter { try await self.services.account.signInForTesting(name: name) }
+        await enter(signsIn: true) { try await self.services.account.signInForTesting(name: name) }
     }
 
-    private func enter(_ signIn: () async throws -> AccountState) async {
+    /// `signsIn` is false when the app only starts again, maybe in the middle of a sign-up.
+    private func enter(signsIn: Bool = false, _ signIn: () async throws -> AccountState) async {
         do {
             var state = try await signIn()
             if case .needsPlan = state { // unless this phone knows of a payment that the server doesn't
@@ -84,6 +85,8 @@ extension AppModel {
             case .signedOut:
                 phase = .onboarding
             case .needsProfile:
+                // Not the language of whoever used this phone before.
+                if signsIn { language = .multilingual }
                 me = .blank
                 choseGender = false
                 horoscope = blankHoroscope(name: "", dateOfBirth: CalendarDay.firstBirthday)

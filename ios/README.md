@@ -210,9 +210,10 @@ Screens never use hex values or font names directly; they read
 
 ## Languages
 
-Multilingual, English, Tamil and Sinhala. Everyone starts with Multilingual, whatever
-the phone's language is. The choice at sign-up or in Settings › Language changes
-everything at once and is saved with the account.
+Multilingual, English, Tamil and Sinhala. Every new account starts with Multilingual,
+whatever the phone's language is or the last account on it used. The choice at
+sign-up or in Settings › Language changes everything at once and is saved with the
+account.
 iOS's own pages (photo picker, permission questions) follow at the next start.
 
 - `Text("…")`, `Button("…")` and other SwiftUI texts translate by themselves.

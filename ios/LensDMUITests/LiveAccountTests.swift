@@ -88,10 +88,20 @@ final class LiveAccountTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() // closes it
     }
 
+    /// A new account starts with Multilingual, also when the phone had another language.
+    @MainActor
+    private func assertStartsMultilingual(_ app: XCUIApplication, _ message: String = "") {
+        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10), message)
+        let multilingual = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Multilingual'")).firstMatch
+        XCTAssertTrue(multilingual.isSelected, app.debugDescription)
+        XCTAssertFalse(app.buttons["English"].isSelected)
+    }
+
     /// The first two steps: language and "About you".
     @MainActor
     private func signUp(_ app: XCUIApplication, username: String, bride: Bool = false) {
-        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10))
+        assertStartsMultilingual(app)
+        app.buttons["English"].tap() // the tests look for the horoscope words in English
         app.buttons["Continue"].tap()
         let next = app.buttons["Continue"]
         XCTAssertTrue(app.textFields["First name"].waitForExistence(timeout: 5))
@@ -1714,7 +1724,7 @@ final class LiveAccountTests: XCTestCase {
         app.alerts.buttons["Delete account"].tap()
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
         signIn(app, name)
-        XCTAssertTrue(app.staticTexts["Your language"].waitForExistence(timeout: 10), "the old account still exists")
+        assertStartsMultilingual(app, "the old account still exists") // though the last one was in English
         app.buttons["Back"].tap()
         XCTAssertTrue(app.buttons["Test sign-in"].waitForExistence(timeout: 10))
     }
